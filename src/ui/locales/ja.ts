@@ -520,6 +520,15 @@ export const ja: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'カーソル', // review
+  'pad.legend.jump': 'パッド移動', // review
+  'pad.legend.select': '決定', // review
+  'pad.legend.back': '戻る', // review
+  'pad.legend.rotateZoom': '回転 / ズーム', // review
+  'pad.legend.recenter': '中央へ', // review
+  'pad.hint.build': '{name}を建設 — パッドでA · Bでキャンセル', // review
+  'pad.hint.orbital': 'オービタルランス — A / RTで発射 · Bでキャンセル', // review
+  'pad.coach.hold': 'RT長押しで射撃', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

@@ -520,6 +520,15 @@ export const fr: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'curseur', // review
+  'pad.legend.jump': 'sauter de socle', // review
+  'pad.legend.select': 'choisir', // review
+  'pad.legend.back': 'retour', // review
+  'pad.legend.rotateZoom': 'tourner / zoom', // review
+  'pad.legend.recenter': 'recentrer', // review
+  'pad.hint.build': 'CONSTRUIRE {name} — A SUR UN SOCLE · B ANNULE', // review
+  'pad.hint.orbital': 'LANCE ORBITALE — A / RT TIRE · B ANNULE', // review
+  'pad.coach.hold': 'MAINTENIR RT POUR TIRER', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

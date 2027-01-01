@@ -164,7 +164,7 @@ function init(ctx: AppContext): void {
     // the fire ring: opening run, countdown + wave 1, until the first cannon shot
     const ringOn = s.config.opening === 'firstRun' && !ringDismissed && s.wave <= 1 && s.stats.wavesCleared === 0;
     if (ringOn) {
-      layer.setHoldLabel(document.documentElement.dataset.input === 'touch');
+      layer.setHoldLabel(document.documentElement.dataset.input);
       layer.hold.set(rig.project(COACH.ring.x, 0, COACH.ring.z, pt) ? pt : null);
     } else layer.hold.set(null);
 

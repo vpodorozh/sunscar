@@ -520,6 +520,15 @@ export const tr: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'imleç', // review
+  'pad.legend.jump': 'yuvaya atla', // review
+  'pad.legend.select': 'seç', // review
+  'pad.legend.back': 'geri', // review
+  'pad.legend.rotateZoom': 'döndür / yakınlaştır', // review
+  'pad.legend.recenter': 'ortala', // review
+  'pad.hint.build': '{name} KUR — BİR YUVADA A · B İPTAL', // review
+  'pad.hint.orbital': 'YÖRÜNGE MIZRAĞI — A / RT ATEŞ · B İPTAL', // review
+  'pad.coach.hold': 'ATEŞ İÇİN RT BASILI TUT', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

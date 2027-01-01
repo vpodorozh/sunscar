@@ -4,6 +4,7 @@
 import { t, td } from './i18n';
 import { BOONS, isBoonId } from '../sim/data/boons';
 import { el } from './dom';
+import { glyph, type GlyphAction } from './glyphs';
 import './css/draft.css';
 
 export interface DraftView { options: readonly string[]; wave: number; stacks: Readonly<Record<string, number>>; bestWave: number | null }
@@ -53,7 +54,7 @@ export class DraftOverlay {
         style: `--i:${i}`,
       });
       const top = el('span', { class: 'draft-top' });
-      top.append(el('kbd', { 'aria-hidden': 'true' }, String(i + 1)));
+      top.append(glyph(`pick${i + 1}` as GlyphAction));
       if (b.cap > 1 && b.cap < 99) {
         const pips = el('span', { class: 'draft-pips', 'aria-hidden': 'true' });
         for (let k = 0; k < Math.min(b.cap, 5); k++) pips.append(el('i', k < stacks ? { class: 'on' } : k === stacks ? { class: 'next' } : {}));

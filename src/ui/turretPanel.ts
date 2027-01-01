@@ -7,6 +7,7 @@ import type { TargetMode, Turret, TurretLevelStats } from '../sim/types';
 import type { Game } from '../app/game';
 import { el } from './dom';
 import { TURRET_ICON } from './icons';
+import { glyphHtml } from './glyphs';
 
 const fmt = (n: number) => formatNumber(Math.round(n * 10) / 10, { useGrouping: false, maximumFractionDigits: 1 });
 /** Must match the phone breakpoints in styles.css. */
@@ -40,7 +41,7 @@ export class TurretPanel {
     turretScreen(padId: number): { x: number; y: number };
     ui(kind: 'click' | 'deny'): void;
   }) {
-    this.root = el('div', { class: 'tpanel hidden', id: 'turret-panel', 'data-testid': 'turret-panel' });
+    this.root = el('div', { class: 'tpanel hidden', id: 'turret-panel', 'data-testid': 'turret-panel', 'data-focus-scope': 'turret' });
     this.root.addEventListener('click', (e) => this.onClick(e));
   }
 
@@ -159,15 +160,15 @@ export class TurretPanel {
         const card = (b: 'A' | 'B') => {
           const c = branchCost(s, t, b);
           return `<button class="branch b${b}" data-act="${b}" data-testid="branch-${b.toLowerCase()}" ${c > s.money ? 'disabled' : ''}>
-            <span class="bk"><kbd>${b === 'A' ? 'Z' : 'C'}</kbd>${upper(td(`turret.${t.type}.${b.toLowerCase()}`, def.branchNames[b]))}</span>
+            <span class="bk">${glyphHtml(b === 'A' ? 'branchA' : 'branchB')}${upper(td(`turret.${t.type}.${b.toLowerCase()}`, def.branchNames[b]))}</span>
             <span class="bs">${this.branchSummary(t.type, b)}</span>
             <span class="bc num">${c}</span></button>`;
         };
         actions = `<div class="branches">${card('A')}${card('B')}</div>`;
       } else if (t.level === 3) {
-        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button"><kbd>U</kbd>${msg('panel.chooseBranch')}</button>`;
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button">${glyphHtml('upgrade')}${msg('panel.chooseBranch')}</button>`;
       } else {
-        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}><kbd>U</kbd>${msg('panel.upgrade')}<span class="cost num">${cost}</span></button>`;
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}>${glyphHtml('upgrade')}${msg('panel.upgrade')}<span class="cost num">${cost}</span></button>`;
       }
       const modes = t.type === 'stasis' ? '' : `<div class="modes" data-testid="target-mode">${MODES.map((m) =>
         `<button data-act="mode" data-mode="${m}" class="${m === t.mode ? 'on' : ''}">${msg(`mode.${m}`)}</button>`).join('')}</div>`;
@@ -184,8 +185,8 @@ export class TurretPanel {
         ${actions}
         ${modes}
         <div class="row">
-          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>${msg('panel.sell')} <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
-          ${t.type === 'stasis' ? '' : `<span class="hint"><kbd>T</kbd>${msg('panel.target')}</span>`}
+          <button class="sell" data-act="sell" data-testid="sell-button">${glyphHtml('sell')}${msg('panel.sell')} <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
+          ${t.type === 'stasis' ? '' : `<span class="hint">${glyphHtml('target')}${msg('panel.target')}</span>`}
         </div>`;
       this.root.classList.remove('hidden');
       if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }

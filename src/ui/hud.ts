@@ -16,6 +16,7 @@ import type { Game } from '../app/game';
 import { el, elHtml, Flag, retrigger, Text } from './dom';
 import { Flyers } from './flyers';
 import { GLYPH, TURRET_ICON } from './icons';
+import { glyph, glyphHtml, type GlyphAction } from './glyphs';
 import { Screens } from './screens';
 import { TurretPanel } from './turretPanel';
 import { WavePreview } from './wavePreview';
@@ -124,7 +125,7 @@ export class Hud {
     this.ringTxt = new Text(timer.querySelector('.tt') as HTMLElement);
     this.callBtn = el('button', { class: 'call', 'data-testid': 'call-wave', id: 'call-wave', title: t('hud.callTitle') });
     const callTxt = el('span', { class: 'num' });
-    this.callBtn.append(callTxt, el('kbd', {}, 'SPACE'));
+    this.callBtn.append(callTxt, glyph('next'));
     this.callBtn.addEventListener('click', () => { if (this.game.state.phase === 'menu') this.hooks.start(); else this.game.callNextWave(); });
     this.callTxt = new Text(callTxt);
     this.callFlag = new Flag(this.callBtn, 'live');
@@ -139,10 +140,10 @@ export class Hud {
     const tr = el('div', { class: 'blk tr' });
     const speedBtn = el('button', { class: 'sq', 'data-testid': 'speed-button', title: t('hud.speedTitle') });
     const sp = el('span', { class: 'num' });
-    speedBtn.append(sp, el('kbd', {}, 'F'));
+    speedBtn.append(sp, glyph('speed'));
     speedBtn.addEventListener('click', () => this.game.setSpeed(this.game.loop.speed === 1 ? 2 : 1));
     this.speedTxt = new Text(sp);
-    const pauseBtn = elHtml('button', { class: 'sq', 'data-testid': 'pause-button', title: t('hud.pauseTitle') }, `${GLYPH.pause}<kbd>P</kbd>`);
+    const pauseBtn = elHtml('button', { class: 'sq', 'data-testid': 'pause-button', title: t('hud.pauseTitle') }, `${GLYPH.pause}${glyphHtml('pause')}`);
     pauseBtn.addEventListener('click', () => this.game.pause(!this.game.loop.paused));
     this.pauseFlag = new Flag(pauseBtn, 'on');
     this.muteBtn = el('button', { class: 'sq', 'data-testid': 'mute-button', title: t('hud.muteTitle') });
@@ -159,7 +160,7 @@ export class Hud {
     for (const type of barTurrets(game.params)) {
       const def = TURRETS[type];
       const b = el('button', { class: `card t-${type}`, 'data-testid': `build-${type}`, title: `${td(`turret.${type}.name`, def.name)} (${def.hotkey})` });
-      b.innerHTML = `<kbd>${def.hotkey}</kbd><span class="ico">${TURRET_ICON[type]}</span><span class="nm">${td(`turret.${type}.short`, upper(def.name))}</span><span class="cost num">${def.levels[0].cost}</span>`;
+      b.innerHTML = `${glyphHtml(`build${def.hotkey}` as GlyphAction)}<span class="ico">${TURRET_ICON[type]}</span><span class="nm">${td(`turret.${type}.short`, upper(def.name))}</span><span class="cost num">${def.levels[0].cost}</span>`;
       b.addEventListener('click', () => this.onCard(type));
       bar.appendChild(b);
       this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed'), locked: new Flag(b, 'locked'), cost: new Text(b.querySelector<HTMLElement>('.cost')!) });
@@ -168,16 +169,16 @@ export class Hud {
 
     // ---- bottom-right: abilities + cannon ----
     const ab = el('div', { class: 'blk abil' });
-    const mkAbility = (id: string, key: string, name: string, icon: string, title: string) => {
+    const mkAbility = (id: string, key: GlyphAction, name: string, icon: string, title: string) => {
       const btn = el('button', { class: 'ab', 'data-testid': id, title });
       const sweep = el('span', { class: 'sweep' });
       const txt = el('span', { class: 'cdt num' });
-      btn.append(elHtml('span', { class: 'ico' }, icon), sweep, txt, el('kbd', {}, key), el('span', { class: 'nm' }, name));
+      btn.append(elHtml('span', { class: 'ico' }, icon), sweep, txt, glyph(key), el('span', { class: 'nm' }, name));
       return { btn, sweep, txt: new Text(txt), ready: new Flag(btn, 'ready'), active: new Flag(btn, 'active'), last: -1 };
     };
-    this.orb = mkAbility('ability-orbital', 'Q', t('hud.orbital'), GLYPH.orbital, t('hud.orbitalTitle'));
+    this.orb = mkAbility('ability-orbital', 'orbital', t('hud.orbital'), GLYPH.orbital, t('hud.orbitalTitle'));
     this.orb.btn.addEventListener('click', () => { const ui = this.game.ui; ui.targeting = ui.targeting ? null : 'orbital'; ui.armed = null; this.hooks.ui('click'); });
-    this.over = mkAbility('ability-overcharge', 'E', t('hud.overcharge'), GLYPH.overcharge, t('hud.overchargeTitle'));
+    this.over = mkAbility('ability-overcharge', 'overcharge', t('hud.overcharge'), GLYPH.overcharge, t('hud.overchargeTitle'));
     this.over.btn.addEventListener('click', () => this.game.castOvercharge());
     this.cannonBtn = el('button', { class: 'cannon', 'data-testid': 'cannon-upgrade', title: t('hud.cannonTitle') });
     this.cannonPips = el('span', { class: 'cpips' });
@@ -385,7 +386,7 @@ export class Hud {
     this.pauseFlag.set(this.game.loop.paused);
     if (ui.muted !== this.muteLast) {
       this.muteLast = ui.muted;
-      this.muteBtn.innerHTML = `${ui.muted ? GLYPH.muted : GLYPH.sound}<kbd>M</kbd>`;
+      this.muteBtn.innerHTML = `${ui.muted ? GLYPH.muted : GLYPH.sound}${glyphHtml('mute')}`;
       this.muteBtn.classList.toggle('on', ui.muted);
     }
 
@@ -426,8 +427,10 @@ export class Hud {
     }
     const input = document.documentElement.dataset.input;
     const touch = input ? input === 'touch' : this.coarse.matches;
-    const hint = ui.targeting === 'orbital' ? t(touch ? 'hud.hint.orbitalTouch' : 'hud.hint.orbital')
-      : ui.armed ? (touch ? t('hud.hint.tapPad') : t('hud.hint.build', { name: upper(td(`turret.${ui.armed}.name`, TURRETS[ui.armed].name)) })) : '';
+    const pad = input === 'pad';
+    const armedName = ui.armed ? upper(td(`turret.${ui.armed}.name`, TURRETS[ui.armed].name)) : '';
+    const hint = ui.targeting === 'orbital' ? t(pad ? 'pad.hint.orbital' : touch ? 'hud.hint.orbitalTouch' : 'hud.hint.orbital')
+      : ui.armed ? (pad ? t('pad.hint.build', { name: armedName }) : touch ? t('hud.hint.tapPad') : t('hud.hint.build', { name: armedName })) : '';
     this.hint.classList.toggle('hidden', !hint);
     this.hintTxt.set(hint);
 

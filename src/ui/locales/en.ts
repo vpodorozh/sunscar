@@ -518,6 +518,15 @@ export const en = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'cursor',
+  'pad.legend.jump': 'jump pad',
+  'pad.legend.select': 'select',
+  'pad.legend.back': 'back',
+  'pad.legend.rotateZoom': 'rotate / zoom',
+  'pad.legend.recenter': 'recenter',
+  'pad.hint.build': 'BUILD {name} — A ON A PAD · B CANCEL',
+  'pad.hint.orbital': 'ORBITAL LANCE — A / RT FIRE · B CANCEL',
+  'pad.coach.hold': 'HOLD RT TO FIRE',
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
