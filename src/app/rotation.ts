@@ -34,6 +34,13 @@ export const DAILY_EPOCHS: readonly DailyEpoch[] = [
     lengths: ['skirmish'],
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
   },
+  {
+    // MAPS2 §6: Mirage Hollow, Drowned Wadi and Nightbloom join the rotation; same lengths and mutator pool
+    from: '2027-01-05',
+    maps: ['scar', 'glasspan', 'twinmaw', 'mirage', 'wadi', 'nightbloom'],
+    lengths: ['skirmish'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+  },
 ];
 
 export const DAY_MS = 86_400_000;
@@ -135,6 +142,15 @@ export const OPERATION_EPOCHS: readonly OperationEpoch[] = [
     // P4-F Shifting Sands: about every other week is an Uncharted operation on a generated, bot-validated map
     from: '2027-W02',
     maps: ['gen', 'scar', 'gen', 'glasspan', 'gen', 'twinmaw'],
+    lengths: ['skirmish', 'siege'],
+    rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+    genPool: GEN_POOL_0,
+  },
+  {
+    // MAPS2 §6: the three mechanic maps join the operation rotation
+    from: '2027-W03',
+    maps: ['gen', 'scar', 'mirage', 'gen', 'glasspan', 'wadi', 'gen', 'twinmaw', 'nightbloom'],
     lengths: ['skirmish', 'siege'],
     rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],

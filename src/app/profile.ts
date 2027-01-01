@@ -37,7 +37,8 @@ export type SliceKey =
   | 'rivals' // [P4-C]
   | 'rotation' // [P4-D]
   | 'pwa' // [P4-B]
-  | 'locale'; // [P4-E]
+  | 'locale' // [P4-E]
+  | 'mech'; // [MAPS2: seen mechanic hints]
 
 export interface SliceDef<T> {
   key: SliceKey;

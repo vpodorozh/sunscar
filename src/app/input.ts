@@ -5,12 +5,14 @@ import { turretForHotkey } from './buildBar';
 import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
 import { GestureRecognizer, type GestureHandler } from './gestures';
+import { onMapAction } from './mechPick';
 
 export type KeyAction =
   | 'forward' | 'back' | 'left' | 'right'
   | 'build1' | 'build2' | 'build3' | 'build4' | 'build5' | 'build6' | 'build7' | 'build8'
   | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'target' | 'orbital' | 'overcharge'
-  | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home';
+  | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home'
+  | 'gate'; // MAPS2 map action
 
 /** Physical keys (KeyboardEvent.code), so AZERTY / Dvorak keep the same positions. */
 const KEYMAP: Record<string, KeyAction> = {
@@ -20,6 +22,7 @@ const KEYMAP: Record<string, KeyAction> = {
   Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6', Numpad7: 'build7', Numpad8: 'build8',
   KeyU: 'upgrade', KeyZ: 'branchA', KeyC: 'branchB', KeyX: 'sell', KeyT: 'target', KeyQ: 'orbital', KeyE: 'overcharge',
   Space: 'next', KeyF: 'speed', KeyP: 'pause', Escape: 'cancel', KeyM: 'mute', Home: 'home',
+  KeyG: 'gate',
 };
 
 const PAN_ACTIONS: ReadonlySet<KeyAction> = new Set<KeyAction>(['forward', 'back', 'left', 'right']);
@@ -125,6 +128,7 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     tap(x, y) {
       setFinger(x, y);
       const g = rig.screenToGround(x, y);
+      if (ui.armed === null && ui.targeting === null && onMapAction(game.state, g)) { game.mapAction(0); return; } // MAPS2: tap the doors
       const pad = pickPadScreen(game, rig, x, y);
       if (pad !== null) {
         const hasTurret = game.state.pads[pad]!.turretId !== null;
@@ -272,6 +276,7 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     }
     ui.selectedPad = null;
     ui.branchPrompt = false;
+    if (onMapAction(game.state, g)) { game.mapAction(0); return; } // MAPS2: click the sluice doors
     if (g) {
       game.fireCannon(g.x, g.z);
       st.firing = true;
@@ -358,6 +363,9 @@ export function dispatchAction(action: KeyAction, env: ActionEnv): void {
       break;
     case 'overcharge':
       game.castOvercharge();
+      break;
+    case 'gate':
+      game.mapAction(0);
       break;
     case 'next':
       if (game.state.phase === 'menu') game.start();

@@ -12,7 +12,7 @@ export type PadGlyph =
 export type GlyphAction =
   | 'start' | 'next' | 'pause' | 'resume' | 'speed' | 'mute' | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'target'
   | 'orbital' | 'overcharge' | 'cancel' | 'confirm' | 'fire' | 'pan' | 'rotate' | 'cursor' | 'jump' | 'cards'
-  | 'prevCard' | 'nextCard' | 'home' | 'scroll'
+  | 'prevCard' | 'nextCard' | 'home' | 'scroll' | 'gate'
   | `build${1 | 2 | 3 | 4 | 5 | 6 | 7 | 8}` | `pick${1 | 2 | 3}`;
 
 interface GlyphDef { key: string | null; pad: readonly PadGlyph[] | null }
@@ -43,6 +43,7 @@ const FIXED: Record<string, GlyphDef> = {
   nextCard: { key: null, pad: ['rb'] },
   home: { key: 'HOME', pad: ['l3'] },
   scroll: { key: null, pad: ['rs'] },
+  gate: { key: 'G', pad: ['lt', 'y'] }, // MAPS2: LT + Y (Y alone is Overcharge)
 };
 
 export function glyphDef(action: GlyphAction): GlyphDef {

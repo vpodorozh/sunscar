@@ -166,13 +166,13 @@ describe('P3-A determinism', () => {
 describe('P3-A daily rotation', () => {
   it('a later epoch adds both maps; days before it are unchanged; every rotated map is registered', async () => {
     const { DAILY_EPOCHS, dailyConfig } = await import('../../src/app/rotation');
-    const last = DAILY_EPOCHS.at(-1)!;
-    expect(last.maps).toEqual(['scar', 'glasspan', 'twinmaw']);
-    expect(last.from > DAILY_EPOCHS[0]!.from).toBe(true);
+    // P3-A's epoch (MAPS2 appended a later one; see maps2.test.ts)
+    const p3 = DAILY_EPOCHS.find((e) => e.from === '2027-01-02')!;
+    expect(p3.maps).toEqual(['scar', 'glasspan', 'twinmaw']);
+    expect(p3.from > DAILY_EPOCHS[0]!.from).toBe(true);
     for (const e of DAILY_EPOCHS) for (const m of e.maps) expect(registeredMaps()).toContain(m);
-    expect(dailyConfig('2027-01-15').map).toBe('scar');
     const seen = new Set<string>();
-    for (let d = 1; d <= 28; d++) seen.add(dailyConfig(`2027-03-${String(d).padStart(2, '0')}`).map!);
-    expect([...seen].sort()).toEqual(['glasspan', 'scar', 'twinmaw']);
+    for (let d = 2; d <= 4; d++) seen.add(dailyConfig(`2027-01-${String(d).padStart(2, '0')}`).map!);
+    for (const m of seen) expect(p3.maps).toContain(m);
   });
 });

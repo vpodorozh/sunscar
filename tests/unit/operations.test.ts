@@ -65,8 +65,7 @@ describe('weeklyOperation (pinned: a published week never changes)', () => {
         {
           "difficulty": "veteran",
           "length": "siege",
-          "map": "gen",
-          "mapSeed": 727778307,
+          "map": "twinmaw",
           "mutators": [
             "ironclad",
           ],

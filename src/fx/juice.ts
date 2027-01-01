@@ -23,6 +23,7 @@ import { Particles, preset, tinted, type Preset } from './particles';
 import { activePalette, type FxPalette } from '../render/palette';
 import type { Trauma } from './shake';
 import { ENEMY_FX, PROJECTILE_FX, TURRET_FX } from './kinds';
+import { MECH_FX } from './mech';
 import type { DeathEvent, FxApi } from './kinds/types';
 
 // ---------- presets ----------
@@ -356,6 +357,7 @@ export class Juice {
         case 'wallHit': ENEMY_FX.bulwark?.onEvent?.(this.api, e, s); break;
         case 'plateBreak': case 'podLaunch': ENEMY_FX.colossus?.onEvent?.(this.api, e, s); break;
         case 'mineSeed': TURRET_FX.mine?.onEvent?.(this.api, e, s); break;
+        case 'mech': MECH_FX[e.k]?.(this.api, e, s); break; // MAPS2
         default: break;
       }
     }

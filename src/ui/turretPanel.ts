@@ -8,6 +8,8 @@ import type { Game } from '../app/game';
 import { el } from './dom';
 import { TURRET_ICON } from './icons';
 import { glyphHtml } from './glyphs';
+import { mechPadRow } from './mechHud';
+import { mapOf } from '../sim/map';
 
 const fmt = (n: number) => formatNumber(Math.round(n * 10) / 10, { useGrouping: false, maximumFractionDigits: 1 });
 /** Must match the phone breakpoints in styles.css. */
@@ -146,7 +148,8 @@ export class TurretPanel {
     const afford = cost === null ? true : s.money >= cost;
     const bA = t.level === 3 ? s.money >= branchCost(s, t, 'A') : false;
     const bB = t.level === 3 ? s.money >= branchCost(s, t, 'B') : false;
-    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(s, t)].join('|');
+    const mech = mechPadRow(s, mapOf(s).mechanic, t.padId); // MAPS2 pad bonus row
+    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(s, t), mech].join('|');
     if (key !== this.key) {
       const fresh = this.key === '' || !this.key.startsWith(`${t.id}|`);
       this.key = key;
@@ -181,6 +184,7 @@ export class TurretPanel {
         </header>
         <div class="pips">${pips}</div>
         ${t.stunT > 0 ? `<div class="stunned">${msg('panel.stunned')}</div>` : ''}
+        ${mech ? `<div class="mechrow" data-testid="mech-row">${mech}</div>` : ''}
         <dl class="stats">${this.statRows(t, cur, nxt)}</dl>
         ${actions}
         ${modes}
