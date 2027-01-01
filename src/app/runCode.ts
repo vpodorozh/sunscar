@@ -3,7 +3,7 @@
 // Version 2 (P4-F, generated maps only): version 1 plus [mapSeed u32 LE] after the seed (18 or 23 chars).
 // Indices and mask bits follow the append-only lists in sim/ids.ts.
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, type DifficultyId, type LengthId, type MapId, type MutatorId } from '../sim/ids';
-import { isMapRegistered } from '../sim/map';
+import { genSeedOf, isMapRegistered } from '../sim/map';
 
 export interface RunSpec {
   map: MapId;
@@ -41,7 +41,7 @@ export function encode(spec: RunSpec): string {
   for (const m of spec.mutators) mask |= 1 << MUTATOR_IDS.indexOf(m);
   view.setUint16(3, mask, true);
   view.setUint32(5, spec.seed >>> 0, true);
-  if (gen) view.setUint32(SHORT, (spec.mapSeed ?? 0) >>> 0, true);
+  if (gen) view.setUint32(SHORT, genSeedOf(spec.mapSeed), true);
   if (spec.target !== undefined) view.setUint32(9 + extra, Math.min(U32_MAX, Math.max(0, Math.round(spec.target))), true);
   return toBase64Url(bytes);
 }

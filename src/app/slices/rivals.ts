@@ -35,6 +35,8 @@ const ID_RE = /^[0-9a-f]{8}$/;
 const CODE_RE = /^[A-Za-z0-9_-]{4,64}$/;
 const KEY_RE = new RegExp(`^(?:daily:\\d{1,6}|op:\\d{1,6}|map:(?:${MAP_IDS.join('|')}))$`);
 const MAX_AT = 8.64e15;
+/** Same bound the replay codec applies to daily / operation indices. */
+const MAX_PERIOD_INDEX = 100_000;
 
 export const rivalKey = (map: MapId, daily: number | undefined, operation?: number): string =>
   (daily !== undefined ? `daily:${daily}` : operation !== undefined ? `op:${operation}` : `map:${map}`);
@@ -43,6 +45,7 @@ export function sanitizeRival(v: unknown): RivalEntry | null {
   if (!isObj(v)) return null;
   if (typeof v.id !== 'string' || !ID_RE.test(v.id)) return null;
   if (typeof v.key !== 'string' || !KEY_RE.test(v.key)) return null;
+  { const m = /^(?:daily|op):(\d+)$/.exec(v.key); if (m && Number(m[1]) > MAX_PERIOD_INDEX) return null; }
   if (typeof v.map !== 'string' || !(MAP_IDS as readonly string[]).includes(v.map)) return null;
   if (!isLengthId(v.length) || !isDifficultyId(v.difficulty)) return null;
   if (typeof v.score !== 'number' || !Number.isFinite(v.score)) return null;

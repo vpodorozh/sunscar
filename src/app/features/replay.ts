@@ -128,11 +128,12 @@ function init(ctx: AppContext): void {
   }
   openBtn.addEventListener('click', () => {
     if (open) return;
+    // render first: a render error must never leave the rest of the UI inert
+    board.render(rivals.get());
     const inerted = [ctx.hudRoot, ...(Array.from(ctx.overlay.children) as HTMLElement[]).filter((n) => n !== board.root && !n.classList.contains('toasts'))];
     for (const n of inerted) n.inert = true;
     open = { inerted };
     window.addEventListener('keydown', onKey, true);
-    board.render(rivals.get());
     board.setVisible(true);
     board.focus();
     ctx.bus.emit({ e: 'screen', id: 'rivals' });

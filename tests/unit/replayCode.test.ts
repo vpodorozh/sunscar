@@ -269,3 +269,19 @@ describe('operation binding (spoofed operation replays)', () => {
     expect(checkOperation(swapped.config, now)).toBe('mismatch');
   });
 });
+
+import { encode as encodeRun, decode as decodeRun } from '../../src/app/runCode';
+import { sanitizeRival } from '../../src/app/slices/rivals';
+import { genSeedOf } from '../../src/sim/map';
+
+describe('security follow-ups', () => {
+  it('a gen run code without mapSeed carries the default generator seed, not 0', () => {
+    const code = encodeRun({ map: 'gen', length: 'skirmish', difficulty: 'veteran', mutators: [], seed: 7 } as Parameters<typeof encodeRun>[0]);
+    expect(decodeRun(code)?.mapSeed).toBe(genSeedOf(undefined));
+  });
+  it('rivals reject out-of-range daily/operation indices', () => {
+    const base = { id: 'x', map: 'scar', length: 'skirmish', difficulty: 'veteran', score: 1 };
+    expect(sanitizeRival({ ...base, key: 'op:999999' })).toBeNull();
+    expect(sanitizeRival({ ...base, key: 'daily:999999' })).toBeNull();
+  });
+});
