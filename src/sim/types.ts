@@ -32,6 +32,8 @@ export interface Vec2 { x: number; z: number }
 /** A battlefield as data (PHASE2 §A.2). Registered in sim/data/maps/index.ts; resolved with mapOf(s) (sim/map.ts). */
 export interface MapDef {
   id: MapId; name: string;
+  /** Generator seed (P4-F): set only on generated maps (id 'gen'); with the id it keys the compiled-map cache. */
+  seed?: number;
   /** Lane polylines, spawn end first, gate end last. */
   lanes: Partial<Record<LaneId, Vec2[]>>;
   groundLanes: LaneId[]; airLanes: LaneId[]; laneWidth: number;
@@ -46,11 +48,11 @@ export interface MapDef {
   /** Ground outline that the default camera framing keeps on screen; its bbox is the camera's play box. */
   cameraHull: [number, number][];
   /** Render palette / props / sky variant id. */
-  look: 'scar' | 'glass' | 'maw';
+  look: 'scar' | 'glass' | 'maw' | 'gen';
   /** Seed for decorative prop scatter (render only; never read by the sim). */
   terrainSeed: number;
   /** Wave table id (only 'scar' exists in phase 2; sim/waves.ts resolves it). */
-  waves: 'scar' | 'glasspan' | 'twinmaw';
+  waves: 'scar' | 'glasspan' | 'twinmaw' | 'uncharted';
   storm: 'table' | 'alternate';
   /** First-run opening: free turrets [padId, type]. */
   opening: [number, TurretType][];
@@ -277,6 +279,8 @@ export interface GameConfig {
   /** Weekly Operation: week index since 2026-W53, and its special rule (sim/data/operations.ts). */
   operation?: number;
   rule?: OpRuleId;
+  /** P4-F: generator seed of a `map: 'gen'` run (uint32; absent = the first validated seed). Ignored on other maps. */
+  mapSeed?: number;
 }
 
 export type FailReason =

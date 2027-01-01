@@ -325,6 +325,9 @@ export const pl: Catalog = {
   'map.glasspan.short': 'SZKŁO', // review
   'map.twinmaw': 'BLIŹNIACZE PASZCZE', // review
   'map.twinmaw.short': 'PASZCZE', // review
+  'map.gen': 'NIEZBADANE', // review
+  'map.gen.short': 'NIEZBADANE', // review
+  'map.gen.code': 'NIEZBADANE {code}', // review
   'length.skirmish': 'POTYCZKA', // review
   'length.siege': 'OBLĘŻENIE', // review
   'difficulty.recruit': 'REKRUT', // review

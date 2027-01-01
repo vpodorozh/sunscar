@@ -1,8 +1,9 @@
 // Medals (roadmap 2.2, PHASE2 §B.3): a won, clean run (no mutators, god, debug start, daily) earns its
 // map × length × difficulty cell a medal — 'flawless' with no leaks, else 'win'. Upgrade only. Emits
 // `medal_awarded` only when the cell improved (P2-C pays Cores on it) and stamps the over screen `rewards` slot.
-import { t, td } from '../../ui/i18n';
-import { getMap } from '../../sim/map';
+import { t } from '../../ui/i18n';
+import { mapName } from '../../ui/names';
+import { genSeedOf } from '../../sim/map';
 import { MedalStamp } from '../../ui/medals';
 import type { AppContext, Feature } from '../features';
 import { improvedMedal, medalsSlice, runMedal } from '../slices/medals';
@@ -25,8 +26,7 @@ function init(ctx: AppContext): void {
     if (!next) return;
     medals.update((d) => { d.cells[r.cell] = next; });
     ctx.bus.emit({ e: 'medal_awarded', cell: r.cell, medal: next });
-    const map = getMap(c.map);
-    const label = `${td(`map.${map.id}`, map.name)} · ${t(`length.${c.length ?? 'siege'}`)} · ${t(`difficulty.${c.difficulty ?? 'veteran'}`)}`;
+    const label = `${mapName(c.map ?? 'scar', c.map === 'gen' ? genSeedOf(c.mapSeed) : undefined)} · ${t(`length.${c.length ?? 'siege'}`)} · ${t(`difficulty.${c.difficulty ?? 'veteran'}`)}`;
     stamp.show(next, label, prev !== undefined, !reduced());
     slot.prepend(stamp.root);
   });

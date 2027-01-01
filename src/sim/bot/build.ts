@@ -49,11 +49,12 @@ function coverage(pad: Vec2, type: TurretType, ground: Vec2[], air: Vec2[]): num
 }
 
 /** Deterministic build plan for a map from lane coverage × turret roles; covers every pad once. */
-export function autoPlan(mapId: MapId, types: readonly TurretType[] = TURRET_TYPES): Plan {
-  const key = `${mapId}|${types.join(',')}`;
+export function autoPlan(mapOrId: MapId | CompiledMap, types: readonly TurretType[] = TURRET_TYPES): Plan {
+  const map = typeof mapOrId === 'string' ? getMap(mapOrId) : mapOrId;
+  const key = `${map.key}|${types.join(',')}`;
   const hit = planCache.get(key);
   if (hit) return hit;
-  const map = getMap(mapId);
+  if (planCache.size > 128) planCache.clear(); // generated maps (P4-F): bounded, like the endless-wave cache
   const ground = lanePoints(map, false);
   const air = lanePoints(map, true);
   const free = new Set(map.pads.map((_, i) => i));
@@ -83,7 +84,7 @@ export function autoPlan(mapId: MapId, types: readonly TurretType[] = TURRET_TYP
 /** Build order of the run's map: MapDef.botPlan when present (The Scar's is the phase-1 order), else autoPlan. */
 export function botPlan(s: GameState): Plan {
   const m = mapOf(s);
-  return m.botPlan && m.botPlan.length > 0 ? m.botPlan : autoPlan(m.id);
+  return m.botPlan && m.botPlan.length > 0 ? m.botPlan : autoPlan(m);
 }
 
 function nextUpgradeCost(s: GameState, t: Turret, branch: Branch): number | null {

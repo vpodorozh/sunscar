@@ -64,7 +64,7 @@ export const COMMAND_CODES: readonly CommandName[] = [
 export interface LoggedCommand { tick: number; cmd: Command }
 
 /** GameConfig fields a replay carries (everything else, e.g. startWave / god, makes a run unrecordable). */
-export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily'] as const;
+export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily', 'mapSeed'] as const;
 export type ReplayConfig = Pick<GameConfig, (typeof REPLAY_CONFIG_KEYS)[number]>;
 
 export interface ReplayClaim { tick: number; score: number; rngState: number }
@@ -111,6 +111,8 @@ export function validateConfig(v: unknown): ReplayConfig | null {
   }
   if (o.opening !== undefined) { if (o.opening !== 'firstRun') return null; c.opening = 'firstRun'; }
   if (o.daily !== undefined) { if (!isInt(o.daily, 0, 100_000)) return null; c.daily = o.daily; }
+  // P4-F: the generator seed of a 'gen' map; on any other map the field means nothing and is dropped
+  if (o.mapSeed !== undefined) { if (!isInt(o.mapSeed, 0, 0xffffffff)) return null; if (c.map === 'gen') c.mapSeed = o.mapSeed; }
   return c;
 }
 
@@ -118,6 +120,7 @@ export function validateConfig(v: unknown): ReplayConfig | null {
 export function replayConfigOf(c: GameConfig): ReplayConfig {
   const out: Record<string, unknown> = {};
   for (const k of REPLAY_CONFIG_KEYS) if (c[k] !== undefined) out[k] = Array.isArray(c[k]) ? [...(c[k] as unknown[])] : c[k];
+  if (c.map !== 'gen') delete out.mapSeed;
   return out as unknown as ReplayConfig;
 }
 

@@ -325,6 +325,9 @@ export const ja: Catalog = {
   'map.glasspan.short': '硝子原', // review
   'map.twinmaw': '双顎', // review
   'map.twinmaw.short': '双顎', // review
+  'map.gen': '未踏', // review
+  'map.gen.short': '未踏', // review
+  'map.gen.code': '未踏 {code}', // review
   'length.skirmish': '小戦', // review
   'length.siege': '攻城戦', // review
   'difficulty.recruit': '新兵', // review

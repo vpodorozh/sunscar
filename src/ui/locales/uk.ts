@@ -325,6 +325,9 @@ export const uk: Catalog = {
   'map.glasspan.short': 'СКЛО', // review
   'map.twinmaw': 'ДВІ ПАЩІ', // review
   'map.twinmaw.short': 'ПАЩІ', // review
+  'map.gen': 'НЕЗВІДАНЕ', // review
+  'map.gen.short': 'НЕЗВІДАНЕ', // review
+  'map.gen.code': 'НЕЗВІДАНЕ {code}', // review
   'length.skirmish': 'СУТИЧКА', // review
   'length.siege': 'ОБЛОГА', // review
   'difficulty.recruit': 'НОВАК', // review

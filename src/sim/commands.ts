@@ -9,7 +9,7 @@ import { applySplash } from './damage';
 import { addMoney, branchCost, buildCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
 import { emit } from './events';
 import { clamp } from './math';
-import { getMap } from './map';
+import { mapOf } from './map';
 import { gateAim, pregameCountdown } from './state';
 import { nextWaveTimer, startNextWave } from './waves';
 import type { Branch, FailReason, GameState, Result, TargetMode, Turret, TurretType } from './types';
@@ -155,7 +155,7 @@ function validXZ(x: number, z: number): boolean {
 
 /** Clamp an ability target into the map's playable bounds. */
 function clampToBounds(s: GameState, x: number, z: number): { x: number; z: number } {
-  const b = getMap(s.config.map).bounds;
+  const b = mapOf(s).bounds;
   return { x: clamp(x, b.min.x, b.max.x), z: clamp(z, b.min.z, b.max.z) };
 }
 

@@ -2,7 +2,7 @@
 // pads and the fortress placement (per map). setMap() swaps the map-dependent part in place, keeping the scene and
 // every view that holds it.
 import * as THREE from 'three';
-import { getMap } from '../sim/map';
+import { compiledOf, mapKey } from '../sim/map';
 import { buildFortress, placeFortress, type Fortress } from './fortress';
 import { lookOf, type Look } from './looks';
 import { SCAR_LOOK } from './looks/scar';
@@ -25,6 +25,8 @@ export interface World {
   weather: Weather;
   /** Id of the map the world was last built for. */
   mapId: MapId;
+  /** Cache key of that map (sim/map mapKey: id, or 'gen:<seed>' for generated maps, P4-F). */
+  mapKey: string;
   /** Dispose the map-dependent meshes and build them for `map` (same scene, same fortress object). */
   setMap(map: MapDef): void;
   /** Ground area of a one-sided storm on `side`'s lane (P3-A); null for undefined (table storms). */
@@ -139,9 +141,10 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
     weather.setColors(look.weather.color, look.weather.storm);
   };
   const areas = new Map<string, StormArea | null>();
+  let current: MapDef = map;
 
   const world: World = {
-    scene, pads: first.pads, padRims: first.rims, fortress, fog, sun, hemi, sky, weather, mapId: map.id,
+    scene, pads: first.pads, padRims: first.rims, fortress, fog, sun, hemi, sky, weather, mapId: map.id, mapKey: mapKey(map),
     setMap(m) {
       scene.remove(mapGroup);
       disposeObject(mapGroup);
@@ -153,11 +156,13 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
       placeFortress(fortress, m);
       applyLook(lookOf(m));
       world.mapId = m.id;
+      world.mapKey = mapKey(m);
+      current = m;
     },
     stormArea(side) {
       if (side === undefined) return null;
-      const key = `${world.mapId}:${side}`;
-      if (!areas.has(key)) areas.set(key, laneArea(getMap(world.mapId), side));
+      const key = `${world.mapKey}:${side}`;
+      if (!areas.has(key)) areas.set(key, laneArea(compiledOf(current), side));
       return areas.get(key)!;
     },
     dispose() {

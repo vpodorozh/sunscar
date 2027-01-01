@@ -325,6 +325,9 @@ export const de: Catalog = {
   'map.glasspan.short': 'GLAS', // review
   'map.twinmaw': 'ZWILLINGSSCHLUND', // review
   'map.twinmaw.short': 'SCHLUND', // review
+  'map.gen': 'UNKARTIERT', // review
+  'map.gen.short': 'UNKARTIERT', // review
+  'map.gen.code': 'UNKARTIERT {code}', // review
   'length.skirmish': 'SCHARMÜTZEL', // review
   'length.siege': 'BELAGERUNG', // review
   'difficulty.recruit': 'REKRUT', // review

@@ -1,11 +1,10 @@
 // Rivals board (PHASE4 §P4-C): verified results from friends' replay links, grouped per daily and per map. DOM only;
 // the feature (features/replay.ts) owns opening, key capture and focus return. Entries are sanitized slice data
 // (ids, bounded numbers) and are rendered with el()/textContent only.
-import { t, td } from './i18n';
-import { runLabel } from './names';
+import { t } from './i18n';
+import { mapName, runLabel } from './names';
 import type { RivalEntry, RivalsData } from '../app/slices/rivals';
 import { groupRivals } from '../app/slices/rivals';
-import { getMap } from '../sim/map';
 import { MAP_IDS, type MapId } from '../sim/ids';
 import { el } from './dom';
 import { formatScore } from './scoreCard';
@@ -19,7 +18,8 @@ export interface RivalsBoardDeps {
 function groupTitle(key: string): string {
   if (key.startsWith('daily:')) return t('replay.daily', { n: Number(key.slice(6)) + 1 });
   const map = key.slice(4);
-  return (MAP_IDS as readonly string[]).includes(map) ? td(`map.${map}`, getMap(map as MapId).name) : map.toUpperCase();
+  if (map === 'gen') return mapName('gen'); // P4-F: every generated map shares one group
+  return (MAP_IDS as readonly string[]).includes(map) ? mapName(map as MapId) : map.toUpperCase();
 }
 
 const day = (at: number): string => (at > 0 ? new Date(at).toISOString().slice(0, 10) : '');

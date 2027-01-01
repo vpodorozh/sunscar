@@ -3,7 +3,7 @@
 import { CANNON_FLIGHT_TIME, CANNON_LEVELS, ORBITAL, OVERCHARGE } from './data/abilities';
 import { applySplash } from './damage';
 import { emit } from './events';
-import { getMap } from './map';
+import { mapOf } from './map';
 import { spawnProjectile } from './projectiles';
 import type { GameState, TurretLevelStats } from './types';
 
@@ -41,7 +41,7 @@ export function cannonStats(s: GameState): TurretLevelStats {
 
 export function launchCannon(s: GameState, x: number, z: number): void {
   s.abilities.cannon.cd = cannonCooldown(s);
-  const m = getMap(s.config.map).cannonMuzzle;
+  const m = mapOf(s).cannonMuzzle;
   spawnProjectile(s, 'cannon', -1, m.x, m.z, x, z, -1, CANNON_FLIGHT_TIME, 0, cannonStats(s));
   emit(s, { t: 'cannonFire', tx: x, tz: z });
 }

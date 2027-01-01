@@ -36,6 +36,8 @@ export interface Params {
   daily: string | null;
   /** `?c=<run code>` — raw base64url string (decoded by P2-D runCode.ts), else null. */
   code: string | null;
+  /** P4-F `?mapseed=<uint32>` — generator seed for `?map=gen` (absent / invalid = a random validated seed). */
+  mapSeed?: number | null;
 }
 
 export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -123,5 +125,6 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     mutators: mutatorList(q),
     daily: validDay((q.get('daily') ?? '').trim() || null),
     code: runCode(q),
+    mapSeed: ((v) => (v !== null && v >= 0 && v <= 0xffffffff ? v : null))(int(q, 'mapseed')),
   };
 }

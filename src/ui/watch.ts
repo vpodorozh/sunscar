@@ -1,9 +1,9 @@
 // Replay link card (start screen `daily` slot) and the playback bar (PHASE4 §P4-C). DOM only: data comes from
 // features/replay.ts. Everything decoded from a link is rendered with el()/textContent, and only after validation
 // (ids are checked against the known lists, numbers are bounded integers).
-import { t, td, type MsgId } from './i18n';
-import { runLabel } from './names';
-import { getMap } from '../sim/map';
+import { t, type MsgId } from './i18n';
+import { mapName, runLabel } from './names';
+import { genSeedOf } from '../sim/map';
 import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from '../sim/types';
 import { el, Flag, Text } from './dom';
 import { formatScore } from './scoreCard';
@@ -19,6 +19,8 @@ export type ReplayStatus = keyof typeof STATUS;
 
 export interface ReplayView {
   map: MapId;
+  /** P4-F: generator seed of a 'gen' map. */
+  mapSeed?: number;
   length: LengthId;
   difficulty: DifficultyId;
   mutators: readonly MutatorId[];
@@ -62,7 +64,7 @@ export class ReplayPanel {
 
   setInfo(v: ReplayView): void {
     this.title.set(`${t('replay.head')} · ${formatScore(v.score)}`);
-    const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 }) : td(`map.${v.map}`, getMap(v.map).name);
+    const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 }) : mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined);
     this.meta.set(`${where} · ${runLabel(v.length, v.difficulty, v.mutators, v.perks)}`);
   }
 

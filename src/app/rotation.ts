@@ -3,6 +3,7 @@
 import { mulberry32 } from '../sim/rng';
 import type { GameConfig, LengthId, MapId, MutatorId } from '../sim/types';
 import { OP_RULES, type OpRuleId } from '../sim/data/operations';
+import { GEN_SEEDS } from '../sim/data/maps/genSeeds';
 import { MUTATOR_IDS } from '../sim/ids';
 import { validDay } from './params';
 import { fnv1a } from './profile';
@@ -111,7 +112,15 @@ export interface OperationEpoch {
   lengths: readonly LengthId[];
   rules: readonly OpRuleId[];
   mutatorPool: readonly MutatorId[];
+  /**
+   * P4-F "Uncharted" weeks: when `maps` picks 'gen', the map seed is drawn from the first `genPool` entries of
+   * GEN_SEEDS (a literal count, so appending validated seeds never reshuffles a published week).
+   */
+  genPool?: number;
 }
+
+/** GEN_SEEDS entries the first Uncharted epoch draws from (literal: see OperationEpoch.genPool). */
+const GEN_POOL_0 = 24;
 
 /** APPEND-ONLY, like DAILY_EPOCHS: a published week must never change. Literal lists on purpose. */
 export const OPERATION_EPOCHS: readonly OperationEpoch[] = [
@@ -121,6 +130,15 @@ export const OPERATION_EPOCHS: readonly OperationEpoch[] = [
     lengths: ['skirmish', 'siege'],
     rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+  },
+  {
+    // P4-F Shifting Sands: about every other week is an Uncharted operation on a generated, bot-validated map
+    from: '2027-W02',
+    maps: ['gen', 'scar', 'gen', 'glasspan', 'gen', 'twinmaw'],
+    lengths: ['skirmish', 'siege'],
+    rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+    genPool: GEN_POOL_0,
   },
 ];
 
@@ -188,5 +206,7 @@ export function weeklyOperation(week: string): GameConfig {
   const length = pick(epoch.lengths);
   const rule = pick(epoch.rules);
   const mutator = pick(epoch.mutatorPool.filter((m) => !OP_RULES[rule].excludes.includes(m)));
-  return { seed, map, length, difficulty: 'veteran', mutators: [mutator], perks: [], operation: index, rule };
+  const op: GameConfig = { seed, map, length, difficulty: 'veteran', mutators: [mutator], perks: [], operation: index, rule };
+  if (map === 'gen') op.mapSeed = GEN_SEEDS[Math.floor(rand() * Math.min(epoch.genPool ?? 1, GEN_SEEDS.length))]!;
+  return op;
 }

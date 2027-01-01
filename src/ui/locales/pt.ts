@@ -325,6 +325,9 @@ export const pt: Catalog = {
   'map.glasspan.short': 'VIDRO', // review
   'map.twinmaw': 'FAUCES GÊMEAS', // review
   'map.twinmaw.short': 'FAUCES', // review
+  'map.gen': 'INEXPLORADO', // review
+  'map.gen.short': 'INEXPLORADO', // review
+  'map.gen.code': 'INEXPLORADO {code}', // review
   'length.skirmish': 'ESCARAMUÇA', // review
   'length.siege': 'CERCO', // review
   'difficulty.recruit': 'RECRUTA', // review

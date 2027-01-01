@@ -325,6 +325,9 @@ export const tr: Catalog = {
   'map.glasspan.short': 'CAM', // review
   'map.twinmaw': 'İKİZ AĞIZ', // review
   'map.twinmaw.short': 'AĞIZ', // review
+  'map.gen': 'BİLİNMEYEN', // review
+  'map.gen.short': 'BİLİNMEYEN', // review
+  'map.gen.code': 'BİLİNMEYEN {code}', // review
   'length.skirmish': 'ÇATIŞMA', // review
   'length.siege': 'KUŞATMA', // review
   'difficulty.recruit': 'ACEMİ', // review

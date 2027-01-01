@@ -2,7 +2,10 @@
 // no balance numbers in tests). Percentages are of the cell's own RunMods.startCore / finalWave, so one row shape
 // holds for every difficulty. P3-F tunes data files until every registered cell is inside its band; a cell may get
 // an explicit override below (with the reason in a comment) instead of changing the defaults.
+import type { BotOptions } from '../../src/sim/bot';
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, type DifficultyId, type LengthId, type MapId } from '../../src/sim/ids';
+import { genAttempt, generateMap, validateMap } from '../../src/sim/mapgen';
+import type { GameConfig, GameState } from '../../src/sim/types';
 
 export type CellKey = `${MapId}:${LengthId}:${DifficultyId}`;
 
@@ -58,4 +61,44 @@ export const ALL_CELLS: CellKey[] = MAP_IDS.flatMap((m) => LENGTH_IDS.flatMap((l
 /** A winning core inside the band: at least 1 core and at most hi × startCore (lo × startCore when lo > 0). */
 export function coreInBand(core: number, startCore: number, frac: [number, number]): boolean {
   return core >= Math.max(1, frac[0] * startCore) && core <= frac[1] * startCore;
+}
+
+// ---- P4-F generated maps ----
+
+/** Seeds a generated map is judged on (the fast subset: validation runs offline over many candidate maps). */
+export const GEN_BOT_SEEDS = FAST_SEEDS;
+
+type RunBot = (c: GameConfig, maxSeconds?: number, opts?: BotOptions) => GameState;
+
+/**
+ * Why a generated map seed is NOT fair (empty = publishable). Geometry first (validateMap, no fallback layout), then the
+ * bands of the handcrafted maps, on the fast seeds: Siege Veteran greedy wins at least 2 of 3 with core inside the
+ * Veteran band, the build-only bot loses it, Siege Scorched falls inside the Scorched wave band, Skirmish Recruit is
+ * won with the Recruit core band.
+ */
+export function genVerdict(mapSeed: number, runBot: RunBot): string[] {
+  const why: string[] = [];
+  const def = generateMap(mapSeed);
+  if (genAttempt(mapSeed) < 0) why.push('fallback layout');
+  why.push(...validateMap(def).map((v) => `geometry: ${v}`));
+  if (why.length) return why;
+  const map = 'gen' as const;
+  const vet = bandFor(map, 'siege', 'veteran');
+  const runs = GEN_BOT_SEEDS.map((seed) => runBot({ seed, map, mapSeed, length: 'siege', difficulty: 'veteran' }));
+  const won = runs.filter((s) => s.phase === 'won');
+  if (won.length < 2) why.push(`veteran wins ${won.length}`);
+  if (vet.winCoreFrac) for (const s of won) if (!coreInBand(s.coreHp, s.mods.startCore, vet.winCoreFrac)) why.push(`veteran core ${s.coreHp}`);
+  if (why.length) return why;
+  const seed = GEN_BOT_SEEDS[0]!;
+  const build = runBot({ seed, map, mapSeed, length: 'siege', difficulty: 'veteran' }, 3600, { upgrades: false });
+  if (build.phase === 'won') why.push('build-only won');
+  const sc = runBot({ seed, map, mapSeed, length: 'siege', difficulty: 'scorched' });
+  const [lo, hi] = bandFor(map, 'siege', 'scorched').lossWaveFrac ?? [0, 1];
+  if (sc.phase === 'won') why.push('scorched won');
+  else if (sc.wave < Math.ceil(lo * sc.mods.finalWave) || sc.wave > Math.floor(hi * sc.mods.finalWave)) why.push(`scorched fell w${sc.wave}`);
+  const rec = runBot({ seed, map, mapSeed, length: 'skirmish', difficulty: 'recruit' });
+  const rb = bandFor(map, 'skirmish', 'recruit').winCoreFrac;
+  if (rec.phase !== 'won') why.push('recruit lost');
+  else if (rb && !coreInBand(rec.coreHp, rec.mods.startCore, rb)) why.push(`recruit core ${rec.coreHp}`);
+  return why;
 }

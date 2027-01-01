@@ -12,6 +12,8 @@ import { PERKS } from '../../src/sim/data/perks';
 import { TURRETS } from '../../src/sim/data/turrets';
 import { COMBO_CALLOUTS } from '../../src/sim/constants';
 import { getMap } from '../../src/sim/map';
+import { GEN_LABEL, genCode } from '../../src/sim/mapgen';
+import { mapName } from '../../src/ui/names';
 import { MAP_IDS } from '../../src/sim/ids';
 import { CATALOGS, LOCALES, formatNumber, resolveLocale, setLocale, t, td } from '../../src/ui/i18n';
 import { en, type MsgId } from '../../src/ui/locales/en';
@@ -42,7 +44,8 @@ describe('catalogues', () => {
       if (d.branchBlurb) { want[`turret.${k}.aBlurb`] = d.branchBlurb.A!; want[`turret.${k}.bBlurb`] = d.branchBlurb.B!; }
     }
     for (const [k, d] of Object.entries(ENEMIES)) want[`enemy.${k}`] = d.name;
-    for (const id of MAP_IDS) want[`map.${id}`] = getMap(id).name;
+    // Generated maps (P4-F) are named in the UI from the seed: 'UNCHARTED' is the sim's name prefix (GEN_LABEL).
+    for (const id of MAP_IDS) want[`map.${id}`] = id === 'gen' ? GEN_LABEL : getMap(id).name;
     for (const id of BOON_IDS) { want[`boon.${id}.name`] = BOONS[id].name; if (id !== 'warchest') want[`boon.${id}.line`] = BOONS[id].line; }
     for (const f of FEATS) { want[`feat.${f.id}.name`] = f.name; want[`feat.${f.id}.desc`] = f.desc; }
     for (const [k, d] of Object.entries(PERKS)) { want[`perk.${k}.name`] = d.name; want[`perk.${k}.desc`] = d.effect; }
@@ -76,7 +79,12 @@ describe('formatting', () => {
     expect(t('callout.wave', { n: 3 })).toBe('WAVE 3');
     setLocale('de');
     expect(t('callout.wave', { n: 3 })).toBe('WELLE 3');
-    expect(td('map.gen', 'UNCHARTED')).toBe('UNCHARTED');
+    expect(td('map.gen', 'UNCHARTED')).toBe('UNKARTIERT');
+    expect(td('map.nowhere', 'NOWHERE')).toBe('NOWHERE');
+    expect(mapName('gen', 12345)).toBe(`UNKARTIERT ${genCode(12345)}`);
+    expect(mapName('gen', undefined, true)).toBe('UNKARTIERT');
+    expect(mapName('scar', undefined, true)).toBe('NARBE');
+    expect(t('map.gen.code', { code: '3F9A' })).toBe('UNKARTIERT 3F9A');
     expect(td('toString', 'x')).toBe('x');
   });
 

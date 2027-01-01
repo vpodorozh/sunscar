@@ -325,6 +325,9 @@ export const fr: Catalog = {
   'map.glasspan.short': 'VERRE', // review
   'map.twinmaw': 'GUEULES JUMELLES', // review
   'map.twinmaw.short': 'GUEULES', // review
+  'map.gen': 'INEXPLORÉ', // review
+  'map.gen.short': 'INEXPLORÉ', // review
+  'map.gen.code': 'INEXPLORÉ {code}', // review
   'length.skirmish': 'ESCARMOUCHE', // review
   'length.siege': 'SIÈGE', // review
   'difficulty.recruit': 'RECRUE', // review

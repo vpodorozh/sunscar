@@ -325,6 +325,9 @@ export const es: Catalog = {
   'map.glasspan.short': 'VIDRIO', // review
   'map.twinmaw': 'FAUCES GEMELAS', // review
   'map.twinmaw.short': 'FAUCES', // review
+  'map.gen': 'INEXPLORADO', // review
+  'map.gen.short': 'INEXPLORADO', // review
+  'map.gen.code': 'INEXPLORADO {code}', // review
   'length.skirmish': 'ESCARAMUZA', // review
   'length.siege': 'ASEDIO', // review
   'difficulty.recruit': 'RECLUTA', // review

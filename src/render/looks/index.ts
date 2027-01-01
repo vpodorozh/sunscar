@@ -1,6 +1,7 @@
 // Per-map visual variants (PHASE3 §P3-A), keyed by MapDef.look: terrain colours and shape, sky, fog, light, weather
 // tint and prop set. Render-only data; the sim never reads it. `scar` holds The Scar's phase-1/2 values verbatim.
 import type { MapDef } from '../../sim/types';
+import { GEN_LOOK } from './gen';
 import { GLASS } from './glass';
 import { MAW } from './maw';
 import { SCAR_LOOK } from './scar';
@@ -51,7 +52,7 @@ export interface Look {
   };
 }
 
-export const LOOKS: Record<LookId, Look> = { scar: SCAR_LOOK, glass: GLASS, maw: MAW };
+export const LOOKS: Record<LookId, Look> = { scar: SCAR_LOOK, glass: GLASS, maw: MAW, gen: GEN_LOOK };
 
 export function lookOf(map: Pick<MapDef, 'look'>): Look {
   return LOOKS[map.look] ?? SCAR_LOOK;

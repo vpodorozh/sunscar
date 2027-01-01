@@ -50,7 +50,8 @@ function isStateShape(s: unknown): s is GameState {
   for (const k of ['spawners', 'enemies', 'turrets', 'projectiles', 'pads']) if (!Array.isArray(s[k])) return false;
   if (!isObj(s.waveRemaining) || !isObj(s.config) || !isNum(s.config.seed)) return false;
   if (s.config.map !== undefined && !isMapId(s.config.map)) return false;
-  if ((s.pads as unknown[]).length !== getMap(s.config.map as GameState['config']['map']).pads.length) return false;
+  if (s.config.mapSeed !== undefined && !(Number.isInteger(s.config.mapSeed) && (s.config.mapSeed as number) >= 0 && (s.config.mapSeed as number) <= 0xffffffff)) return false;
+  if ((s.pads as unknown[]).length !== getMap(s.config.map as GameState['config']['map'], s.config.mapSeed as number | undefined).pads.length) return false;
   const a = s.abilities;
   if (!isObj(a) || !isObj(a.cannon) || !isObj(a.orbital) || !isObj(a.overcharge)) return false;
   if (!isObj(s.combo) || !isNum(s.combo.best) || !isNum(s.combo.count)) return false;
