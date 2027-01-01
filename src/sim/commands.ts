@@ -1,11 +1,12 @@
 // Player commands: validate, mutate, emit, return Result.
-import { EARLY_CALL_CD_FACTOR, NEXT_WAVE_TIMER, PLAY_MAX, PLAY_MIN, PREGAME_COUNTDOWN } from './constants';
+import { EARLY_CALL_CD_FACTOR, NEXT_WAVE_TIMER, PLAY_MAX, PLAY_MIN } from './constants';
 import { CANNON_LEVELS } from './data/abilities';
 import { TURRETS } from './data/turrets';
 import { beginOrbital, beginOvercharge, launchCannon, reduceCooldowns } from './abilities';
 import { addMoney, branchCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
 import { emit } from './events';
 import { clamp } from './math';
+import { pregameCountdown } from './state';
 import { startNextWave } from './waves';
 import type { Branch, FailReason, GameState, Result, TargetMode, Turret, TurretType } from './types';
 
@@ -28,7 +29,7 @@ export function findTurret(s: GameState, id: number): Turret | undefined {
 export function startGame(s: GameState): Result {
   if (s.phase !== 'menu') return fail('phase');
   s.phase = 'countdown';
-  s.countdown = PREGAME_COUNTDOWN;
+  s.countdown = pregameCountdown(s.config); // P1-B: 3 s in the first-run opening
   return OK;
 }
 
