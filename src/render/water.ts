@@ -146,7 +146,7 @@ export function buildWater(look: Look, lowQuality = false): WaterMesh | null {
           crest = exp(-d * 0.35) ;
         }
         vec3 col = mix(uDeep, uShallow, smoothstep(0.0, 1.0, vShore));
-        col = mix(col, vec3(0.42, 0.34, 0.22), uSilt * 0.55);
+        col = mix(col, vec3(0.15, 0.11, 0.06), uSilt * 0.6); // linear: muddy brown
         // flow: channels scroll along the arc, pools drift
         vec2 p = vWorld.xz;
         vec2 flow = vArc > -0.5 ? vec2(uTime * uFlow, 0.0) : vec2(uTime * 0.08, uTime * 0.05);
@@ -155,7 +155,7 @@ export function buildWater(look: Look, lowQuality = false): WaterMesh | null {
         float s2 = uLayers > 1.5 ? smoothstep(0.86, 0.99, vnoise(p * 3.1 + vec2(-flow.y, flow.x) * 2.2 + 13.0)) : 0.0;
         col *= 0.9 + n1 * 0.18;
         // flood: churning streaks running down the channel
-        col += vec3(0.9, 0.85, 0.75) * smoothstep(0.72, 0.95, vnoise(vec2(p.x * 0.22 - uTime * uFlow * 0.35, p.y * 1.6))) * 0.22 * uSilt;
+        col += vec3(0.9, 0.85, 0.75) * smoothstep(0.72, 0.95, vnoise(vec2(p.x * 0.22 - uTime * uFlow * 0.35, p.y * 1.6))) * 0.1 * uSilt;
         // view-angle tint toward the horizon (cheap fresnel on a flat surface)
         vec3 v = normalize(cameraPosition - vWorld);
         float fres = pow(1.0 - clamp(v.y, 0.0, 1.0), 3.0);
