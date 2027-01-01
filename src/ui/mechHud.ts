@@ -113,9 +113,10 @@ export class GateButton {
 export function mechPadRow(s: GameState, def: MapDef['mechanic'], padId: number): string {
   const st = s.mech;
   if (!def || !st) return '';
-  const pct = Math.round(((st.padDmg?.[padId] ?? 1) - 1) * 100);
+  // numbers only at the sink (the state may come from a save)
+  const pct = Math.round(((Number(st.padDmg?.[padId]) || 1) - 1) * 100) || 0;
   if (def.kind === 'grove' && st.kind === 'grove' && def.pads.includes(padId)) {
-    return t('mech.grove.row', { stage: st.stage[padId] ?? 0, max: def.maxStage, pct });
+    return t('mech.grove.row', { stage: Number(st.stage[padId]) || 0, max: def.maxStage, pct });
   }
   if (def.kind === 'gates' && (def.padBranch[padId] ?? -1) >= 0) return t('mech.bloom.row', { pct });
   if (def.kind === 'flood' && def.lowPads.includes(padId)) return t('mech.flood.low');

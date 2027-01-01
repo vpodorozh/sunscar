@@ -184,7 +184,7 @@ export class TurretPanel {
         </header>
         <div class="pips">${pips}</div>
         ${t.stunT > 0 ? `<div class="stunned">${msg('panel.stunned')}</div>` : ''}
-        ${mech ? `<div class="mechrow" data-testid="mech-row">${mech}</div>` : ''}
+        ${mech ? '<div class="mechrow" data-testid="mech-row"></div>' : ''}
         <dl class="stats">${this.statRows(t, cur, nxt)}</dl>
         ${actions}
         ${modes}
@@ -192,6 +192,8 @@ export class TurretPanel {
           <button class="sell" data-act="sell" data-testid="sell-button">${glyphHtml('sell')}${msg('panel.sell')} <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
           ${t.type === 'stasis' ? '' : `<span class="hint">${glyphHtml('target')}${msg('panel.target')}</span>`}
         </div>`;
+      const mechEl = this.root.querySelector<HTMLElement>('.mechrow');
+      if (mechEl) mechEl.textContent = mech; // MAPS2: text only, never markup
       this.root.classList.remove('hidden');
       if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }
     }

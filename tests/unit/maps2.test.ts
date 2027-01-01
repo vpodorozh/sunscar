@@ -1,6 +1,7 @@
 // MAPS2: Mirage Hollow (grove pads, fords), Drowned Wadi (flash flood), Nightbloom (sand gate). Map validity, the
 // shared-prefix fork rule, each mechanic's contract, determinism, serialize round-trip, replay + codec with mapAction,
 // identity on the older maps, prices and the rotation epochs.
+import { readFileSync } from 'node:fs';
 import { describe, expect, it } from 'vitest';
 import { CONTENT_UNLOCKS, MAP_PRICES, UNLOCKS } from '../../src/app/arsenal';
 import { onMapAction, mapActionPick } from '../../src/app/mechPick';
@@ -278,5 +279,58 @@ describe('progression and rotation', () => {
     expect(o.from).toBe('2027-W03');
     expect(o.maps).toEqual(['gen', 'scar', 'mirage', 'gen', 'glasspan', 'wadi', 'gen', 'twinmaw', 'nightbloom']);
     for (const e of [...DAILY_EPOCHS, ...OPERATION_EPOCHS]) for (const m of e.maps) if (m !== 'gen') expect(registeredMaps()).toContain(m);
+  });
+});
+
+describe('save tampering (security)', () => {
+  const XSS = '<img src=x onerror=alert(1)>';
+  const tamper = (map: MapId, edit: (mech: Record<string, unknown>) => void): string => {
+    const s = createGame({ seed: 4, map });
+    const doc = JSON.parse(serialize(s)) as { state: { mech: Record<string, unknown> } };
+    edit(doc.state.mech);
+    return JSON.stringify(doc);
+  };
+
+  it('a clean save of each mechanic map loads', () => {
+    for (const id of NEW) expect(deserialize(serialize(createGame({ seed: 4, map: id })))).not.toBeNull();
+  });
+
+  it('rejects mechanic state with markup, wrong kinds, wrong lengths or out-of-range numbers', () => {
+    const bad: [MapId, (m: Record<string, unknown>) => void][] = [
+      ['mirage', (m) => { (m.stage as unknown[])[3] = XSS; }],
+      ['mirage', (m) => { (m.stage as unknown[])[3] = 99; }],
+      ['mirage', (m) => { (m.padDmg as unknown[])[3] = XSS; }],
+      ['mirage', (m) => { m.stage = [1, 2]; }],
+      ['mirage', (m) => { m.kind = 'gates'; }],
+      ['wadi', (m) => { m.phase = 7; }],
+      ['wadi', (m) => { m.under = [XSS]; }],
+      ['wadi', (m) => { m.fork = { d: 16, to: XSS }; }],
+      ['nightbloom', (m) => { m.charge = [XSS, 0]; }],
+      ['nightbloom', (m) => { m.charge = [5, 0]; }],
+      ['nightbloom', (m) => { m.open = 2; }],
+    ];
+    for (const [map, edit] of bad) expect(deserialize(tamper(map, edit))).toBeNull();
+    // a mechanic state on a map without a mechanic, or none on a map with one
+    const scar = JSON.parse(serialize(createGame({ seed: 4 }))) as { state: Record<string, unknown> };
+    scar.state.mech = { kind: 'grove', stage: [XSS] };
+    expect(deserialize(JSON.stringify(scar))).toBeNull();
+    expect(deserialize(tamper('mirage', () => undefined))).not.toBeNull();
+    const none = JSON.parse(serialize(createGame({ seed: 4, map: 'mirage' }))) as { state: Record<string, unknown> };
+    delete none.state.mech;
+    expect(deserialize(JSON.stringify(none))).toBeNull();
+  });
+
+  it('the turret panel row coerces to numbers and is written as text, never markup', () => {
+    const s = createGame({ seed: 4, map: 'mirage' });
+    const def = getMap('mirage').mechanic!;
+    const st = s.mech as Extract<MechState, { kind: 'grove' }>;
+    (st.stage as unknown[])[3] = XSS;
+    (st.padDmg as unknown[])[3] = XSS;
+    const row = mechPadRow(s, def, 3);
+    expect(row).toBe('GROVE 0/5 · +0% DMG');
+    expect(row).not.toContain('<');
+    const src = readFileSync(new URL('../../src/ui/turretPanel.ts', import.meta.url), 'utf8');
+    expect(src).not.toMatch(/\$\{mech\}/);
+    expect(src).toMatch(/mechEl\.textContent = mech/);
   });
 });
