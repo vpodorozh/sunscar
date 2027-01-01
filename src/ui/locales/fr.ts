@@ -558,4 +558,29 @@ export const fr: Catalog = {
   'settings.padInvertY': 'INVERSER Y', // review
   'settings.padVibration': 'VIBRATION', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FORTERESSE', // review
+  'fort.rank': 'RANG {n}', // review
+  'fort.oasite': 'OASITE', // review
+  'fort.forge': 'FORGER', // review
+  'fort.array': 'ANTENNE', // review
+  'fort.battery': 'BATTERIE', // review
+  'fort.bastion': 'BASTION', // review
+  'fort.plating': 'BLINDAGE', // review
+  'fort.flash': 'ÉCLAIR VERT', // review
+  'fort.array.line': '+{n} % dégâts des tourelles', // review
+  'fort.battery.guns': '{n} canons de rempart', // review
+  'fort.battery.line': '+{n} % dégâts des canons', // review
+  'fort.bastion.line': '+{n} % dégâts du canon', // review
+  'fort.plating.line': '{n} / {max} plaques', // review
+  'fort.flash.line': '−{n} % PV ennemis', // review
+  'fort.ready': 'PRÊT', // review
+  'fort.full': 'PLEIN', // review
+  'fort.needRank': 'RANG {n}', // review
+  'fort.chipTitle': 'Forteresse ({key})', // review
+  'fort.flashTitle': 'Éclair vert ({key})', // review
+  'fort.close': 'Fermer', // review
+  'callout.flash': 'ÉCLAIR VERT', // review
+  // ── end FORTRESS ──
 };

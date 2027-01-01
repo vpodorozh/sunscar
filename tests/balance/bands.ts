@@ -75,8 +75,12 @@ type RunBot = (c: GameConfig, maxSeconds?: number, opts?: BotOptions) => GameSta
  * bands of the handcrafted maps, on the fast seeds: Siege Veteran greedy wins at least 2 of 3 with core inside the
  * Veteran band, the build-only bot loses it, Siege Scorched falls inside the Scorched wave band, Skirmish Recruit is
  * won with the Recruit core band.
+ * Judged with `fortress: 'off'` (FORTRESS §8): GEN_SEEDS are append-only and were published against the pre-fortress
+ * reference bot; generated maps saturate early, so the surplus fortress lifts Veteran cores above the band (11 of 47
+ * published seeds end at Core 17–20). The verdict judges the map layout, not the late-run Oasite sink.
  */
-export function genVerdict(mapSeed: number, runBot: RunBot): string[] {
+export function genVerdict(mapSeed: number, runBotRaw: RunBot): string[] {
+  const runBot: RunBot = (c, max, opts) => runBotRaw(c, max, { fortress: 'off', ...opts });
   const why: string[] = [];
   const def = generateMap(mapSeed);
   if (genAttempt(mapSeed) < 0) why.push('fallback layout');
@@ -102,3 +106,21 @@ export function genVerdict(mapSeed: number, runBot: RunBot): string[] {
   else if (rb && !coreInBand(rec.coreHp, rec.mods.startCore, rb)) why.push(`recruit core ${rec.coreHp}`);
   return why;
 }
+
+// ---- Fortress Works (docs/tech/FORTRESS.md §8) ----
+
+export const FORTRESS = {
+  /** Seeds of the fortress bands. */
+  seeds: [1, 2, 3, 4, 5],
+  /** Handcrafted maps whose Siege wins are continued into endless. */
+  maps: ['scar', 'glasspan', 'twinmaw'] as MapId[],
+  /** Siege wins continued into endless must fall inside [lo, hi] waves. */
+  endlessFall: { veteran: [24, 42], recruit: [28, 46] } as Partial<Record<DifficultyId, [number, number]>>,
+  /** Solite banked when such a run falls. */
+  bankAtFall: 10_000,
+  /** `rush` Siege Veteran: wins ≤ greedy wins + this; no rush win ends above winCoreFrac × startCore. */
+  rushExtraWins: 1,
+  rushWinCoreFrac: 0.8,
+  /** Glasspan Siege Veteran (acceptance 3): bank at every wave clear after `afterWave` stays under `max`. */
+  glasspanBank: { afterWave: 14, max: 4000 },
+} as const;

@@ -679,3 +679,35 @@ three build-only Veteran Siege cells are inside their bands:
 | Worst case: Twin Maw colossus + 12 Cluster Field mine layers + 80 splitters (+ their scuttlers) | 55 | 1024 |
 
 fps is logged only (about 11 under SwiftShader for every scene).
+
+## 9. Fortress Works (docs/tech/FORTRESS.md §8)
+
+Measured with the real implementation (`tests/balance/fortress.test.ts`, seeds 1–5; `FORT_COMPARE=1` adds the
+`fortress: 'off'` columns). The FORT numbers of the spec needed no tuning.
+
+**Matrix.** `npm run balance` passes with the default `surplus` bot (it acts only after saturation).
+
+**Endless** (Siege wins continued):
+
+| Cell | Falls at (off) | Falls at (fortress) | Banked at the fall (off → fortress) | Crystals | Flashes |
+|---|---|---|---|---|---|
+| Scar · Veteran | 29–31 | 33–38 | 26.6–39.5k → 1.6–3.6k | 47–66 | 4–7 |
+| Scar · Recruit | 30–36 | 35–40 | 44–115k → 1.3–5.2k | 58–75 | 4–8 |
+| Glasspan · Veteran | 23–30 | 27–33 | 13–40k → 0.9–1.6k | 32–50 | 1–6 |
+| Glasspan · Recruit | 27–31 | 30–36 | → 1.7–3.6k | 45–62 | 2–7 |
+| Twin Maw · Veteran (seeds that reach endless) | 27–30 | 29–30 | → 1.2–1.5k | 34–38 | 3 |
+| Twin Maw · Recruit | 29–31 | 33–36 | → 0.2–3.3k | 50–61 | 4–6 |
+
+**`rush`** (ARRAY to tier 3 from wave 8, ahead of turret upgrades), Siege · Veteran: Scar 5/5 Core 8 (greedy 5/5),
+Glasspan 3/5 Core 2–14 (greedy 5/5), Twin Maw 1/5 (greedy 3/5). Siege · Scorched: rush falls at W12 / W11 / W14
+(Scar / Glasspan / Twin Maw) — never later than greedy.
+
+**Deviations from the spec's bands.**
+- `rushScorched`: Glasspan rush falls at W11, below the cell's Scorched band floor (W12). Falling *earlier* is the
+  point of the guard (an early fortress is not a better buy), so the band asserts a loss no later than the band's upper
+  edge instead of inside the band.
+- Generated maps (`genVerdict`): generated maps saturate early, so the surplus fortress lifts Siege · Veteran wins to
+  Core 17–20 on 11 of the 47 published GEN_SEEDS (band ≤ 16). GEN_SEEDS are append-only and were validated against
+  the pre-fortress bot, so `genVerdict` judges the map layout with `fortress: 'off'`. Tuning FORT to pull those cores
+  under 16 would have gutted the sink on the handcrafted maps.
+

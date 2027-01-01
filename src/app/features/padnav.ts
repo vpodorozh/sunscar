@@ -93,6 +93,12 @@ function init(ctx: AppContext): void {
       initial: (r) => r.querySelector('[data-testid="watch-exit"]'),
       back: () => { click(q('.watch-bar'), '[data-testid="watch-exit"]'); },
     },
+    { // fort: Fortress Works panel (FORTRESS §4.6); FORGE first, the flash card first while a charge is ready
+      id: 'fortress', root: () => q('#fort-panel', hudRoot),
+      open: () => game.ui.fortOpen && shown(q('#fort-panel', hudRoot)) && !game.loop.paused,
+      initial: (r) => r.querySelector<HTMLElement>('[data-card="flash"].ready') ?? r.querySelector<HTMLElement>('[data-testid="fort-forge"]'),
+      back: () => { game.ui.fortOpen = false; },
+    },
     {
       id: 'turret', padOnly: true, root: panel,
       open: () => shown(panel()) && inputMode.device() === 'pad' && game.selectedTurret() !== undefined,
@@ -112,6 +118,7 @@ function init(ctx: AppContext): void {
   ctx.onFrame((dt) => {
     const padMode = inputMode.device() === 'pad';
     const hadFocus = fm.focused(fm.active()) !== null;
+    const wasFort = fm.scope?.id === 'fortress'; // fort: scope of the last sync — the chord that opened the panel this frame must not close it
     const scope = fm.sync(padMode);
     if (!scope || !padMode) return;
     const st = padRuntime.state;
@@ -129,6 +136,7 @@ function init(ctx: AppContext): void {
     if (st.pressed.b) { scope.back?.(); return; }
     if (st.pressed.menu && scope.id === 'pause') { game.pause(false); return; }
     if (st.pressed.x && scope.id === 'turret') { ctx.input.dispatch('upgrade'); return; }
+    if (scope.id === 'fortress' && wasFort && st.triggers.lt > 0.3 && (st.pressed.y || st.pressed.x)) { ctx.input.dispatch(st.pressed.y ? 'fort' : 'flash'); return; } // fort:
     if (st.pressed.lb || st.pressed.rb) { scope.shoulder?.(st.pressed.lb ? -1 : 1, focused); return; }
 
     for (const d of PAD_DIRS) {

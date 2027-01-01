@@ -7,6 +7,7 @@ import { clampPan } from './ambience';
 import * as S from './synth';
 import type { AudioView } from './index';
 import { ENEMY_SFX, PROJECTILE_SFX, TURRET_SFX } from './kinds';
+import { FORT_SFX } from './fort';
 
 const SMALL: ReadonlySet<EnemyType> = new Set<EnemyType>(['scuttler', 'raider', 'shieldbearer', 'flitwing']);
 const OVERCHARGE_PITCH = Math.pow(2, 3 / 12);
@@ -153,6 +154,7 @@ export class Sfx {
         case 'wallHit': ENEMY_SFX.bulwark?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: impact() }, ev); break;
         case 'plateBreak': case 'podLaunch': ENEMY_SFX.colossus?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: 1 }, ev); break;
         case 'mineSeed': TURRET_SFX.mine?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: weapon() }, ev); break;
+        case 'fort': FORT_SFX[ev.k]?.(e, { pan: pan(ev.x, ev.z), pitch: 1 }, ev); break; // fort:
         default:
           break;
       }

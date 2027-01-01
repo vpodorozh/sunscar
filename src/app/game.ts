@@ -9,6 +9,7 @@ import { toSnapshot } from '../sim/snapshot';
 import {
   isRecordableConfig, playbackStep, quantize, dequantize, startPlayback as beginPlayback, type Command, type LoggedCommand, type Playback, type Replay,
 } from '../sim/replay';
+import type { FortTrack } from '../sim/data/fortress';
 import type { GameConfig, GameEvent, GameState, Result, Snapshot, TurretType } from '../sim/types';
 import { bus as appBus, type AppBus } from './bus';
 import { GameLoop } from './loop';
@@ -23,6 +24,8 @@ export interface UiState {
   muted: boolean;
   /** Turrets hidden from the build bar and hotkeys until bought in the Arsenal (features/turret-unlocks.ts). */
   lockedTurrets: ReadonlySet<TurretType>;
+  /** fort: the Fortress Works panel is open (FORTRESS §3; features/fortress.ts). */
+  fortOpen: boolean;
 }
 
 export type ResultListener = (action: string, r: Result) => void;
@@ -47,7 +50,7 @@ export class Game {
   state: GameState;
   bot: Bot | null;
   readonly loop: GameLoop;
-  readonly ui: UiState = { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false, muted: false, lockedTurrets: new Set() };
+  readonly ui: UiState = { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false, muted: false, lockedTurrets: new Set(), fortOpen: false };
   /** Events produced outside the frame loop that the presentation should still see. */
   private pending: GameEvent[] = [];
   simMs = 0;
@@ -267,6 +270,10 @@ export class Game {
   /** P3-D Gauntlet: take a boon from the open draft (features/gauntlet.ts, debug hook). */
   chooseBoon(id: string): Result { return this.exec('boon', { c: 'chooseBoon', id }, () => cmd.chooseBoon(this.state, id)); }
   continueEndless(): Result { return this.exec('continue', { c: 'continueEndless' }, () => cmd.continueEndless(this.state)); }
+  // fort: Fortress Works (FORTRESS §4.6)
+  forge(): Result { return this.exec('forge', { c: 'forge' }, () => cmd.forge(this.state)); }
+  fortify(track: FortTrack): Result { return this.exec('fortify', { c: 'fortify', track }, () => cmd.fortify(this.state, track)); }
+  fireFlash(): Result { return this.exec('flash', { c: 'fireFlash' }, () => cmd.fireFlash(this.state)); }
 
   // ---- replays (P4-C) ----
 
@@ -345,7 +352,7 @@ export class Game {
     this.resetRunFlags();
     this.loop.reset();
     this.loop.paused = false;
-    Object.assign(this.ui, { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false });
+    Object.assign(this.ui, { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false, fortOpen: false });
     this.onRestart();
   }
 

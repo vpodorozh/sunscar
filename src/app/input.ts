@@ -1,6 +1,7 @@
 // Mouse/keyboard → picking → commands, plus camera controls. Touch goes through the gesture recognizer
 // (MOBILE §A1): touch acts on release, mouse acts on press.
 import { PAD_PICK_RADIUS } from '../sim/constants';
+import { mapOf } from '../sim/map';
 import { turretForHotkey } from './buildBar';
 import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
@@ -10,7 +11,8 @@ export type KeyAction =
   | 'forward' | 'back' | 'left' | 'right'
   | 'build1' | 'build2' | 'build3' | 'build4' | 'build5' | 'build6' | 'build7' | 'build8'
   | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'target' | 'orbital' | 'overcharge'
-  | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home';
+  | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home'
+  | 'fort' | 'flash'; // fort: Fortress Works panel / Green Flash (FORTRESS §4.6)
 
 /** Physical keys (KeyboardEvent.code), so AZERTY / Dvorak keep the same positions. */
 const KEYMAP: Record<string, KeyAction> = {
@@ -20,6 +22,7 @@ const KEYMAP: Record<string, KeyAction> = {
   Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6', Numpad7: 'build7', Numpad8: 'build8',
   KeyU: 'upgrade', KeyZ: 'branchA', KeyC: 'branchB', KeyX: 'sell', KeyT: 'target', KeyQ: 'orbital', KeyE: 'overcharge',
   Space: 'next', KeyF: 'speed', KeyP: 'pause', Escape: 'cancel', KeyM: 'mute', Home: 'home',
+  KeyB: 'fort', KeyR: 'flash', // fort:
 };
 
 const PAN_ACTIONS: ReadonlySet<KeyAction> = new Set<KeyAction>(['forward', 'back', 'left', 'right']);
@@ -84,6 +87,23 @@ export function pickPad(game: Game, x: number, z: number): number | null {
   return best;
 }
 
+/** Margin (world units) around MapDef.fortress that still counts as a click on the fortress. */
+export const FORT_PICK_MARGIN = 2;
+
+/** fort: is a ground point on the fortress model (its footprint grown by FORT_PICK_MARGIN)? */
+export function inFortress(game: Pick<Game, 'state'>, x: number, z: number): boolean {
+  const f = mapOf(game.state).fortress;
+  const m = FORT_PICK_MARGIN;
+  return x >= f.min.x - m && x <= f.max.x + m && z >= f.min.z - m && z <= f.max.z + m;
+}
+
+/** fort: open the Fortress Works panel (closes the turret panel, drops an armed card / targeting). */
+export function openFortress(game: Pick<Game, 'ui'>, on = true): void {
+  const ui = game.ui;
+  ui.fortOpen = on;
+  if (on) { ui.selectedPad = null; ui.branchPrompt = false; ui.armed = null; ui.targeting = null; }
+}
+
 export interface InputOptions {
   toggleMute(): void;
   /** Treat primary-button mouse/pen pointers as touch (`?touch=1`). */
@@ -134,10 +154,12 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
         }
         ui.selectedPad = pad;
         ui.branchPrompt = false;
+        ui.fortOpen = false; // fort:
         return;
       }
       ui.selectedPad = null;
       ui.branchPrompt = false;
+      if (g && ui.armed === null && inFortress(game, g.x, g.z)) { openFortress(game); return; } // fort: a tap on the fortress never fires
       if (g && ui.armed === null) game.fireCannon(g.x, g.z);
     },
     pan(px, py, x, y) {
@@ -189,7 +211,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     canvas.setPointerCapture?.(e.pointerId);
     captured.add(e.pointerId);
     ui.hoverPad = null;
-    const onPad = pickPadScreen(game, rig, e.clientX, e.clientY) !== null;
+    const gp = rig.screenToGround(e.clientX, e.clientY);
+    const onPad = pickPadScreen(game, rig, e.clientX, e.clientY) !== null || (!!gp && inFortress(game, gp.x, gp.z)); // fort: no hold-fire on the fortress
     gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp || performance.now(), {
       aim: ui.targeting === 'orbital',
       holdAllowed: !onPad && ui.armed === null && ui.targeting === null,
@@ -268,10 +291,12 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
       }
       ui.selectedPad = pad;
       ui.branchPrompt = false;
+      ui.fortOpen = false; // fort:
       return;
     }
     ui.selectedPad = null;
     ui.branchPrompt = false;
+    if (g && ui.armed === null && inFortress(game, g.x, g.z)) { openFortress(game); return; } // fort: never fires the cannon
     if (g) {
       game.fireCannon(g.x, g.z);
       st.firing = true;
@@ -296,6 +321,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     st.keys.add(e.code);
     const action = keyAction(e.code, e.key);
     if (!action || (e.repeat && !PAN_ACTIONS.has(action))) return;
+    // fort: Space / Enter on a focused fortress card activate the card, never the wave call
+    if (action === 'next' && e.target instanceof Element && e.target.closest('#fort-panel')) return;
     if (action === 'next') e.preventDefault();
     dispatchAction(action, env);
   });
@@ -327,6 +354,7 @@ export function dispatchAction(action: KeyAction, env: ActionEnv): void {
     if (pad !== null && game.state.pads[pad]!.turretId === null) {
       game.placeTurret(pad, type);
       ui.selectedPad = pad;
+      ui.fortOpen = false; // fort:
     } else {
       ui.armed = ui.armed === type ? null : type;
     }
@@ -355,6 +383,7 @@ export function dispatchAction(action: KeyAction, env: ActionEnv): void {
     case 'orbital':
       ui.targeting = ui.targeting === 'orbital' ? null : 'orbital';
       ui.armed = null;
+      ui.fortOpen = false; // fort:
       break;
     case 'overcharge':
       game.castOvercharge();
@@ -369,7 +398,14 @@ export function dispatchAction(action: KeyAction, env: ActionEnv): void {
     case 'pause':
       game.pause(!game.loop.paused);
       break;
+    case 'fort': // fort: toggle the Fortress Works panel
+      openFortress(game, !ui.fortOpen);
+      break;
+    case 'flash':
+      game.fireFlash();
+      break;
     case 'cancel':
+      if (ui.fortOpen) { ui.fortOpen = false; break; } // fort: the panel closes first
       if (ui.targeting || ui.armed || ui.selectedPad !== null) {
         ui.targeting = null; ui.armed = null; ui.selectedPad = null; ui.branchPrompt = false;
       } else game.pause(!game.loop.paused);

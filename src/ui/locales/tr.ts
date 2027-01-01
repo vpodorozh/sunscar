@@ -558,4 +558,29 @@ export const tr: Catalog = {
   'settings.padInvertY': 'Y EKSENİNİ ÇEVİR', // review
   'settings.padVibration': 'TİTREŞİM', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'KALE', // review
+  'fort.rank': 'RÜTBE {n}', // review
+  'fort.oasite': 'OAZİT', // review
+  'fort.forge': 'DÖV', // review
+  'fort.array': 'ANTEN', // review
+  'fort.battery': 'BATARYA', // review
+  'fort.bastion': 'BURÇ', // review
+  'fort.plating': 'ZIRH', // review
+  'fort.flash': 'YEŞİL ŞİMŞEK', // review
+  'fort.array.line': '+%{n} taret hasarı', // review
+  'fort.battery.guns': '{n} sur topu', // review
+  'fort.battery.line': '+%{n} top hasarı', // review
+  'fort.bastion.line': '+%{n} top hasarı', // review
+  'fort.plating.line': '{n} / {max} plaka', // review
+  'fort.flash.line': '−%{n} düşman canı', // review
+  'fort.ready': 'HAZIR', // review
+  'fort.full': 'DOLU', // review
+  'fort.needRank': 'RÜTBE {n}', // review
+  'fort.chipTitle': 'Kale ({key})', // review
+  'fort.flashTitle': 'Yeşil şimşek ({key})', // review
+  'fort.close': 'Kapat', // review
+  'callout.flash': 'YEŞİL ŞİMŞEK', // review
+  // ── end FORTRESS ──
 };

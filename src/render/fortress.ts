@@ -7,9 +7,9 @@ import { C } from './palette';
 import type { MapDef } from '../sim/types';
 
 /** The model is authored around The Scar's gate at (46, 0), gate facing -x. placeFortress moves it per map. */
-const MODEL_GATE = { x: 46, z: 0 };
+export const MODEL_GATE = { x: 46, z: 0 };
 /** Centre of the model's footprint: extra gates (MapDef.gates[1..]) face away from it. */
-const MODEL_CENTER = { x: 54.5, z: 0 };
+export const MODEL_CENTER = { x: 54.5, z: 0 };
 
 /** Box whose top face is inset (battered walls). */
 function frustum(wb: number, db: number, wt: number, dt: number, h: number): THREE.BufferGeometry {

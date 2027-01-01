@@ -1,6 +1,7 @@
 // window.__game (PLAN §3.2, OVERVIEW C-8). Read methods are always installed; write methods (anything that changes
 // the game) only with `?test` or `?debug` (portal hygiene, roadmap 1.6). All e2e boot URLs carry `&test`
 // (tests/e2e/helpers.ts).
+import type { FortTrack } from '../sim/data/fortress';
 import { ENEMIES } from '../sim/data/enemies';
 import { spawnEnemy } from '../sim/enemies';
 import { mapOf } from '../sim/map';
@@ -43,6 +44,8 @@ export interface DebugWriteHook {
   fireCannon(x: number, z: number): Result; castOrbital(x: number, z: number): Result; castOvercharge(): Result;
   /** P3-D: pick boon `id` from the open Gauntlet draft (getState().draft.options). */
   chooseBoon(id: string): Result;
+  /** fort: Fortress Works commands and panel (FORTRESS §4.6). */
+  forge(): Result; fortify(track: FortTrack): Result; fireFlash(): Result; openFortress(on: boolean): void;
   /** P3-F perf sweep: spawn `count` enemies of `type` into the current wave on `lane` (default: every ground lane in turn). */
   spawn(type: EnemyType, count: number, lane?: LaneId): number;
   /** ST-0: set the virtual pad's raw input (null = disconnect). Read once per frame by ST-B's pad feature. */
@@ -120,6 +123,10 @@ export function installDebugHook(
       castOrbital: (x, z) => game.castOrbital(x, z),
       castOvercharge: () => game.castOvercharge(),
       chooseBoon: (id) => game.chooseBoon(id),
+      forge: () => game.forge(),
+      fortify: (t) => game.fortify(t),
+      fireFlash: () => game.fireFlash(),
+      openFortress: (on) => { game.ui.fortOpen = on; if (on) { game.ui.selectedPad = null; game.ui.armed = null; game.ui.targeting = null; } },
       spawn: (type, count, lane) => {
         const s = game.state;
         if (!Object.hasOwn(ENEMIES, type)) return 0;

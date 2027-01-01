@@ -8,7 +8,7 @@ import type { GameEvent, TurretType } from '../../sim/types';
 import { glyph, setGlyphFamily } from '../../ui/glyphs';
 import { PadCursorView, type PadCursorState } from '../../ui/padCursor';
 import type { AppContext, Feature } from '../features';
-import { TOUCH_PICK_PX } from '../input';
+import { TOUCH_PICK_PX, inFortress } from '../input';
 import { cycleCard, padCancel, padConfirm, PAD_SHARED_ACTIONS } from '../pad/actions';
 import { assistPoint, jumpTarget, PadCursor, snapTarget, type ScreenTarget } from '../pad/cursor';
 import { padRuntime } from '../pad/runtime';
@@ -148,7 +148,7 @@ function init(ctx: AppContext): void {
     // ---- buttons ----
     if (st.pressed.a) {
       const armed = ui.armed;
-      if (padConfirm(game, ground, lastCard) === 'placed' && armed) lastCard = armed;
+      if (padConfirm(game, ground, lastCard, (x, z) => inFortress(game, x, z)) === 'placed' && armed) lastCard = armed;
     }
     if (st.pressed.b) padCancel(ui);
     if (st.pressed.lb || st.pressed.rb) {
@@ -159,7 +159,12 @@ function init(ctx: AppContext): void {
         ctx.hudRoot.querySelector<HTMLElement>(`[data-testid="build-${t}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }
     }
+    // fort: LT + Y toggles the Fortress Works panel, LT + X fires the Green Flash (chords beat plain X / Y)
+    const lt = st.triggers.lt > 0.3;
+    if (lt && st.pressed.y) input.dispatch('fort');
+    if (lt && st.pressed.x) input.dispatch('flash');
     for (const [b, action] of Object.entries(PAD_SHARED_ACTIONS) as [PadButton, NonNullable<(typeof PAD_SHARED_ACTIONS)[PadButton]>][]) {
+      if (lt && (b === 'x' || b === 'y')) continue;
       if (st.pressed[b]) input.dispatch(action);
     }
     // RT: Orbital confirm while targeting, else hold to fire the Bastion Cannon (hold-fire in updateInput)

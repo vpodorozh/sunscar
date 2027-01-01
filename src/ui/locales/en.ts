@@ -556,6 +556,31 @@ export const en = {
   'settings.padInvertY': 'INVERT CAMERA Y',
   'settings.padVibration': 'VIBRATION',
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FORTRESS',
+  'fort.rank': 'RANK {n}',
+  'fort.oasite': 'OASITE',
+  'fort.forge': 'FORGE',
+  'fort.array': 'ARRAY',
+  'fort.battery': 'BATTERY',
+  'fort.bastion': 'BASTION',
+  'fort.plating': 'PLATING',
+  'fort.flash': 'GREEN FLASH',
+  'fort.array.line': '+{n}% turret damage',
+  'fort.battery.guns': '{n} wall guns',
+  'fort.battery.line': '+{n}% gun damage',
+  'fort.bastion.line': '+{n}% cannon damage',
+  'fort.plating.line': '{n} / {max} plates',
+  'fort.flash.line': '−{n}% enemy HP',
+  'fort.ready': 'READY',
+  'fort.full': 'FULL',
+  'fort.needRank': 'RANK {n}',
+  'fort.chipTitle': 'Fortress ({key})',
+  'fort.flashTitle': 'Green Flash ({key})',
+  'fort.close': 'Close',
+  'callout.flash': 'GREEN FLASH',
+  // ── end FORTRESS ──
 };
 
 export type MsgId = keyof typeof en;

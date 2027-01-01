@@ -558,4 +558,29 @@ export const pt: Catalog = {
   'settings.padInvertY': 'INVERTER Y', // review
   'settings.padVibration': 'VIBRAÇÃO', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FORTALEZA', // review
+  'fort.rank': 'NÍVEL {n}', // review
+  'fort.oasite': 'OASITA', // review
+  'fort.forge': 'FORJAR', // review
+  'fort.array': 'ANTENA', // review
+  'fort.battery': 'BATERIA', // review
+  'fort.bastion': 'BASTIÃO', // review
+  'fort.plating': 'BLINDAGEM', // review
+  'fort.flash': 'CLARÃO VERDE', // review
+  'fort.array.line': '+{n}% de dano das torres', // review
+  'fort.battery.guns': '{n} canhões de muralha', // review
+  'fort.battery.line': '+{n}% de dano dos canhões', // review
+  'fort.bastion.line': '+{n}% de dano do canhão', // review
+  'fort.plating.line': '{n} / {max} placas', // review
+  'fort.flash.line': '−{n}% de PV inimigo', // review
+  'fort.ready': 'PRONTO', // review
+  'fort.full': 'CHEIO', // review
+  'fort.needRank': 'NÍVEL {n}', // review
+  'fort.chipTitle': 'Fortaleza ({key})', // review
+  'fort.flashTitle': 'Clarão verde ({key})', // review
+  'fort.close': 'Fechar', // review
+  'callout.flash': 'CLARÃO VERDE', // review
+  // ── end FORTRESS ──
 };

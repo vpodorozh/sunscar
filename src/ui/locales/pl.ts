@@ -558,4 +558,29 @@ export const pl: Catalog = {
   'settings.padInvertY': 'ODWRÓĆ Y', // review
   'settings.padVibration': 'WIBRACJE', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FORTECA', // review
+  'fort.rank': 'RANGA {n}', // review
+  'fort.oasite': 'OAZYT', // review
+  'fort.forge': 'WYKUJ', // review
+  'fort.array': 'ANTENA', // review
+  'fort.battery': 'BATERIA', // review
+  'fort.bastion': 'BASTION', // review
+  'fort.plating': 'PANCERZ', // review
+  'fort.flash': 'ZIELONY BŁYSK', // review
+  'fort.array.line': '+{n}% obrażeń wież', // review
+  'fort.battery.guns': '{n} dział na murach', // review
+  'fort.battery.line': '+{n}% obrażeń dział', // review
+  'fort.bastion.line': '+{n}% obrażeń armaty', // review
+  'fort.plating.line': '{n} / {max} płyt', // review
+  'fort.flash.line': '−{n}% PŻ wrogów', // review
+  'fort.ready': 'GOTOWE', // review
+  'fort.full': 'PEŁNE', // review
+  'fort.needRank': 'RANGA {n}', // review
+  'fort.chipTitle': 'Forteca ({key})', // review
+  'fort.flashTitle': 'Zielony błysk ({key})', // review
+  'fort.close': 'Zamknij', // review
+  'callout.flash': 'ZIELONY BŁYSK', // review
+  // ── end FORTRESS ──
 };

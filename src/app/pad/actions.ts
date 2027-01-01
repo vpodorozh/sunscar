@@ -38,14 +38,18 @@ export function cycleCard(game: Pick<PadGame, 'ui' | 'params'>, dir: 1 | -1, las
   return next;
 }
 
-export type ConfirmOutcome = 'orbital' | 'placed' | 'denied' | 'armed' | 'selected' | 'none';
+export type ConfirmOutcome = 'orbital' | 'placed' | 'denied' | 'armed' | 'selected' | 'fortress' | 'none';
 
 /**
  * A in game mode. Orbital targeting: cast at the ground point. Empty pad + armed card: place (the card disarms on
  * success). Empty pad, nothing armed: arm the last used card (or the first one). Turret: select it (the turret panel
  * opens and takes focus).
  */
-export function padConfirm(game: PadGame, ground: { x: number; z: number } | null, last: TurretType | null): ConfirmOutcome {
+export function padConfirm(
+  game: PadGame, ground: { x: number; z: number } | null, last: TurretType | null,
+  /** fort: is the ground point on the fortress (input.inFortress)? A on the fortress opens its panel. */
+  onFortress?: (x: number, z: number) => boolean,
+): ConfirmOutcome {
   const ui = game.ui;
   if (ui.targeting === 'orbital') {
     if (!ground) return 'none';
@@ -54,6 +58,10 @@ export function padConfirm(game: PadGame, ground: { x: number; z: number } | nul
     return 'orbital';
   }
   const pad = ui.hoverPad;
+  if (pad === null && ground && ui.armed === null && onFortress?.(ground.x, ground.z)) { // fort:
+    ui.fortOpen = true; ui.selectedPad = null; ui.branchPrompt = false;
+    return 'fortress';
+  }
   if (pad === null) return 'none';
   const p = game.state.pads[pad];
   if (!p) return 'none';
@@ -73,11 +81,13 @@ export function padConfirm(game: PadGame, ground: { x: number; z: number } | nul
   ui.armed = null;
   ui.selectedPad = pad;
   ui.branchPrompt = false;
+  ui.fortOpen = false; // fort:
   return 'selected';
 }
 
 /** B in game mode: cancel targeting → disarm → close the panel (deselect). No pause fallback. */
 export function padCancel(ui: UiState): boolean {
+  if (ui.fortOpen) { ui.fortOpen = false; return true; } // fort: the panel closes first
   if (ui.targeting) { ui.targeting = null; return true; }
   if (ui.armed) { ui.armed = null; return true; }
   if (ui.selectedPad !== null) { ui.selectedPad = null; ui.branchPrompt = false; return true; }
