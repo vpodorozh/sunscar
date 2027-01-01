@@ -1,4 +1,5 @@
 // Next-wave composition (HUD icons + counts) and in-world lane-entrance holograms.
+import { t, td } from './i18n';
 import { ALL_ENEMY_TYPES, ENEMIES } from '../sim/data/enemies';
 import { mapOf, type CompiledMap } from '../sim/map';
 import { finalWaveOf } from '../sim/score';
@@ -30,7 +31,7 @@ export class WavePreview {
 
   constructor(private readonly project: (x: number, y: number, z: number, out: { x: number; y: number }) => boolean) {
     this.root = el('div', { class: 'wprev' });
-    this.root.append(el('span', { class: 'micro' }, 'NEXT'));
+    this.root.append(el('span', { class: 'micro' }, t('hud.next')));
     this.list = el('div', { class: 'wlist' });
     this.root.append(this.list);
     this.holoLayer = el('div', { class: 'holo-layer' });
@@ -84,9 +85,11 @@ export class WavePreview {
         }
         const boss = isBossWave(def);
         this.root.classList.toggle('boss', boss);
-        this.list.innerHTML = (def.storm || s.mods.stormAlways ? `<span class="wi storm" title="Sandstorm: ranges −15%">${GLYPH.storm}</span>` : '')
-          + ORDER.filter((t) => counts.has(t)).map((t) =>
-            `<span class="wi ${shapeClass(t)}" title="${t}" data-enemy="${t}" role="img" aria-label="${counts.get(t)} ${t}">${ENEMY_ICON[t]}<b class="num">${counts.get(t)}</b></span>`).join('');
+        this.list.innerHTML = (def.storm || s.mods.stormAlways ? `<span class="wi storm" title="${t('wave.sandstormTitle')}">${GLYPH.storm}</span>` : '')
+          + ORDER.filter((t) => counts.has(t)).map((type) => {
+            const name = td(`enemy.${type}`, ENEMIES[type].name);
+            return `<span class="wi ${shapeClass(type)}" title="${name}" data-enemy="${type}" role="img" aria-label="${counts.get(type)} ${name}">${ENEMY_ICON[type]}<b class="num">${counts.get(type)}</b></span>`;
+          }).join('');
       }
       for (const h of this.holos) {
         const m = perLane[h.lane];
@@ -94,7 +97,7 @@ export class WavePreview {
         h.node.classList.toggle('hidden', !any);
         if (any) {
           const types = ORDER.filter((t) => m.has(t)).slice(0, 3);
-          h.node.innerHTML = `<span class="hl">${h.lane === 'N' || h.lane === 'S' ? 'AIR' : 'LANE'} ${h.lane}</span><span class="hi">${types.map((t) => `<span class="${shapeClass(t)}">${ENEMY_ICON[t]}<b class="num">${m.get(t)}</b></span>`).join('')}</span>`;
+          h.node.innerHTML = `<span class="hl">${t(h.lane === 'N' || h.lane === 'S' ? 'wave.air' : 'wave.lane', { lane: h.lane })}</span><span class="hi">${types.map((type) => `<span class="${shapeClass(type)}">${ENEMY_ICON[type]}<b class="num">${m.get(type)}</b></span>`).join('')}</span>`;
         }
       }
     }

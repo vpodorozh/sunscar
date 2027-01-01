@@ -1,18 +1,10 @@
 // Over-screen score card (roadmap 1.2, PHASE1 §A.4 task 4): big count-up score, grade medal, NEW BEST stamp or the
 // standing best with a delta, and the per-input breakdown. Mounted by features/bests.ts in the over `score` slot.
 // No buttons inside: RETRY stays the first focusable control on the over screen.
+import { formatNumber, getLocale, t } from './i18n';
 import type { Grade, ScoreParts } from '../sim/score';
 import { el } from './dom';
 import './css/score.css';
-
-const S = {
-  score: 'SCORE',
-  grade: 'GRADE',
-  newBest: 'NEW BEST',
-  best: 'BEST',
-  tied: 'TIED',
-  parts: { waves: 'WAVES', core: 'CORE', early: 'EARLY', combo: 'COMBO', win: 'VICTORY' },
-} as const;
 
 export const COUNT_UP_MS = 600;
 
@@ -26,9 +18,10 @@ export interface ScoreCardData {
   isNewBest: boolean;
 }
 
-/** 48210 → "48 210" (narrow no-break space groups, tabular numerals in CSS). */
+/** 48210 → "48 210" in English (narrow no-break space groups, tabular numerals in CSS); else the locale's grouping. */
 export function formatScore(n: number): string {
-  return Math.round(n).toLocaleString('en-US').replace(/,/g, '\u202F');
+  const v = Math.round(n);
+  return getLocale() === 'en' ? formatNumber(v).replace(/,/g, '\u202F') : formatNumber(v);
 }
 
 /** "+1 250" / "−3 400" (true minus sign). */
@@ -58,30 +51,30 @@ export class ScoreCard {
     r.classList.toggle('new-best', d.isNewBest);
     r.classList.remove('landed');
 
-    const grade = el('div', { class: 'sc-grade', 'data-testid': 'score-grade', 'aria-label': `${S.grade} ${d.grade}` });
-    grade.append(el('small', { class: 'micro' }, S.grade), el('b', {}, d.grade));
+    const grade = el('div', { class: 'sc-grade', 'data-testid': 'score-grade', 'aria-label': `${t('score.grade')} ${d.grade}` });
+    grade.append(el('small', { class: 'micro' }, t('score.grade')), el('b', {}, d.grade));
 
     const value = el('div', { class: 'sc-value num', 'data-testid': 'score-value' }, animate ? '0' : formatScore(d.score));
     const main = el('div', { class: 'sc-main' });
-    main.append(el('small', { class: 'micro' }, S.score), value);
+    main.append(el('small', { class: 'micro' }, t('score.score')), value);
 
     const line = el('div', { class: 'sc-line micro num' });
     if (d.isNewBest) {
-      line.append(el('span', { class: 'sc-stamp', 'data-testid': 'score-newbest' }, S.newBest));
+      line.append(el('span', { class: 'sc-stamp', 'data-testid': 'score-newbest' }, t('score.newBest')));
       if (d.previousBest !== null) line.append(el('span', { class: 'sc-delta up' }, formatDelta(d.score - d.previousBest)));
     } else if (d.previousBest !== null) {
       const best = el('span', { class: 'sc-best', 'data-testid': 'score-best' });
-      best.textContent = `${S.best} ${formatScore(d.previousBest)}`;
+      best.textContent = `${t('score.best')} ${formatScore(d.previousBest)}`;
       const delta = d.score - d.previousBest;
-      line.append(best, el('span', { class: 'sc-delta down' }, delta === 0 ? S.tied : formatDelta(delta)));
+      line.append(best, el('span', { class: 'sc-delta down' }, delta === 0 ? t('score.tied') : formatDelta(delta)));
     }
     main.append(line);
 
     const parts = el('div', { class: 'sc-parts micro num', 'data-testid': 'score-parts' });
-    for (const k of Object.keys(S.parts) as (keyof ScoreParts)[]) {
+    for (const k of ['waves', 'core', 'early', 'combo', 'win'] as const satisfies readonly (keyof ScoreParts)[]) {
       if (d.parts[k] <= 0) continue;
       const p = el('span');
-      p.append(document.createTextNode(`${S.parts[k]} `), el('b', {}, formatScore(d.parts[k])));
+      p.append(document.createTextNode(`${t(`score.${k}`)} `), el('b', {}, formatScore(d.parts[k])));
       parts.append(p);
     }
 

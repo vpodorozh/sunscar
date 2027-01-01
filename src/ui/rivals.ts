@@ -1,6 +1,8 @@
 // Rivals board (PHASE4 §P4-C): verified results from friends' replay links, grouped per daily and per map. DOM only;
 // the feature (features/replay.ts) owns opening, key capture and focus return. Entries are sanitized slice data
 // (ids, bounded numbers) and are rendered with el()/textContent only.
+import { t, td } from './i18n';
+import { runLabel } from './names';
 import type { RivalEntry, RivalsData } from '../app/slices/rivals';
 import { groupRivals } from '../app/slices/rivals';
 import { getMap } from '../sim/map';
@@ -9,28 +11,15 @@ import { el } from './dom';
 import { formatScore } from './scoreCard';
 import './css/rivals.css';
 
-const S = {
-  open: 'RIVALS',
-  title: 'RIVALS',
-  sub: 'VERIFIED RUNS FROM REPLAY LINKS',
-  empty: 'NO RIVALS YET. OPEN A FRIEND\u2019S REPLAY LINK: ONCE IT VERIFIES, THE RUN LANDS HERE.',
-  close: 'CLOSE',
-  beat: 'BEAT IT',
-  daily: (n: number) => `DAILY #${n + 1}`,
-  won: 'WON',
-  fell: (w: number) => `FELL W${w}`,
-  beatLabel: (score: string) => `Beat ${score}`,
-} as const;
-
 export interface RivalsBoardDeps {
   onClose(): void;
   onBeat(e: RivalEntry): void;
 }
 
 function groupTitle(key: string): string {
-  if (key.startsWith('daily:')) return S.daily(Number(key.slice(6)));
+  if (key.startsWith('daily:')) return t('replay.daily', { n: Number(key.slice(6)) + 1 });
   const map = key.slice(4);
-  return (MAP_IDS as readonly string[]).includes(map) ? getMap(map as MapId).name : map.toUpperCase();
+  return (MAP_IDS as readonly string[]).includes(map) ? td(`map.${map}`, getMap(map as MapId).name) : map.toUpperCase();
 }
 
 const day = (at: number): string => (at > 0 ? new Date(at).toISOString().slice(0, 10) : '');
@@ -46,8 +35,8 @@ export class RivalsBoard {
     this.panel = el('div', { class: 'rv-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'rv-title', 'data-testid': 'rivals-panel' });
     const head = el('div', { class: 'rv-head' });
     const titles = el('div');
-    titles.append(el('h2', { id: 'rv-title' }, S.title), el('div', { class: 'micro' }, S.sub));
-    this.closeBtn = el('button', { class: 'ghost', 'data-testid': 'rivals-close' }, S.close);
+    titles.append(el('h2', { id: 'rv-title' }, t('rivals.title')), el('div', { class: 'micro' }, t('rivals.sub')));
+    this.closeBtn = el('button', { class: 'ghost', 'data-testid': 'rivals-close' }, t('rivals.close'));
     this.closeBtn.addEventListener('click', () => deps.onClose());
     head.append(titles, this.closeBtn);
     this.body = el('div', { class: 'rv-body' });
@@ -59,7 +48,7 @@ export class RivalsBoard {
   render(d: Readonly<RivalsData>): void {
     const groups = groupRivals(d as RivalsData);
     if (groups.length === 0) {
-      this.body.replaceChildren(el('p', { class: 'rv-empty micro', 'data-testid': 'rivals-empty' }, S.empty));
+      this.body.replaceChildren(el('p', { class: 'rv-empty micro', 'data-testid': 'rivals-empty' }, t('rivals.empty')));
       return;
     }
     const nodes: HTMLElement[] = [];
@@ -71,15 +60,15 @@ export class RivalsBoard {
         const li = el('li', { class: 'rv-row', 'data-testid': 'rivals-entry' });
         const score = formatScore(e.score);
         const info = el('span', { class: 'rv-info micro' },
-          `${e.length.toUpperCase()} · ${e.difficulty.toUpperCase()}${e.mutators.length ? ` · ${e.mutators.join(' ').toUpperCase()}` : ''}${e.perks.length ? ` · PERKS ${e.perks.join(' ').toUpperCase()}` : ''} · ${day(e.at)}`);
+          `${runLabel(e.length, e.difficulty, e.mutators, e.perks)} · ${day(e.at)}`);
         li.append(
           el('b', { class: 'num rv-score' }, score),
           el('span', { class: 'rv-grade' }, e.grade),
-          el('span', { class: 'micro rv-end' }, e.won ? S.won : S.fell(e.wave)),
+          el('span', { class: 'micro rv-end' }, e.won ? t('rivals.won') : t('rivals.fell', { n: e.wave })),
           info,
         );
         if (e.code) {
-          const beat = el('button', { class: 'ghost rv-beat', 'aria-label': S.beatLabel(score) }, S.beat);
+          const beat = el('button', { class: 'ghost rv-beat', 'aria-label': t('replay.beatScore', { score }) }, t('replay.beat'));
           beat.addEventListener('click', () => this.deps.onBeat(e));
           li.append(beat);
         }
@@ -98,5 +87,5 @@ export class RivalsBoard {
 
 /** The start-screen entry button (meta slot). */
 export function rivalsButton(): HTMLButtonElement {
-  return el('button', { class: 'ghost rv-open', 'data-testid': 'rivals-open', 'aria-haspopup': 'dialog' }, S.open);
+  return el('button', { class: 'ghost rv-open', 'data-testid': 'rivals-open', 'aria-haspopup': 'dialog' }, t('rivals.title'));
 }

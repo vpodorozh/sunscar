@@ -7,6 +7,8 @@ export interface PortalAdapter {
   happyMoment(): void;
   muteChanged(muted: boolean): void;
   openLink(url: string): void;
+  /** The player's locale as the host knows it (BCP 47), once init has resolved. */
+  locale?(): string | undefined;
   capabilities: { share: boolean; installHint: boolean; externalLinks: boolean };
   onHostMute(cb: (muted: boolean) => void): void;
   onHostPause(cb: (paused: boolean) => void): void;

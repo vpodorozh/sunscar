@@ -1,5 +1,6 @@
 // Victory / defeat screen. Slots: score (above the stats grid), share (in the button row, after RETRY — never before
 // it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
+import { t } from '../i18n';
 import type { Game } from '../../app/game';
 import { finalWaveOf } from '../../sim/score';
 import { el, Text } from '../dom';
@@ -24,9 +25,9 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.kicker = new Text(kicker);
     this.title = new Text(title);
     this.stats = el('dl', { class: 'statgrid num' });
-    const retry = el('button', { class: 'big', 'data-testid': 'retry-button' }, 'RETRY');
+    const retry = el('button', { class: 'big', 'data-testid': 'retry-button' }, t('over.retry'));
     retry.addEventListener('click', () => this.game.restart());
-    this.continueBtn = el('button', { class: 'big alt hidden', 'data-testid': 'continue-button' }, 'CONTINUE · ENDLESS');
+    this.continueBtn = el('button', { class: 'big alt hidden', 'data-testid': 'continue-button' }, t('over.continue'));
     this.continueBtn.addEventListener('click', () => this.game.continueEndless());
     const row = el('div', { class: 'btns' });
     row.append(this.continueBtn, retry, this.slots.get('share'));
@@ -42,8 +43,8 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.root.classList.toggle('won', s.phase === 'won');
     if (!on) return;
     const won = s.phase === 'won';
-    this.kicker.set(won ? `WAVE ${s.wave} CLEARED` : `FELL ON WAVE ${s.wave}${s.endless ? '' : ` / ${finalWaveOf(s)}`}`);
-    this.title.set(won ? 'VICTORY' : 'FORTRESS FALLEN');
+    this.kicker.set(won ? t('over.cleared', { n: s.wave }) : s.endless ? t('over.fell', { n: s.wave }) : t('over.fellOf', { n: s.wave, m: finalWaveOf(s) }));
+    this.title.set(t(won ? 'over.victory' : 'over.fallen'));
     this.continueBtn.classList.toggle('hidden', !won);
     this.renderStats();
   }
@@ -54,7 +55,7 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.stats.classList.toggle('with-score', this.slots.get('score').childElementCount > 0);
     const st = s.stats;
     const cell = (k: string, v: string | number) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
-    this.stats.innerHTML = cell('WAVE', s.wave) + cell('KILLS', st.kills) + cell('BEST COMBO', `×${s.combo.best}`)
-      + cell('SOLITE EARNED', st.earned) + cell('DAMAGE', formatScore(st.damageDealt)) + cell('LEAKS', st.leaks);
+    this.stats.innerHTML = cell(t('stat.wave'), s.wave) + cell(t('stat.kills'), st.kills) + cell(t('stat.combo'), `×${s.combo.best}`)
+      + cell(t('stat.earned'), st.earned) + cell(t('stat.damage'), formatScore(st.damageDealt)) + cell(t('stat.leaks'), st.leaks);
   }
 }

@@ -1,4 +1,5 @@
 // Update and install chips (start screen `footer` slot, P4-B). DOM only: state comes from features/pwa.ts.
+import { t } from './i18n';
 import { el } from './dom';
 import './css/pwa.css';
 
@@ -22,12 +23,12 @@ export class PwaChips {
 
   constructor(h: PwaChipHandlers) {
     this.root = el('div', { class: 'pwa-chips' });
-    this.update = el('button', { class: 'pwa-chip pwa-update hidden', 'data-testid': 'pwa-update' }, 'UPDATE READY — TAP TO RELOAD');
+    this.update = el('button', { class: 'pwa-chip pwa-update hidden', 'data-testid': 'pwa-update' }, t('pwa.update'));
     this.update.addEventListener('click', () => h.onUpdate());
     this.install = el('div', { class: 'pwa-chip pwa-install hidden', 'data-testid': 'pwa-install' });
     this.installBtn = el('button', { class: 'pwa-install-go', 'data-testid': 'pwa-install-go' });
     this.installBtn.addEventListener('click', () => h.onInstall());
-    const x = el('button', { class: 'pwa-install-x', 'data-testid': 'pwa-install-dismiss', 'aria-label': 'Dismiss install hint' }, '✕');
+    const x = el('button', { class: 'pwa-install-x', 'data-testid': 'pwa-install-dismiss', 'aria-label': t('pwa.dismiss') }, '✕');
     x.addEventListener('click', () => h.onDismiss());
     this.install.append(this.installBtn, x);
     this.root.append(this.update, this.install);
@@ -42,6 +43,6 @@ export class PwaChips {
     const install = v.update ? null : v.install;
     this.install.classList.toggle('hidden', install === null);
     this.installBtn.disabled = install !== 'prompt';
-    this.installBtn.textContent = install === 'ios' ? 'INSTALL: SHARE → ADD TO HOME SCREEN' : 'INSTALL SUNSCAR — PLAY OFFLINE';
+    this.installBtn.textContent = t(install === 'ios' ? 'pwa.ios' : 'pwa.install');
   }
 }

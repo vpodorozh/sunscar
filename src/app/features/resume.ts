@@ -8,6 +8,7 @@
 // paused, so the player gets a beat to read the field; a clean-gap save resumes straight into the countdown.
 //
 // Saving is off for ?autoplay, and for ?test unless the URL also carries resume=1 (e2e opt-in).
+import { t } from '../../ui/i18n';
 import { deserialize, serialize } from '../../sim/serialize';
 import type { GameState } from '../../sim/types';
 import { el } from '../../ui/dom';
@@ -15,11 +16,6 @@ import { formatScore } from '../../ui/scoreCard';
 import type { AppContext, Feature } from '../features';
 import type { Profile, Slice } from '../profile';
 import { runKey } from './bests';
-
-const S = {
-  continue: (wave: number) => `CONTINUE · WAVE ${wave}`,
-  detail: (core: number, money: number) => `CORE ${core} · ${formatScore(money)} SOLITE`,
-} as const;
 
 /** 'run' slice v1: the autosave, or null. */
 export interface RunSave { v: 1; savedAt: number; wave: number; runKey: string; state: string /* serialize(s) */ }
@@ -122,8 +118,8 @@ function init(ctx: AppContext): void {
     box.classList.toggle('hidden', !show);
     startRoot.classList.toggle('has-resume', show);
     if (show && s && save) {
-      btn.textContent = S.continue(save.wave);
-      detail.textContent = S.detail(s.coreHp, s.money);
+      btn.textContent = t('resume.continue', { n: save.wave });
+      detail.textContent = t('resume.detail', { core: s.coreHp, money: formatScore(s.money) });
     }
   };
 

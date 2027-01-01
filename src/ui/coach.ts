@@ -1,6 +1,7 @@
 // Onboarding ghosts (roadmap 1.4, PHASE1 P1-B): a ground ring that says HOLD/CLICK TO FIRE, a build arrow over a pad,
 // an upgrade chevron over a turret and an orbital reticle over a cluster. Pure view: features/coach.ts decides what
 // shows and where. Everything is pointer-events:none (`.passive`), positioned with transforms only.
+import { t } from './i18n';
 import { el, elHtml, Text } from './dom';
 import './css/coach.css';
 
@@ -52,7 +53,7 @@ export class CoachLayer {
     parent.prepend(this.root);
   }
 
-  setHoldLabel(touch: boolean): void { this.holdLabel.set(touch ? 'HOLD TO FIRE' : 'CLICK TO FIRE'); }
+  setHoldLabel(touch: boolean): void { this.holdLabel.set(t(touch ? 'coach.hold' : 'coach.click')); }
 
   hideAll(): void {
     this.hold.set(null); this.build.set(null); this.upgrade.set(null); this.orbital.set(null);

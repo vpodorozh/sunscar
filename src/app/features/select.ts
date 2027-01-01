@@ -2,7 +2,8 @@
 // config layer, and mounts the strip into the start screen `modes` slot. A change in the strip is remembered in the
 // `lastRun` slice and leaves any daily / challenge (clears the `'challenge'` layer). URL options are not remembered
 // unless the player changes the strip.
-import { DIFFICULTIES, LENGTHS } from '../../sim/data/modes';
+import { t, td } from '../../ui/i18n';
+import { LENGTHS } from '../../sim/data/modes';
 import { MUTATORS } from '../../sim/data/mutators';
 import { DIFFICULTY_IDS, LENGTH_IDS, MUTATOR_IDS } from '../../sim/ids';
 import { getMap, registeredMaps } from '../../sim/map';
@@ -29,10 +30,10 @@ function init(ctx: AppContext): void {
   apply();
 
   const strip = new SelectStrip({
-    maps: registeredMaps().map((id) => ({ id, name: getMap(id).name.replace(/^THE\s+/, '') })),
-    lengths: LENGTH_IDS.map((id) => ({ id, name: LENGTHS[id].name, sub: String(LENGTHS[id].finalWave) })),
-    difficulties: DIFFICULTY_IDS.map((id) => ({ id, name: DIFFICULTIES[id].name })),
-    mutators: MUTATOR_IDS.map((id) => ({ id, name: MUTATORS[id].name, glyph: MUTATORS[id].glyph, scoreMult: MUTATORS[id].scoreMult })),
+    maps: registeredMaps().map((id) => ({ id, name: td(`map.${id}.short`, getMap(id).name) })),
+    lengths: LENGTH_IDS.map((id) => ({ id, name: t(`length.${id}`), sub: String(LENGTHS[id].finalWave) })),
+    difficulties: DIFFICULTY_IDS.map((id) => ({ id, name: t(`difficulty.${id}`) })),
+    mutators: MUTATOR_IDS.map((id) => ({ id, name: td(`mutator.${id}`, MUTATORS[id].name), glyph: MUTATORS[id].glyph, scoreMult: MUTATORS[id].scoreMult })),
     value: opts,
     isAvailable: (id) => allowed(id),
     isMapAvailable: (id) => allowed(id), // P3-0: Arsenal-locked maps are hidden until bought

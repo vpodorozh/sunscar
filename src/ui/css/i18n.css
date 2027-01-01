@@ -1,0 +1,38 @@
+/* Localisation (P4-E): font fallbacks for Japanese, and room for longer strings (German, Ukrainian, Polish). */
+:root:lang(ja) {
+  --sans: ui-sans-serif, system-ui, -apple-system, 'Hiragino Kaku Gothic ProN', 'Hiragino Sans', 'Yu Gothic UI', Meiryo, 'Noto Sans CJK JP', 'Noto Sans JP', sans-serif;
+  --mono: ui-monospace, 'SF Mono', Menlo, Consolas, 'Hiragino Kaku Gothic ProN', 'MS Gothic', 'Noto Sans Mono CJK JP', 'Noto Sans JP', monospace;
+}
+:root:lang(ja) h2 { letter-spacing: 0; }
+:root:lang(ja) body { word-break: auto-phrase; }
+
+/* long words wrap inside their box instead of pushing past it */
+.screen h2, .set-name, .tpanel .branch .bk, .draft-name, .ars-card b, .ars-eff { overflow-wrap: anywhere; hyphens: auto; }
+.screen h2 { text-align: center; max-width: 100%; }
+.screen .kicker, .screen .glyphs span { text-align: center; }
+.screen .big, .screen .ghost, .dl-title, .op-title { max-width: 100%; }
+.screen .slot[data-slot="meta"] { flex-wrap: wrap; justify-content: center; }
+
+.set-lang select { flex: 1; min-width: 0; min-height: 30px; padding: 0 8px; background: var(--panel-2); color: var(--text); border: 1px solid var(--faint);
+  border-radius: 0; font-family: var(--mono); font-size: 11px; }
+.set-lang select:focus-visible { outline: 2px solid var(--orange-hi); outline-offset: 1px; }
+@media (pointer: coarse) { .set-lang select { min-height: 44px; } }
+
+/* build bar cards and HUD chips keep their size: over-long names are clipped with an ellipsis */
+.card .nm, .ab .nm, .cannon .nm { max-width: 100%; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; letter-spacing: 0.04em; }
+
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .screen h2 { font-size: clamp(28px, 10vw, 52px); }
+  .screen .glyphs { max-width: calc(100vw - 24px); }
+  .hint { white-space: normal !important; text-align: center; line-height: 1.3; }
+  .screen .ghost { letter-spacing: 0.08em; }
+}
+.callout { max-width: 100vw; text-align: center; }
+.callout:not(.show) { white-space: nowrap; }
+.ars-medals .ars-mhead, .ars-medals .ars-mrow { min-width: 0; letter-spacing: 0.04em; overflow-wrap: anywhere; hyphens: auto; }
+
+/* short landscape: the two-column settings grid pairs quality with language, so DONE stays on screen */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .set-grid > .set-lang { grid-column: auto; }
+  .set-name small { letter-spacing: 0; }
+}

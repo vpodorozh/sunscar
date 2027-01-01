@@ -1,5 +1,7 @@
 // Portal wiring (roadmap 4.1, PHASE4 P4-A): reports gameplay state and happy moments to the portal adapter and the
 // bus, and applies the host's mute / pause requests. Runs in every build; with the 'none' adapter the calls are no-ops.
+import { matchLocale } from '../../ui/i18n';
+import { localeSlice } from '../slices/locale';
 import { computeScore } from '../../sim/score';
 import type { Phase } from '../../sim/types';
 import type { AppContext, Feature } from '../features';
@@ -97,7 +99,12 @@ export function init(ctx: AppContext, adapter: PortalAdapter = portal): void {
     update();
   });
 
-  void adapter.init();
+  // the SDK reports its locale only after init: remembered for the next load (the settings override still wins)
+  void adapter.init().then(() => {
+    const host = matchLocale(adapter.locale?.());
+    const slice = localeSlice(ctx.profile);
+    if (host && slice.get().portal !== host) slice.update((d) => { d.portal = host; });
+  });
 }
 
 export default { id: 'portal', order: 50, init: (ctx) => init(ctx) } satisfies Feature;

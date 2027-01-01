@@ -1,4 +1,5 @@
 // Contextual turret panel: level pips, stats with next-level deltas, upgrade / branch choice, sell, target mode.
+import { formatNumber, t as msg, td, upper } from './i18n';
 import { TURRETS } from '../sim/data/turrets';
 import { branchCost, sellValue, upgradeCost } from '../sim/economy';
 import { effectiveRange, turretStats } from '../sim/turrets';
@@ -7,7 +8,7 @@ import type { Game } from '../app/game';
 import { el } from './dom';
 import { TURRET_ICON } from './icons';
 
-const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+const fmt = (n: number) => formatNumber(Math.round(n * 10) / 10, { useGrouping: false, maximumFractionDigits: 1 });
 /** Must match the phone breakpoints in styles.css. */
 export const PHONE_QUERY = '(pointer: coarse) and (orientation: landscape) and (max-height: 520px), (pointer: coarse) and (orientation: portrait) and (max-width: 520px)';
 
@@ -86,46 +87,46 @@ export class TurretPanel {
     const range = effectiveRange(s, t);
     const nr = nxt ? nxt.range * (s.storm ? 0.85 : 1) : undefined;
     if (t.type === 'stasis') {
-      return row('SLOW', (cur.slow ?? 0) * 100, nxt?.slow !== undefined ? nxt.slow * 100 : undefined, '%') + row('RANGE', range, nr);
+      return row(msg('stats.slow'), (cur.slow ?? 0) * 100, nxt?.slow !== undefined ? nxt.slow * 100 : undefined, '%') + row(msg('stats.range'), range, nr);
     }
     // P3-B rows: mines are damage per blast (no fire rate); the rail shows its pierce count
     if (cur.mines) {
-      return row('DMG', cur.damage, nxt?.damage) + row('MINES', cur.mines.cap, nxt?.mines?.cap) + row('SPLASH', cur.splash, nxt?.splash)
-        + row('RANGE', range, nr) + row('TREMOR', cur.tremorRadius, nxt?.tremorRadius);
+      return row(msg('stats.dmg'), cur.damage, nxt?.damage) + row(msg('stats.mines'), cur.mines.cap, nxt?.mines?.cap) + row(msg('stats.splash'), cur.splash, nxt?.splash)
+        + row(msg('stats.range'), range, nr) + row(msg('stats.tremor'), cur.tremorRadius, nxt?.tremorRadius);
     }
     if (cur.pierce) {
-      return row('DPS', Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
-        + row('DMG', cur.damage, nxt?.damage) + row('PIERCE', cur.pierce, nxt?.pierce) + row('RATE', cur.rate, nxt?.rate, '/s')
-        + row('RANGE', range, nr) + row('BURN', cur.strip?.dps, nxt?.strip?.dps, '/s');
+      return row(msg('stats.dps'), Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
+        + row(msg('stats.dmg'), cur.damage, nxt?.damage) + row(msg('stats.pierce'), cur.pierce, nxt?.pierce) + row(msg('stats.rate'), cur.rate, nxt?.rate, msg('unit.perSec'))
+        + row(msg('stats.range'), range, nr) + row(msg('stats.burn'), cur.strip?.dps, nxt?.strip?.dps, msg('unit.perSec'));
     }
-    return row('DPS', Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
-      + row('DMG', cur.damage, nxt?.damage) + row('RATE', cur.rate, nxt?.rate, '/s') + row('RANGE', range, nr)
-      + row('SPLASH', cur.splash, nxt?.splash) + row('CHAIN', cur.chains, nxt?.chains);
+    return row(msg('stats.dps'), Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
+      + row(msg('stats.dmg'), cur.damage, nxt?.damage) + row(msg('stats.rate'), cur.rate, nxt?.rate, msg('unit.perSec')) + row(msg('stats.range'), range, nr)
+      + row(msg('stats.splash'), cur.splash, nxt?.splash) + row(msg('stats.chain'), cur.chains, nxt?.chains);
   }
 
   private branchSummary(type: Turret['type'], b: 'A' | 'B'): string {
     const st = TURRETS[type].branches[b];
     const bits: string[] = [];
-    if (st.spinUp) bits.push('spin-up');
-    if (st.armorPierce && type === 'pulse') bits.push(`AP ${st.armorPierce * 100}%`);
-    if (st.bomblets) bits.push(`${st.bomblets.count} bomblets`);
-    if (st.stun) bits.push(`stun ${st.stun}s`);
-    if (st.chainFalloff === 1) bits.push('no falloff');
-    if (st.overload) bits.push('kills explode');
-    if (st.ramp) bits.push('ramping beam');
-    if (type === 'lance' && b === 'A') bits.push('mega pierce');
-    if (st.salvo) bits.push(`${st.salvo} seekers`);
-    if (st.airMult && st.airMult > 2.5) bits.push(`air ×${st.airMult}`);
-    if (st.cryoPulse) bits.push('freeze pulse');
-    if (st.resonance) bits.push('+30% dmg taken');
+    if (st.spinUp) bits.push(msg('branch.spinUp'));
+    if (st.armorPierce && type === 'pulse') bits.push(msg('branch.ap', { n: st.armorPierce * 100 }));
+    if (st.bomblets) bits.push(msg('branch.bomblets', { n: st.bomblets.count }));
+    if (st.stun) bits.push(msg('branch.stun', { n: fmt(st.stun) }));
+    if (st.chainFalloff === 1) bits.push(msg('branch.noFalloff'));
+    if (st.overload) bits.push(msg('branch.overload'));
+    if (st.ramp) bits.push(msg('branch.ramp'));
+    if (type === 'lance' && b === 'A') bits.push(msg('branch.megaPierce'));
+    if (st.salvo) bits.push(msg('branch.seekers', { n: st.salvo }));
+    if (st.airMult && st.airMult > 2.5) bits.push(msg('branch.air', { n: fmt(st.airMult) }));
+    if (st.cryoPulse) bits.push(msg('branch.cryo'));
+    if (st.resonance) bits.push(msg('branch.resonance'));
     // phase-3 stat fields (P3-0, data-driven so P3-B never edits this file)
-    if (st.pierce) bits.push(`pierce ${st.pierce}`);
-    if (st.strip) bits.push('burning strip');
-    if (st.mines) bits.push(`${st.mines.cap} mines`);
-    if (st.tremorRadius) bits.push('forces surfacing');
+    if (st.pierce) bits.push(msg('branch.pierce', { n: st.pierce }));
+    if (st.strip) bits.push(msg('branch.strip'));
+    if (st.mines) bits.push(msg('branch.mines', { n: st.mines.cap }));
+    if (st.tremorRadius) bits.push(msg('branch.surface'));
     const blurb = TURRETS[type].branchBlurb?.[b];
-    if (blurb) bits.push(blurb);
-    const core = type === 'stasis' ? `rng ${st.range}` : `${Math.round(dps(st, type))} dps · rng ${st.range}`;
+    if (blurb) bits.push(td(`turret.${type}.${b.toLowerCase()}Blurb`, blurb));
+    const core = type === 'stasis' ? msg('branch.rng', { n: fmt(st.range) }) : msg('branch.dps', { n: Math.round(dps(st, type)), m: fmt(st.range) });
     return `${core}${bits.length ? ' · ' + bits.join(' · ') : ''}`;
   }
 
@@ -150,41 +151,41 @@ export class TurretPanel {
       this.key = key;
       const cur = turretStats(t);
       const nxt = t.level < 3 ? (def.levels as TurretLevelStats[])[t.level]! : null;
-      const sub = t.branch ? def.branchNames[t.branch].toUpperCase() : `MK ${t.level}`;
+      const sub = t.branch ? upper(td(`turret.${t.type}.${t.branch.toLowerCase()}`, def.branchNames[t.branch])) : `MK ${t.level}`;
       const pips = [1, 2, 3, 4].map((i) => `<i class="${i <= t.level ? 'on' : ''} ${i === 4 ? 'br' : ''}"></i>`).join('');
       let actions: string;
-      if (t.level === 4) actions = `<button class="act max" disabled data-testid="upgrade-button">MAX LEVEL</button>`;
+      if (t.level === 4) actions = `<button class="act max" disabled data-testid="upgrade-button">${msg('panel.maxLevel')}</button>`;
       else if (t.level === 3 && ui.branchPrompt) {
         const card = (b: 'A' | 'B') => {
           const c = branchCost(s, t, b);
           return `<button class="branch b${b}" data-act="${b}" data-testid="branch-${b.toLowerCase()}" ${c > s.money ? 'disabled' : ''}>
-            <span class="bk"><kbd>${b === 'A' ? 'Z' : 'C'}</kbd>${def.branchNames[b].toUpperCase()}</span>
+            <span class="bk"><kbd>${b === 'A' ? 'Z' : 'C'}</kbd>${upper(td(`turret.${t.type}.${b.toLowerCase()}`, def.branchNames[b]))}</span>
             <span class="bs">${this.branchSummary(t.type, b)}</span>
             <span class="bc num">${c}</span></button>`;
         };
         actions = `<div class="branches">${card('A')}${card('B')}</div>`;
       } else if (t.level === 3) {
-        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button"><kbd>U</kbd>CHOOSE BRANCH</button>`;
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button"><kbd>U</kbd>${msg('panel.chooseBranch')}</button>`;
       } else {
-        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}><kbd>U</kbd>UPGRADE<span class="cost num">${cost}</span></button>`;
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}><kbd>U</kbd>${msg('panel.upgrade')}<span class="cost num">${cost}</span></button>`;
       }
       const modes = t.type === 'stasis' ? '' : `<div class="modes" data-testid="target-mode">${MODES.map((m) =>
-        `<button data-act="mode" data-mode="${m}" class="${m === t.mode ? 'on' : ''}">${m.slice(0, 4).toUpperCase()}</button>`).join('')}</div>`;
+        `<button data-act="mode" data-mode="${m}" class="${m === t.mode ? 'on' : ''}">${msg(`mode.${m}`)}</button>`).join('')}</div>`;
       this.root.innerHTML = `
         <header>
           <span class="ico">${TURRET_ICON[t.type]}</span>
-          <span class="tt"><b>${def.name.toUpperCase()}</b><small>${sub}</small></span>
+          <span class="tt"><b>${upper(td(`turret.${t.type}.name`, def.name))}</b><small>${sub}</small></span>
           <span class="lv num">L${Math.min(t.level, 4)}</span>
-          <button class="x" data-act="close" aria-label="Close">×</button>
+          <button class="x" data-act="close" aria-label="${msg('common.close')}">×</button>
         </header>
         <div class="pips">${pips}</div>
-        ${t.stunT > 0 ? '<div class="stunned">STUNNED</div>' : ''}
+        ${t.stunT > 0 ? `<div class="stunned">${msg('panel.stunned')}</div>` : ''}
         <dl class="stats">${this.statRows(t, cur, nxt)}</dl>
         ${actions}
         ${modes}
         <div class="row">
-          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>SELL <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
-          ${t.type === 'stasis' ? '' : `<span class="hint"><kbd>T</kbd>target</span>`}
+          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>${msg('panel.sell')} <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
+          ${t.type === 'stasis' ? '' : `<span class="hint"><kbd>T</kbd>${msg('panel.target')}</span>`}
         </div>`;
       this.root.classList.remove('hidden');
       if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }

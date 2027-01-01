@@ -1,5 +1,6 @@
 // Weekly Operation card (start screen `daily` slot, below the Daily Strike). DOM only: data from
 // features/operations.ts.
+import { monthName, t } from './i18n';
 import type { OpMedals } from '../app/slices/rotation';
 import type { LengthId } from '../sim/types';
 import { el, Flag, Text } from './dom';
@@ -24,8 +25,7 @@ export interface OperationView {
 
 export interface OperationActions { start(): void; step(delta: -1 | 1): void; difficulty(): void }
 
-const MONTHS = ['JAN', 'FEB', 'MAR', 'APR', 'MAY', 'JUN', 'JUL', 'AUG', 'SEP', 'OCT', 'NOV', 'DEC'];
-const MARK = { win: '◆ CLEARED', flawless: '★ FLAWLESS' } as const;
+const MARK = { win: ['◆', 'op.cleared'], flawless: ['★', 'op.flawless'] } as const;
 
 export class OperationsPanel {
   readonly root: HTMLElement;
@@ -45,8 +45,8 @@ export class OperationsPanel {
     };
     this.button = button('op-start', 'op-start', () => on.start());
     this.active = new Flag(this.button, 'active');
-    this.prev = button('op-nav', 'op-prev', () => on.step(-1), 'Previous week');
-    this.next = button('op-nav', 'op-next', () => on.step(1), 'Next week');
+    this.prev = button('op-nav', 'op-prev', () => on.step(-1), t('op.prev'));
+    this.next = button('op-nav', 'op-next', () => on.step(1), t('op.next'));
     this.prev.textContent = '‹';
     this.next.textContent = '›';
     this.diff = button('op-diff micro', 'op-difficulty', () => on.difficulty());
@@ -58,27 +58,27 @@ export class OperationsPanel {
   }
 
   render(v: OperationView): void {
-    const title = el('span', { class: 'op-title' }, 'OPERATION ');
+    const title = el('span', { class: 'op-title' }, `${t('op.title')} `);
     title.append(el('b', {}, v.rule));
-    const tags = el('span', { class: 'micro' }, `${v.week.slice(5)} · ${v.map} · ${v.length.toUpperCase()} · ${v.mutator}`);
+    const tags = el('span', { class: 'micro' }, `${v.week.slice(5)} · ${v.map} · ${t(`length.${v.length}`)} · ${v.mutator}`);
     const effect = el('span', { class: 'op-effect micro' }, v.effect);
     const medal = v.medals[v.difficulty];
-    const status = el('span', { class: 'op-status micro num', 'data-testid': 'op-status' }, medal ? `${MARK[medal]} · ` : '');
-    const month = MONTHS[Number(v.month.slice(5)) - 1]!;
-    const progress = v.badge.earned ? `★ SCORCHED ${month}` : `SCORCHED ${month} ${v.badge.done}/${v.badge.total}`;
+    const status = el('span', { class: 'op-status micro num', 'data-testid': 'op-status' }, medal ? `${MARK[medal][0]} ${t(MARK[medal][1])} · ` : '');
+    const scorched = `${t('difficulty.scorched')} ${monthName(Number(v.month.slice(5)))}`;
+    const progress = v.badge.earned ? `★ ${scorched}` : `${scorched} ${v.badge.done}/${v.badge.total}`;
     status.append(el('span', { class: v.badge.earned ? 'earned' : '', 'data-testid': 'op-badge' }, progress));
     this.button.replaceChildren(title, tags, effect, status);
     this.button.dataset.week = v.week;
-    this.diff.textContent = v.difficulty.toUpperCase();
+    this.diff.textContent = t(`difficulty.${v.difficulty}`);
     this.diff.setAttribute('aria-pressed', String(v.difficulty === 'scorched'));
-    this.diff.setAttribute('aria-label', `Difficulty: ${v.difficulty}`);
+    this.diff.setAttribute('aria-label', t('op.difficulty', { name: t(`difficulty.${v.difficulty}`) }));
     this.prev.disabled = v.first;
     this.next.disabled = v.current;
   }
 
   setCountdown(ms: number): void {
     const h = Math.max(0, Math.floor(ms / 3_600_000));
-    this.countdown.set(h >= 24 ? `NEXT ${Math.floor(h / 24)}D ${h % 24}H` : `NEXT ${h}H ${Math.floor(ms / 60_000) % 60}M`);
+    this.countdown.set(h >= 24 ? t('op.nextDays', { d: Math.floor(h / 24), h: h % 24 }) : t('op.nextHours', { h, m: Math.floor(ms / 60_000) % 60 }));
   }
 
   setActive(on: boolean): void { this.active.set(on); }

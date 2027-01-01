@@ -1,15 +1,8 @@
 // Medal marks (PHASE2 §B.3): the small badge on select-strip cells and the stamp in the over screen `rewards` slot.
+import { t } from './i18n';
 import type { Medal } from '../app/bus';
 import { el } from './dom';
 import './css/medals.css';
-
-const S = {
-  win: 'WIN MEDAL',
-  flawless: 'FLAWLESS MEDAL',
-  none: 'NO MEDAL',
-  stampNew: 'MEDAL',
-  stampUp: 'MEDAL UPGRADED',
-} as const;
 
 /** Square badge: outline = win, filled = flawless, hidden when none. Keeps its element; call set() to update. */
 export class MedalBadge {
@@ -23,7 +16,7 @@ export class MedalBadge {
     if (m === this.last) return;
     this.last = m;
     this.root.dataset.medal = m ?? 'none';
-    this.root.setAttribute('aria-label', m ? S[m] : S.none);
+    this.root.setAttribute('aria-label', t(m ? `medal.${m}Label` : 'medal.none'));
   }
   setTestId(id: string): void { this.root.dataset.testid = id; }
 }
@@ -43,7 +36,7 @@ export class MedalStamp {
   show(medal: Medal, cellLabel: string, upgraded: boolean, animate: boolean): void {
     (this.root.firstElementChild as HTMLElement).dataset.medal = medal;
     this.root.dataset.medal = medal;
-    this.label.textContent = `${upgraded ? S.stampUp : S.stampNew} · ${medal === 'flawless' ? 'FLAWLESS' : 'WIN'}`;
+    this.label.textContent = `${t(upgraded ? 'medal.upgraded' : 'medal.new')} · ${t(`medal.${medal}`)}`;
     this.cell.textContent = cellLabel;
     this.root.classList.toggle('anim', animate);
   }

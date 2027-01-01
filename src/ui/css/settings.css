@@ -19,9 +19,9 @@
 .set-toggle .set-name { width: auto; }
 .set-toggle input, .set-opts input { position: absolute; opacity: 0; width: 1px; height: 1px; margin: 0; }
 .set-state { width: 56px; padding: 5px 0; text-align: center; font-family: var(--mono); font-size: 10px; letter-spacing: 0.12em; border: 1px solid var(--faint); color: var(--dim); }
-.set-state::before { content: 'OFF'; }
+.set-state::before { content: attr(data-off); }
 .set-toggle input:checked + .set-state { background: var(--orange); border-color: var(--orange); color: #140c07; font-weight: 700; }
-.set-toggle input:checked + .set-state::before { content: 'ON'; }
+.set-toggle input:checked + .set-state::before { content: attr(data-on); }
 
 .set-opts { flex: 1; display: flex; gap: 2px; min-width: 0; }
 .set-opts label { position: relative; flex: 1; display: flex; cursor: pointer; }

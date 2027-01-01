@@ -1,35 +1,21 @@
 // Replay link card (start screen `daily` slot) and the playback bar (PHASE4 §P4-C). DOM only: data comes from
 // features/replay.ts. Everything decoded from a link is rendered with el()/textContent, and only after validation
 // (ids are checked against the known lists, numbers are bounded integers).
+import { t, td, type MsgId } from './i18n';
+import { runLabel } from './names';
 import { getMap } from '../sim/map';
 import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from '../sim/types';
 import { el, Flag, Text } from './dom';
 import { formatScore } from './scoreCard';
 import './css/watch.css';
 
-const S = {
-  head: 'REPLAY',
-  daily: (n: number) => `DAILY #${n + 1}`,
-  wave: (w: number) => `WAVE ${w}`,
-  watch: 'WATCH',
-  beat: 'BEAT IT',
-  exit: 'EXIT REPLAY',
-  bar: (speed: number) => `REPLAY · ×${speed}`,
-  status: {
-    reading: 'READING…',
-    verifying: 'VERIFYING…',
-    verified: 'VERIFIED',
-    mismatch: 'UNVERIFIED',
-    older: 'UNVERIFIED · OLDER VERSION',
-    newer: 'UNVERIFIED · NEWER VERSION',
-    unreadable: 'UNVERIFIED · UNREADABLE LINK',
-    unsupported: 'UNVERIFIED · NOT SUPPORTED HERE',
-    daily: 'UNVERIFIED · NOT THAT DAY\u2019S DAILY',
-  },
-  added: 'ADDED TO RIVALS',
-} as const;
+const STATUS = {
+  reading: 'replay.reading', verifying: 'replay.verifying', verified: 'replay.verified', mismatch: 'replay.mismatch',
+  older: 'replay.older', newer: 'replay.newer', unreadable: 'replay.unreadable', unsupported: 'replay.unsupported',
+  daily: 'replay.notDaily',
+} as const satisfies Record<string, MsgId>;
 
-export type ReplayStatus = keyof typeof S.status;
+export type ReplayStatus = keyof typeof STATUS;
 
 export interface ReplayView {
   map: MapId;
@@ -54,9 +40,9 @@ export class ReplayPanel {
   private readonly hidden: Flag;
 
   constructor(onWatch: () => void, onBeat: () => void) {
-    this.root = el('section', { class: 'replay-card', 'data-testid': 'replay-panel', 'aria-label': S.head });
+    this.root = el('section', { class: 'replay-card', 'data-testid': 'replay-panel', 'aria-label': t('replay.head') });
     this.hidden = new Flag(this.root, 'hidden');
-    const title = el('b', { class: 'num rp-title' }, S.head);
+    const title = el('b', { class: 'num rp-title' }, t('replay.head'));
     const meta = el('span', { class: 'micro rp-meta' });
     this.status = el('span', { class: 'rp-status micro', 'data-testid': 'replay-status', role: 'status', 'aria-live': 'polite' });
     const note = el('span', { class: 'micro rp-note', 'data-testid': 'replay-note' });
@@ -64,8 +50,8 @@ export class ReplayPanel {
     this.meta = new Text(meta);
     this.statusText = new Text(this.status);
     this.note = new Text(note);
-    this.watchBtn = el('button', { class: 'ghost', 'data-testid': 'replay-watch', disabled: '' }, S.watch);
-    this.beatBtn = el('button', { class: 'ghost', 'data-testid': 'replay-beat', disabled: '' }, S.beat);
+    this.watchBtn = el('button', { class: 'ghost', 'data-testid': 'replay-watch', disabled: '' }, t('replay.watch'));
+    this.beatBtn = el('button', { class: 'ghost', 'data-testid': 'replay-beat', disabled: '' }, t('replay.beat'));
     this.watchBtn.addEventListener('click', onWatch);
     this.beatBtn.addEventListener('click', onBeat);
     const row = el('div', { class: 'rp-btns' });
@@ -75,19 +61,17 @@ export class ReplayPanel {
   }
 
   setInfo(v: ReplayView): void {
-    this.title.set(`${S.head} · ${formatScore(v.score)}`);
-    const where = v.daily !== undefined ? S.daily(v.daily) : getMap(v.map).name;
-    const muts = v.mutators.length ? ` · ${v.mutators.join(' ').toUpperCase()}` : '';
-    const perks = v.perks.length ? ` · PERKS ${v.perks.join(' ').toUpperCase()}` : '';
-    this.meta.set(`${where} · ${v.length.toUpperCase()} · ${v.difficulty.toUpperCase()}${muts}${perks}`);
+    this.title.set(`${t('replay.head')} · ${formatScore(v.score)}`);
+    const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 }) : td(`map.${v.map}`, getMap(v.map).name);
+    this.meta.set(`${where} · ${runLabel(v.length, v.difficulty, v.mutators, v.perks)}`);
   }
 
   setStatus(st: ReplayStatus, wave?: number): void {
-    this.statusText.set(wave !== undefined && st === 'verified' ? `${S.status[st]} · ${S.wave(wave)}` : S.status[st]);
+    this.statusText.set(wave !== undefined && st === 'verified' ? `${t(STATUS[st])} · ${t('replay.wave', { n: wave })}` : t(STATUS[st]));
     this.status.dataset.state = st;
   }
 
-  setAdded(on: boolean): void { this.note.set(on ? S.added : ''); }
+  setAdded(on: boolean): void { this.note.set(on ? t('replay.added') : ''); }
 
   setButtons(watch: boolean, beat: boolean): void {
     this.watchBtn.disabled = !watch;
@@ -104,11 +88,11 @@ export class WatchBar {
   private readonly hidden: Flag;
 
   constructor(parent: HTMLElement, onExit: () => void) {
-    this.root = el('div', { class: 'watch-bar hidden', 'data-testid': 'watch-bar', role: 'region', 'aria-label': S.head });
+    this.root = el('div', { class: 'watch-bar hidden', 'data-testid': 'watch-bar', role: 'region', 'aria-label': t('replay.head') });
     this.hidden = new Flag(this.root, 'hidden');
     const label = el('b', { class: 'micro' });
     this.label = new Text(label);
-    const exit = el('button', { class: 'ghost', 'data-testid': 'watch-exit' }, S.exit);
+    const exit = el('button', { class: 'ghost', 'data-testid': 'watch-exit' }, t('replay.exit'));
     exit.addEventListener('click', onExit);
     this.root.append(label, exit);
     parent.append(this.root);
@@ -116,6 +100,6 @@ export class WatchBar {
 
   update(on: boolean, speed: number): void {
     this.hidden.set(!on);
-    if (on) this.label.set(S.bar(speed));
+    if (on) this.label.set(t('replay.bar', { n: speed }));
   }
 }

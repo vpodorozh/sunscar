@@ -1,5 +1,6 @@
 // Unlock toasts (roadmap 2.4): the HUD callout look in a compact block — slams in, holds, slides out. Queued, one
 // visible at a time, never focusable, never blocks input (pointer-events: none). Reduced motion: plain fade.
+import { t as msg } from './i18n';
 import { el } from './dom';
 import './css/toasts.css';
 
@@ -14,8 +15,6 @@ export interface ToastSpec {
   /** 1–3 tier pips. */
   tier?: number;
 }
-
-const S = { cores: 'CORES' } as const;
 
 /** Time on screen per toast (ms), including the entrance and exit. */
 export const TOAST_MS = 2600;
@@ -54,7 +53,7 @@ export class Toasts {
     body.children[1]!.textContent = t.title;
     if (t.detail) { const d = el('div', { class: 'toast-detail' }); d.textContent = t.detail; body.append(d); }
     node.append(pips, body);
-    if (t.reward) { const r = el('div', { class: 'toast-reward num' }, String(t.reward)); r.append(el('small', {}, S.cores)); node.append(r); }
+    if (t.reward) { const r = el('div', { class: 'toast-reward num' }, String(t.reward)); r.append(el('small', {}, msg('cores'))); node.append(r); }
     node.append(el('div', { class: 'toast-shine', 'aria-hidden': 'true' }));
     this.root.append(node);
     this.onShow?.(t);
