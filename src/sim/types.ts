@@ -261,6 +261,27 @@ export interface GameState {
   stormSide?: LaneId;
   /** P3-D Gauntlet boon draft; absent / null = no draft open. Option ids are P3-D's BoonId strings. */
   draft?: { options: string[]; wave: number } | null;
+  /** Fortress Works (FORTRESS §4): absent until the first successful `forge` (runs without it are byte-identical). */
+  fort?: FortState;
+}
+
+/** Fortress Works state (docs/tech/FORTRESS.md §4.2). Plain numbers only (serialised). */
+export interface FortState {
+  oasite: number; forged: number;
+  /** Permanent tiers. */
+  array: number; battery: number; bastion: number;
+  /** Plates held. */
+  plating: number;
+  /** Green Flash charges held (0 | 1). */
+  charge: number;
+  /** Seconds until the next flash may be cast. */
+  flashCd: number;
+  /** Telegraph left; -1 = none pending. */
+  flashT: number;
+  /** Cooldown per wall gun (length FORT.battery.guns). */
+  gunCd: number[];
+  /** Flashes cast this run. */
+  flashes: number;
 }
 
 export interface GameConfig {
@@ -304,4 +325,6 @@ export interface Snapshot {
   abilities: { cannon: { level: number; cd: number }; orbital: { cd: number }; overcharge: { cd: number; active: boolean } };
   /** P3-D: open Gauntlet draft (copy of s.draft), null when none. */
   draft: { options: string[]; wave: number } | null;
+  /** Fortress Works (copy of s.fort plus derived numbers), null before the first forge. */
+  fort: (FortState & { forgePrice: number; rank: number; platingCap: number }) | null;
 }

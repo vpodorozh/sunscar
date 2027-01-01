@@ -86,11 +86,19 @@ export function moveEnemies(s: GameState, dt: number): void {
 function leakEnemy(s: GameState, index: number): void {
   const e = s.enemies[index]!;
   const def = ENEMIES[e.type];
-  if (!s.config.god) s.coreHp = Math.max(0, s.coreHp - def.leak);
+  let dmg = def.leak;
+  const f = s.fort; // fort: plating absorbs non-boss leaks before the Core (FORTRESS §4.4)
+  if (f && f.plating > 0 && !def.boss) {
+    const a = Math.min(f.plating, dmg);
+    f.plating -= a;
+    dmg -= a;
+    emit(s, { t: 'fort', k: 'plate', a, b: f.plating, x: e.x, z: e.z });
+  }
+  if (!s.config.god) s.coreHp = Math.max(0, s.coreHp - dmg);
   s.stats.leaks++;
   s.waveRemaining[e.wave] = (s.waveRemaining[e.wave] ?? 1) - 1;
   logWave(s, e.wave, WAVE_LEAKED);
-  emit(s, { t: 'leak', id: e.id, type: e.type, dmg: def.leak, coreHp: s.coreHp });
+  emit(s, { t: 'leak', id: e.id, type: e.type, dmg, coreHp: s.coreHp });
   removeEnemyAt(s, index);
 }
 

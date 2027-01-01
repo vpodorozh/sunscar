@@ -6,7 +6,7 @@ export type GameEvent =
   | { t: 'waveClear'; wave: number; bonus: number }
   | { t: 'spawn'; id: number; type: EnemyType; lane: LaneId }
   | { t: 'fire'; turretId: number; type: TurretType; branch: Branch | null; x: number; z: number; tx: number; tz: number; targetIds: number[] }
-  | { t: 'hit'; id: number; x: number; z: number; dmg: number; shield: boolean; armored: boolean; src: TurretType | 'cannon' | 'orbital' | 'overload' }
+  | { t: 'hit'; id: number; x: number; z: number; dmg: number; shield: boolean; armored: boolean; src: TurretType | 'cannon' | 'orbital' | 'overload' | 'fort' | 'flash' }
   | { t: 'shieldBreak'; id: number; x: number; z: number }
   | { t: 'explode'; x: number; z: number; r: number; kind: ProjectileKind | 'overload' | 'orbital'; kills: number }
   | { t: 'death'; id: number; type: EnemyType; x: number; z: number; flying: boolean; overkill: boolean; bounty: number; combo: number; src: string }
@@ -37,7 +37,16 @@ export type GameEvent =
   | { t: 'podLaunch'; id: number; x: number; z: number; tx: number; tz: number }
   /** P3-D Gauntlet draft opened / boon picked. */
   | { t: 'draftOpen'; wave: number; options: string[] }
-  | { t: 'boonPick'; id: string; wave: number };
+  | { t: 'boonPick'; id: string; wave: number }
+  /** Fortress Works (FORTRESS §4.2): see FortEventKind for a / b. */
+  | { t: 'fort'; k: FortEventKind; a: number; b: number; x: number; z: number };
+
+/**
+ * forge: a = price paid, b = Oasite held · fortify: a = FORT_TRACKS index, b = new tier (plates / charge) ·
+ * gun: a = gun index, b = target id, x/z = target · plate: a = absorbed, b = plates left, x/z = leak position ·
+ * flashCast: a = delay · flash: a = kills, b = enemies hit. x/z = gate 0 unless noted.
+ */
+export type FortEventKind = 'forge' | 'fortify' | 'gun' | 'plate' | 'flashCast' | 'flash';
 
 export type GameEventType = GameEvent['t'];
 

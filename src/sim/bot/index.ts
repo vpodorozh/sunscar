@@ -7,6 +7,7 @@ import { scan, useAbilities } from './abilities';
 import { botBoons } from './boons';
 import { spend } from './build';
 import { botCmd } from './exec';
+import { botFort } from './fort';
 import type { Recorder } from '../replay';
 
 export { BOT_OVERCHARGE_BOSS_FRAC, BOT_OVERCHARGE_PANIC_FRAC, cannonTarget, densestCluster } from './abilities';
@@ -22,6 +23,8 @@ export interface BotOptions {
   cannon?: boolean; // default true
   overcharge?: boolean; // default true
   callEarly?: boolean; // default true (never while a boss is alive, never into a boss wave)
+  /** Fortress Works (FORTRESS §5): 'surplus' (default) after saturation, 'rush' (balance guard), 'off'. */
+  fortress?: 'surplus' | 'rush' | 'off';
 }
 
 /** `rec` (P4-C): record every command the bot issues (replay tests); absent in play and balance runs. */
@@ -30,7 +33,7 @@ export interface Bot { nextAt: number; opts: Required<BotOptions>; rec?: Recorde
 export function createBot(opts: BotOptions = {}): Bot {
   return {
     nextAt: 0,
-    opts: { upgrades: true, build: true, branch: 'A', orbital: true, cannon: true, overcharge: true, callEarly: true, ...opts },
+    opts: { upgrades: true, build: true, branch: 'A', orbital: true, cannon: true, overcharge: true, callEarly: true, fortress: 'surplus', ...opts },
   };
 }
 
@@ -45,8 +48,10 @@ export function botTick(bot: Bot, s: GameState): void {
   const sc = scan(s);
   // 1–3 abilities
   useAbilities(bot, s, sc);
+  // fort: Fortress Works (after abilities, before spend)
+  const fortSpent = bot.opts.upgrades && bot.opts.fortress !== 'off' ? botFort(bot, s, sc) : false;
   // 4–5 upgrades / build
-  spend(bot, s);
+  if (!fortSpent) spend(bot, s);
   // 6 call waves early, except while a boss is alive or when the next wave is a boss wave
   if (bot.opts.callEarly && s.countdown > 0 && !sc.bossAlive && !isBossWave(waveDefFor(s, s.wave + 1))) botCmd(bot, s, { c: 'callNextWave' }, () => callNextWave(s));
 }

@@ -17,7 +17,7 @@ import { OP_RULE_IDS } from '../sim/data/operations';
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
 import { dailyConfig, dayIndex, dayOfIndex, todayUTC, weekIndexOfDay, weekOfIndex, weeklyOperation } from './rotation';
 import {
-  BOON_CODES, COMMAND_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
+  BOON_CODES, COMMAND_CODES, FORT_TRACK_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
 } from '../sim/replay';
 
 /** Longest share link that carries a replay; longer runs share the plain `?c=` link. */
@@ -117,6 +117,7 @@ export function packReplay(r: Replay): Uint8Array {
       case 'setTargetMode': w.varint(cmd.id); w.u8(MODE_CODES.indexOf(cmd.mode)); break;
       case 'fireCannon': case 'castOrbital': w.zigzag(cmd.x - px); w.zigzag(cmd.z - pz); px = cmd.x; pz = cmd.z; break;
       case 'chooseBoon': w.varint(BOON_CODES.indexOf(cmd.id)); break;
+      case 'fortify': w.u8(FORT_TRACK_CODES.indexOf(cmd.track)); break; // fort:
       default: break;
     }
   }
@@ -173,6 +174,7 @@ export function unpackReplay(bytes: Uint8Array): Replay | null {
         case 'setTargetMode': { const id = rd.varint(); cmd = { c: name, id, mode: idx(MODE_CODES, rd.u8()) }; break; }
         case 'fireCannon': case 'castOrbital': px += rd.zigzag(); pz += rd.zigzag(); cmd = { c: name, x: px, z: pz }; break;
         case 'chooseBoon': cmd = { c: name, id: idx(BOON_CODES, rd.varint(255)) }; break;
+        case 'fortify': cmd = { c: name, track: idx(FORT_TRACK_CODES, rd.u8()) }; break; // fort:
         default: cmd = { c: name } as Command; break;
       }
       log.push({ tick: ticks[i]!, cmd });

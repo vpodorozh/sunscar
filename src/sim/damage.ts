@@ -11,7 +11,7 @@ import { dist2 } from './math';
 import { enemyArmor, updateEnemyPosition } from './enemies';
 import type { Enemy, EnemyType, GameState, TurretType } from './types';
 
-export type HitSrc = TurretType | 'cannon' | 'orbital' | 'overload';
+export type HitSrc = TurretType | 'cannon' | 'orbital' | 'overload' | 'fort' | 'flash'; // fort: wall guns, Green Flash
 
 export interface DamageOpts {
   src: HitSrc;
@@ -97,7 +97,7 @@ export function applyDamage(s: GameState, e: Enemy, base: number, o: DamageOpts)
 
 /** P3-D boon damage multiplier for turret-sourced hits (1 for the cannon, orbital, overload and identity mods). */
 export function turretDmgMult(s: GameState, o: DamageOpts): number {
-  if (o.turretId < 0 || o.src === 'cannon' || o.src === 'orbital' || o.src === 'overload') return 1;
+  if (o.turretId < 0 || o.src === 'cannon' || o.src === 'orbital' || o.src === 'overload' || o.src === 'fort' || o.src === 'flash') return 1;
   const m = s.mods;
   const t = m.typeDmgMult[o.src];
   return t === undefined ? m.turretDmgMult : m.turretDmgMult * t;
