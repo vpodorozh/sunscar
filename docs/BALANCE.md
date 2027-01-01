@@ -679,3 +679,56 @@ three build-only Veteran Siege cells are inside their bands:
 | Worst case: Twin Maw colossus + 12 Cluster Field mine layers + 80 splitters (+ their scuttlers) | 55 | 1024 |
 
 fps is logged only (about 11 under SwiftShader for every scene).
+
+## 9. Maps 2 matrix (Mirage Hollow, Drowned Wadi, Nightbloom)
+
+Same harness and bands as §8 (seeds 1–10, greedy bot, no perks). The three new maps add 18 medal cells and three
+build-only cells. All are in band; the existing 21 rows are unchanged.
+
+| Cell | Bot | Wins | Median core (win) | Median defeat wave | Sim time | Band |
+| mirage:skirmish:recruit | greedy | 10/10 | 18 / 30 | — | 1.5 s | ok |
+| mirage:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 1.9 s | ok |
+| mirage:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 2.1 s | ok |
+| mirage:siege:recruit | greedy | 10/10 | 30 / 30 | — | 7.8 s | ok |
+| mirage:siege:veteran | greedy | 10/10 | 8 / 20 | — | 11.8 s | ok |
+| mirage:siege:veteran | build-only | 0/10 | — | 15 / 20 | 4.7 s | ok |
+| mirage:siege:scorched | greedy | 0/10 | — | 12 / 20 | 2.3 s | ok |
+| wadi:skirmish:recruit | greedy | 10/10 | 30 / 30 | — | 1.3 s | ok |
+| wadi:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 1.7 s | ok |
+| wadi:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 2.2 s | ok |
+| wadi:siege:recruit | greedy | 10/10 | 30 / 30 | — | 9.5 s | ok |
+| wadi:siege:veteran | greedy | 9/10 | 8 / 20 | 20 / 20 | 12.6 s | ok |
+| wadi:siege:veteran | build-only | 0/10 | — | 15 / 20 | 5.2 s | ok |
+| wadi:siege:scorched | greedy | 0/10 | — | 15 / 20 | 3.7 s | ok |
+| nightbloom:skirmish:recruit | greedy | 10/10 | 30 / 30 | — | 1.5 s | ok |
+| nightbloom:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 1.9 s | ok |
+| nightbloom:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 2.1 s | ok |
+| nightbloom:siege:recruit | greedy | 10/10 | 18 / 30 | — | 10.2 s | ok |
+| nightbloom:siege:veteran | greedy | 9/10 | 8 / 20 | 20 / 20 | 13.5 s | ok |
+| nightbloom:siege:veteran | build-only | 0/10 | — | 14 / 20 | 5.7 s | ok |
+| nightbloom:siege:scorched | greedy | 0/10 | — | 15 / 20 | 5.0 s | ok |
+
+The design targets in `docs/tech/MAPS2.md` §8 were easy, medium and hard. The greedy bot flattens that spread: it
+plants on grove pads, rebuilds after floods and toggles the gate well. The difficulty lives in what a player has to
+understand. The mechanic-impact checks below show that each mechanic carries its map.
+
+### 9.1 Mechanic impact (`tests/balance/mechanics.test.ts`, Siege Veteran, seeds 1–10)
+
+| Check | Threshold | Measured |
+|---|---|---|
+| Mirage with the grove mechanic off | ≤ 4 / 10 wins | 0 / 10 |
+| Mirage mean grove-pad stage at wave 12 | ≥ 3 | 3.27 |
+| Wadi floods per full run | ≥ 7 | 7.0 |
+| Wadi enemies swept per run | ≥ 20 | 33.5 |
+| Wadi flood kills, share of kills | ≤ 12% | 0.3% |
+| Wadi low-pad turrets offline, share of wave time | 15–35% | 31.5% |
+| Nightbloom with a passive gate (`mapActions: false`) | ≤ 4 / 10 wins | 3 / 10 |
+| Nightbloom gate toggles per run | 20–120 | 52.8 |
+| Nightbloom mean branch-pad damage bonus | ≥ 15% | +29.1% |
+
+### 9.2 Perf
+
+`tests/e2e/perf.spec.ts` runs the new maps on mobile-low under SwiftShader. It includes a worst case for each
+mechanic: Wadi at the flood crest with a full lane, and Nightbloom with the gate flipping and both branches busy.
+Every scene stays inside the §8.3 caps. The flora, water and mechanic views together add no more than 14 static
+draw calls over Scar.

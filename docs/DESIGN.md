@@ -91,6 +91,22 @@ Waves flagged `storm` (7, 13, 18): all turret ranges ×0.85 for the whole wave; 
 in the next-wave preview with a storm icon. On Twin Maw (`storm: 'alternate'`) each storm sweeps one flank, alternating,
 and only turrets on that flank's pads (nearest ground lane) lose range (P3-F); the other flank fights at full range.
 
+### 3.5 Green maps with a trick (MAPS2)
+
+Three further maps, each with one map mechanic (`MapDef.mechanic`, pure sim in `src/sim/mechanics/`; full spec in
+`docs/tech/MAPS2.md`). All are green oases: instanced palms, acacia, cacti, scrub, reeds and grass that sway in one
+shared wind shader, plus shaded water.
+
+- **Mirage Hollow** (`mirage`, the easy one): seven grove pads. A turret on one grows one stage (0 to 5) per cleared
+  wave, adding damage and range, and palms grow around it. Selling it or moving it resets the growth. Fords slow ground
+  enemies that wade through them.
+- **Drowned Wadi** (`wadi`, medium): flood waves (flagged FLOOD in the wave preview) run warn, surge, hold and drain.
+  Low pads go under water, and their turrets stop firing until the water drains. The surge sweeps small enemies
+  downstream, and traffic shifts to the bank road.
+- **Nightbloom** (`nightbloom`, the hard one): a sand gate at the fork sends ground traffic north or south. Toggle it
+  with G, the GATE button, a tap or click on the doors, or LT+Y on a gamepad. It has a cooldown. The branch with no
+  traffic blooms and charges a damage bonus for its pads (at most +75%), which drains while enemies walk that branch.
+
 ---
 
 ## 4. Turrets
