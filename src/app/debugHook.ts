@@ -25,6 +25,9 @@ export interface DebugReadHook {
   telemetry(): AppEvent[];
   /** Read-only deep copy of the profile document: { v: 1, slices: { [key]: { v, d } } }. */
   profile(): unknown;
+  /** Frame-loop state: the effective slow-mo scale (hit-stop × Gauntlet draft), speed and pause. Lets e2e assert on
+   *  the loop instead of wall-clock sim progress (software rendering can drop to a few frames per second). */
+  loopInfo(): { timeScale: number; speed: number; paused: boolean };
 }
 
 /** Present only with `?test` or `?debug`. */
@@ -94,6 +97,7 @@ export function installDebugHook(
     camera: extras.camera,
     telemetry: () => extras.telemetry().map((e) => (e.e === 'run_end' ? ({ e: 'run_end', won: e.won } as unknown as AppEvent) : e)),
     profile: extras.profile,
+    loopInfo: () => ({ timeScale: game.loop.timeScale, speed: game.loop.speed, paused: game.loop.paused }),
   };
   if (extras.writable) {
     const write: DebugWriteHook = {

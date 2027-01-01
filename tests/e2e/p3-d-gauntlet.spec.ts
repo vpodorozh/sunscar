@@ -8,6 +8,8 @@ import { serialize } from '../../src/sim/serialize';
 import { createGame } from '../../src/sim/state';
 import { step } from '../../src/sim/step';
 import type { GameState } from '../../src/sim/types';
+/** features/gauntlet.ts DRAFT_SLOWMO (not imported: that module pulls in CSS). */
+const DRAFT_SLOWMO = 0.2;
 import { boot } from './helpers';
 
 const RUN_KEY = 'scar:skirmish:recruit';
@@ -56,13 +58,18 @@ test('draft opens on resume, runs in slow-mo without a pause screen, key 2 picks
   await expect(draft).toContainText(`WAVE ${st.draft!.wave}`);
   await expect(page.locator('.screen.pause')).toBeHidden();
 
-  // slow-mo: the sim keeps running, at a fraction of real time, countdown frozen
+  // slow-mo: the loop runs (not paused) at the draft scale, and the sim keeps advancing. Asserted on the loop state,
+  // not on wall-clock progress: software rendering in CI can drop to a few frames per second.
+  const loop = await page.evaluate(() => window.__game.loopInfo());
+  expect(loop.paused).toBe(false);
+  expect(loop.timeScale).toBeGreaterThan(0);
+  expect(loop.timeScale).toBeLessThanOrEqual(DRAFT_SLOWMO + 1e-9);
   const t0 = await page.evaluate(() => window.__game.getState().time);
-  await page.waitForTimeout(1000);
+  await expect.poll(() => page.evaluate(() => window.__game.getState().time), { timeout: 20_000 }).toBeGreaterThan(t0);
   const s1 = await page.evaluate(() => window.__game.getState());
-  expect(s1.time).toBeGreaterThan(t0);
-  expect(s1.time - t0).toBeLessThan(0.6);
   expect(s1.paused).toBe(false);
+  expect(s1.draft).not.toBeNull();
+  await expect(page.locator('.screen.pause')).toBeHidden();
 
   const id = await page.getByTestId('draft-card-2').getAttribute('data-boon');
   const turrets = s1.turrets.length;
