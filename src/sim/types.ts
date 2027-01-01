@@ -94,6 +94,29 @@ export interface RunMods {
   cannonCdMult: number; orbitalRadiusMult: number; orbitalCdMult: number; overchargeDurMult: number;
   turretRangeMult: number; upgradeCostMult: number; buildCostMult: number;
   scoreMult: number;
+  // ---- P3-D Gauntlet boons (identity in mods.ts; builder applyBoon in sim/boons.ts; data sim/data/boons.ts) ----
+  /** Picked boon stacks by BoonId (replaced, never mutated in place, so snapshot copies stay stable). */
+  boons: Record<string, number>;
+  /** All turret-sourced damage. */
+  turretDmgMult: number;
+  /** Per turret type damage (absent = 1). Replaced, never mutated in place. */
+  typeDmgMult: Partial<Record<TurretType, number>>;
+  /** Turret fire rate. */
+  fireRateMult: number;
+  /** Extra shots per fire, per turret type (Twin Tubes: mortar 1). Replaced, never mutated in place. */
+  echoShots: Partial<Record<TurretType, number>>;
+  cannonDmgMult: number;
+  /** Chain-lightning jumps from each Bastion Cannon detonation (0 = off). */
+  cannonChain: number;
+  orbitalDmgMult: number;
+  /** Overcharge does not run down while the wave it was cast in is still alive. */
+  overchargeWave: boolean;
+  /** Extra kill-bounty multiplier while a storm is active. */
+  stormBountyMult: number;
+  /** Sold turrets explode (stacks scale the blast; 0 = off). */
+  sellBlast: number;
+  /** Wave-clear bonus = round(base × m). */
+  clearBonusMult: number;
 }
 
 export interface TurretLevelStats {
@@ -269,4 +292,6 @@ export interface Snapshot {
   turrets: { id: number; padId: number; type: TurretType; level: number; branch: Branch | null; mode: TargetMode; stunned: boolean }[];
   pads: { id: number; x: number; z: number; turretId: number | null }[];
   abilities: { cannon: { level: number; cd: number }; orbital: { cd: number }; overcharge: { cd: number; active: boolean } };
+  /** P3-D: open Gauntlet draft (copy of s.draft), null when none. */
+  draft: { options: string[]; wave: number } | null;
 }

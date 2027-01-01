@@ -1,6 +1,7 @@
 // window.__game (PLAN §3.2, OVERVIEW C-8). Read methods are always installed; write methods (anything that changes
 // the game) only with `?test` or `?debug` (portal hygiene, roadmap 1.6). All e2e boot URLs carry `&test`
 // (tests/e2e/helpers.ts).
+import { chooseBoon } from '../sim/commands';
 import type { Branch, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
 import type { AppEvent } from './bus';
 import type { Game } from './game';
@@ -33,6 +34,8 @@ export interface DebugWriteHook {
   sellTurret(turretId: number): Result; setTargetMode(turretId: number, m: TargetMode): Result;
   callNextWave(): Result; upgradeCannon(): Result;
   fireCannon(x: number, z: number): Result; castOrbital(x: number, z: number): Result; castOvercharge(): Result;
+  /** P3-D: pick boon `id` from the open Gauntlet draft (getState().draft.options). */
+  chooseBoon(id: string): Result;
 }
 
 /** Declared with the write half for e2e convenience; at runtime the write half exists only when gated in. */
@@ -104,6 +107,7 @@ export function installDebugHook(
       fireCannon: (x, z) => game.fireCannon(x, z),
       castOrbital: (x, z) => game.castOrbital(x, z),
       castOvercharge: () => game.castOvercharge(),
+      chooseBoon: (id) => chooseBoon(game.state, id),
     };
     Object.assign(read, write);
   }

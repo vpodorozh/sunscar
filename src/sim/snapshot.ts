@@ -20,5 +20,6 @@ export function toSnapshot(s: GameState, loop: { paused: boolean; speed: number 
       orbital: { cd: r3(s.abilities.orbital.cd) },
       overcharge: { cd: r3(s.abilities.overcharge.cd), active: s.abilities.overcharge.activeT > 0 },
     },
+    draft: s.draft ? { options: [...s.draft.options], wave: s.draft.wave } : null, // P3-D
   };
 }

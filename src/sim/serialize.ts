@@ -7,7 +7,7 @@
 // read), and JSON writes them as plain copies anyway.
 import { isMapId } from './ids';
 import { getMap } from './map';
-import { buildMods } from './mods';
+import { buildMods, identityMods } from './mods';
 import type { GameState, Phase } from './types';
 
 export const SERIAL_VERSION = 1;
@@ -70,6 +70,7 @@ export function deserialize(str: string): GameState | null {
   s.events = [];
   // phase-1 saves (same SERIAL_VERSION) predate RunMods and the wave log: rebuild them from the config
   if (!isObj(s.mods)) s.mods = buildMods(s.config);
+  else s.mods = { ...identityMods(), ...s.mods }; // P3-D: pre-Gauntlet saves lack the boon fields (identity values)
   if (!Array.isArray(s.stats.waveLog)) s.stats.waveLog = new Array<number>(Math.max(0, s.wave)).fill(0);
   return s;
 }
