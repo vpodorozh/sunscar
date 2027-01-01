@@ -1,4 +1,5 @@
 // Device detection (MOBILE §A4): touch capability + quality tier, once at boot. `?q=` / `?touch=` override.
+import { desktopBridge } from './desktop/bridge';
 import type { QualityOverride } from './params';
 
 export type Tier = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -6,6 +7,8 @@ export type Tier = 'desktop' | 'mobile-high' | 'mobile-low';
 export interface DeviceInfo {
   touch: boolean;
   tier: Tier;
+  /** Steam Deck (STEAM.md §5); set only when true. */
+  deck?: boolean;
 }
 
 export interface DeviceEnv {
@@ -14,6 +17,8 @@ export interface DeviceEnv {
   deviceMemory?: number | undefined;
   hardwareConcurrency?: number | undefined;
   gpu?: string | undefined;
+  /** `?deck`, or the desktop shell reports Deck hardware. */
+  deck?: boolean | undefined;
 }
 
 // MOBILE §A4 regex, with (?!\d) so Mali-G710 / G57x-class names do not match the old G71/G57 entries.
@@ -21,6 +26,8 @@ const LOW_GPU = /Adreno \(TM\) [3-5]\d\d|Adreno \(TM\) 6[0-2]\d|Mali-[T4]|Mali-G
 
 /** Pure tier table. */
 export function detectDevice(env: DeviceEnv, override: { quality: QualityOverride | null; touch: boolean }): DeviceInfo {
+  // Deck preset: `desktop` tier and desktop layout although it has a touchscreen (taps still work as pointer events)
+  if (env.deck) return { touch: override.touch, tier: override.quality ?? 'desktop', deck: true };
   const touch = override.touch || env.coarse || env.maxTouchPoints > 1;
   let tier: Tier = 'desktop';
   if (touch) {
@@ -48,6 +55,7 @@ export function readDeviceEnv(gl: WebGLRenderingContext | WebGL2RenderingContext
     deviceMemory: nav.deviceMemory,
     hardwareConcurrency: nav.hardwareConcurrency || undefined,
     gpu,
+    deck: new URLSearchParams(globalThis.location?.search ?? '').has('deck') || desktopBridge()?.boot.isDeck === true,
   };
 }
 

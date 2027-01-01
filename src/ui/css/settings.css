@@ -47,6 +47,12 @@
   .settings-panel .big { padding: 8px 40px; font-size: 16px; }
 }
 
+/* phones (same query as PHONE in features/uiscale.ts): keep the panel on one screen */
+@media (pointer: coarse) and (max-width: 520px), (pointer: coarse) and (max-height: 520px) {
+  .set-no-phone { display: none; }
+  html:not([data-input='pad']) .set-pad { display: none; }
+}
+
 /* flash reduction also softens the DOM damage / boss frames */
 html[data-flash='reduced'] .frame.dmg { box-shadow: inset 0 0 90px rgba(255, 30, 20, 0.28); }
 html[data-flash='reduced'] .frame.boss.on { animation: none; opacity: 0.4; }
