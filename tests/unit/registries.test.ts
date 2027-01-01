@@ -67,9 +67,10 @@ describe('registries: ids and stubs', () => {
     expect(endlessWeights()).toEqual([['scuttler', 3], ['raider', 2], ['shieldbearer', 3], ['crawler', 3], ['flitwing', 2], ['gunship', 2], ['walker', 2]]);
   });
 
-  it('wave tables: stub tables are empty and resolve to The Scar', () => {
-    expect(WAVE_TABLES.glasspan).toEqual([]);
-    expect(waveTable('glasspan')).toBe(WAVES);
+  it('wave tables: every table resolves to itself (P3-A filled glasspan / twinmaw); scar is WAVES', () => {
+    expect(waveTable('glasspan')).toBe(WAVE_TABLES.glasspan);
+    expect(waveTable('twinmaw')).toBe(WAVE_TABLES.twinmaw);
+    expect(waveTable(undefined)).toBe(WAVES);
     expect(waveTable('scar')).toBe(WAVES);
   });
 
@@ -168,13 +169,13 @@ describe('build bar and content unlocks', () => {
   });
 
   it('phase-3 content has unlock entries but is not listed or buyable until it exists', () => {
-    for (const id of [...CONTENT_UNLOCKS.turrets, ...CONTENT_UNLOCKS.maps]) {
-      expect(UNLOCKS[id]).toBeDefined();
-      expect(contentListed(UNLOCKS[id]!)).toBe(false);
-    }
+    for (const id of [...CONTENT_UNLOCKS.turrets, ...CONTENT_UNLOCKS.maps]) expect(UNLOCKS[id]).toBeDefined();
+    // P3-A registered both maps: listed as soon as they exist; turrets stay hidden until their package flips them
+    for (const id of CONTENT_UNLOCKS.turrets) expect(contentListed(UNLOCKS[id]!)).toBe(false);
+    for (const id of CONTENT_UNLOCKS.maps) expect(contentListed(UNLOCKS[id]!)).toBe(true);
     expect(UNLOCKS.rail!.price).toBe(200);
     expect(UNLOCKS.glasspan!.price).toBe(150);
-    expect(listedContent()).toEqual([]);
+    expect(listedContent().map((c) => c.id)).toEqual([...CONTENT_UNLOCKS.maps]);
     installStorage(new MemoryStorage());
     resetStorageForTests();
     try {

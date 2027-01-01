@@ -58,16 +58,17 @@ describe('The Scar as data', () => {
 });
 
 describe('map accessor', () => {
-  it('registry: only scar registered; ids are from MAP_IDS', () => {
-    expect(registeredMaps()).toEqual(['scar']);
+  it('registry: scar first, then the phase-3 maps (P3-A); ids are from MAP_IDS', () => {
+    expect(registeredMaps()).toEqual(['scar', 'glasspan', 'twinmaw']);
     for (const id of Object.keys(MAPS)) expect(MAP_IDS).toContain(id);
     expect(isMapRegistered('scar')).toBe(true);
-    expect(isMapRegistered('glasspan')).toBe(false);
+    expect(isMapRegistered('glasspan')).toBe(true);
   });
   it('compiles once per id (same object) and falls back to scar for absent / unregistered ids', () => {
     expect(getMap('scar')).toBe(getMap('scar'));
     expect(getMap(undefined)).toBe(getMap('scar'));
-    expect(getMap('twinmaw')).toBe(getMap('scar'));
+    expect(getMap('twinmaw')).not.toBe(getMap('scar'));
+    expect(getMap('bogus' as never)).toBe(getMap('scar'));
   });
   it('mapOf(s) follows config.map; pads come from the map', () => {
     const s = createGame({ seed: 1, map: 'scar' });

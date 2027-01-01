@@ -1,5 +1,6 @@
 // Brutalist fortress: battered sandstone slabs, dark metal, recessed glowing Solite channels, rotating main gun.
 import * as THREE from 'three';
+import { mergeGeometries } from 'three/addons/utils/BufferGeometryUtils.js';
 import { Geo, P } from './geometry/builders';
 import { glowMaterial, type GlowMaterial } from './materials';
 import { C } from './palette';
@@ -7,6 +8,8 @@ import type { MapDef } from '../sim/types';
 
 /** The model is authored around The Scar's gate at (46, 0), gate facing -x. placeFortress moves it per map. */
 const MODEL_GATE = { x: 46, z: 0 };
+/** Centre of the model's footprint: extra gates (MapDef.gates[1..]) face away from it. */
+const MODEL_CENTER = { x: 54.5, z: 0 };
 
 /** Box whose top face is inset (battered walls). */
 function frustum(wb: number, db: number, wt: number, dt: number, h: number): THREE.BufferGeometry {
@@ -28,6 +31,10 @@ export interface Fortress {
   gunBarrel: THREE.Object3D;
   gunMat: GlowMaterial;
   mat: GlowMaterial;
+  /** Model group (authored frame); holds the body, the gun and the extra-gate mesh. */
+  model: THREE.Group;
+  /** Gate modules for MapDef.gates[1..] (Twin Maw's east gate); null on single-gate maps. Rebuilt by placeFortress. */
+  extraGates: THREE.Mesh | null;
   /** world-space muzzle of the main gun */
   muzzle(out: THREE.Vector3): THREE.Vector3;
 }
@@ -37,7 +44,64 @@ export function placeFortress(f: Fortress, map: MapDef): void {
   const gate = map.gates[0]!;
   f.group.position.set(gate.x, 0, gate.z);
   f.group.rotation.y = map.fortress.yaw;
+  if (f.extraGates) {
+    f.model.remove(f.extraGates);
+    f.extraGates.geometry.dispose();
+    f.extraGates = null;
+  }
+  if (map.gates.length > 1) {
+    const parts: THREE.BufferGeometry[] = [];
+    const c = Math.cos(-map.fortress.yaw);
+    const sn = Math.sin(-map.fortress.yaw);
+    for (const gi of map.gates.slice(1)) {
+      // world offset from gates[0] → pivot frame (undo the yaw) → authored model frame
+      const wx = gi.x - gate.x;
+      const wz = gi.z - gate.z;
+      const mx = wx * c + wz * sn + MODEL_GATE.x;
+      const mz = -wx * sn + wz * c + MODEL_GATE.z;
+      const dx = mx - MODEL_CENTER.x;
+      const dz = mz - MODEL_CENTER.z;
+      const len = Math.hypot(dx, dz) || 1;
+      parts.push(gateModule(mx, mz, Math.atan2(dz / len, -dx / len)));
+    }
+    const geo = parts.length === 1 ? parts[0]! : mergeGeometries(parts, false)!;
+    f.extraGates = new THREE.Mesh(geo, f.mat);
+    f.extraGates.castShadow = true;
+    f.extraGates.receiveShadow = true;
+    f.model.add(f.extraGates);
+  }
   f.group.updateMatrixWorld(true);
+}
+
+/**
+ * A second gate in the model frame at (x, z), rotated by `ry` (authored facing -x like the main gate: ry = π faces +x):
+ * slanted towers with Solite slits and red beacons, recessed door, lintel, plus a low apron slab.
+ */
+function gateModule(x: number, z: number, ry: number): THREE.BufferGeometry {
+  const S = P.sand;
+  const SD = P.sandDark;
+  const M = P.metal;
+  const D = P.dark;
+  const G = C.soliteBlue;
+  const g = new Geo();
+  for (const tz of [-7.2, 7.2]) {
+    g.add(frustum(4, 5.5, 3, 4.2, 12), { x: 1.6, z: tz, color: S });
+    g.box(3.2, 0.5, 4.6, { x: 1.6, y: 12.1, z: tz, color: SD });
+    g.box(0.25, 5, 0.6, { x: -0.45, y: 6.5, z: tz + (tz > 0 ? -1.2 : 1.2), color: D });
+    g.box(0.2, 4, 0.2, { x: -0.55, y: 6.5, z: tz + (tz > 0 ? -1.2 : 1.2), color: G, glow: 1 });
+    g.box(1.2, 1.2, 1.2, { x: 1.6, y: 12.9, z: tz, color: M });
+    g.box(0.5, 0.5, 0.5, { x: 1.6, y: 13.7, z: tz, color: 0xff3b30, glow: 1.2 });
+  }
+  g.box(2.2, 6.2, 9.4, { x: 0.4, y: 3.1, color: D });
+  g.box(0.5, 5.4, 8, { x: -0.6, y: 2.7, color: M });
+  for (let i = -3; i <= 3; i++) g.box(0.6, 5.2, 0.25, { x: -0.7, y: 2.7, z: i * 1.1, color: D });
+  g.box(0.6, 0.4, 9.2, { x: -0.7, y: 6.2, color: G, glow: 1.3 });
+  g.box(1.5, 1.2, 10, { x: 0.2, y: 7.0, color: SD });
+  g.add(frustum(6, 11, 5.5, 10.5, 0.5), { x: -1.5, color: 0x8a6c4e });
+  const geo = g.build();
+  geo.rotateY(ry);
+  geo.translate(x, 0, z);
+  return geo;
 }
 
 export function buildFortress(map: MapDef): Fortress {
@@ -130,7 +194,7 @@ export function buildFortress(map: MapDef): Fortress {
   group.add(model);
   const tmp = new THREE.Vector3();
   const f: Fortress = {
-    group, gunYaw, gunBarrel, gunMat, mat,
+    group, gunYaw, gunBarrel, gunMat, mat, model, extraGates: null,
     muzzle(out) {
       tmp.set(0, 0, 6.6);
       gunBarrel.updateWorldMatrix(true, false);

@@ -25,6 +25,13 @@ export const DAILY_EPOCHS: readonly DailyEpoch[] = [
     lengths: ['skirmish'],
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
   },
+  {
+    // phase 3 (P3-A): Glasspan and Twin Maw join the rotation; same lengths and mutator pool
+    from: '2027-02-01',
+    maps: ['scar', 'glasspan', 'twinmaw'],
+    lengths: ['skirmish'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+  },
 ];
 
 export const DAY_MS = 86_400_000;

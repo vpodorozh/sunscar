@@ -36,7 +36,6 @@ describe('run code', () => {
     for (const bad of ['', 'abc', code.slice(0, -1), `${code}A`, `${code.slice(0, -1)}!`]) expect(decode(bad)).toBeNull();
     expect(decode(tamper(code, 0, 2))).toBeNull(); // unknown version
     expect(decode(tamper(code, 1, 9))).toBeNull(); // map index out of range
-    expect(decode(tamper(code, 1, 1))).toBeNull(); // reserved, unregistered map
     expect(decode(tamper(code, 2, 3))).toBeNull(); // difficulty
     expect(decode(tamper(code, 2, 8))).toBeNull(); // length
     expect(decode(tamper(code, 4, 0x80))).toBeNull(); // unknown mutator bit

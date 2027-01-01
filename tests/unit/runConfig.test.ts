@@ -23,7 +23,8 @@ describe('resolveRunOptions', () => {
     expect(resolveRunOptions(q, remembered).mutators).toEqual(['budget']);
   });
   it('unregistered map → scar; invalid remembered values → defaults', () => {
-    expect(resolveRunOptions({ ...none, map: 'glasspan' }, remembered).map).toBe('scar');
+    expect(resolveRunOptions({ ...none, map: 'glasspan' }, remembered).map).toBe('glasspan'); // registered (P3-A)
+    expect(resolveRunOptions(none, { ...remembered, map: 'glasspan' }, () => false).map).toBe('scar'); // locked
     const junk = { map: 'atlantis', length: 'forever', difficulty: 7, mutators: ['nope', 'swarm', 'swarm'] } as unknown as LastRunData;
     expect(resolveRunOptions(none, junk)).toEqual({ ...DEFAULT_LAST_RUN, mutators: ['swarm'] });
     expect(resolveRunOptions(none, { mutators: 'x' } as unknown as LastRunData).mutators).toEqual([]);
