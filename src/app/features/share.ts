@@ -3,7 +3,7 @@ import { computeScore, type Grade } from '../../sim/score';
 import { ShareCard } from '../../ui/shareCard';
 import type { AppContext, Feature } from '../features';
 import { portal } from '../portal';
-import { dayOfIndex } from '../rotation';
+import { dayOfIndex, weekOfIndex } from '../rotation';
 import { encode } from '../runCode';
 import { deliver, shareText, shareUrl, type ShareEnv } from '../share';
 import { dailySlice } from '../slices/daily';
@@ -35,12 +35,15 @@ function init(ctx: AppContext): void {
       daily, practice, length, difficulty, score: r.score, grade: wonGrade ?? r.grade, waveLog: s.stats.waveLog,
       streak: slice.get().streak,
     });
-    const url = shareUrl(location.href, encode({
+    // run code v1 cannot carry an operation's rule: head the text with the week and link the bare page
+    const op = c.operation;
+    const body = op === undefined ? text : [`SUNSCAR · OPERATION ${weekOfIndex(op)}`, ...text.split('\n').slice(1)].join('\n');
+    const url = op === undefined ? shareUrl(location.href, encode({
       map: c.map ?? 'scar', length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
-    }));
-    void deliver(shareEnv(), text, url).then((result) => {
+    })) : location.origin + location.pathname;
+    void deliver(shareEnv(), body, url).then((result) => {
       if (result === 'cancelled') return;
-      if (result === 'manual') { card.showManual(`${text}\n${url}`); return; }
+      if (result === 'manual') { card.showManual(`${body}\n${url}`); return; }
       if (result === 'clipboard') card.showCopied();
       ctx.bus.emit({ e: 'share', via: result });
     });

@@ -5,6 +5,7 @@
 // Integer rule: every multiplied money / count value is rounded exactly once at its hook site (Math.round; sell
 // refund keeps Math.floor), so identity multipliers reproduce phase-1 integers and the golden fixture stays identical.
 import { FINAL_WAVE, SELL_REFUND, START_CORE } from './constants';
+import { applyOpRule } from './data/operations';
 import { applyDifficulty, applyLength } from './difficulty';
 import { applyMutators } from './mutators';
 import { applyPerks } from './perks';
@@ -46,6 +47,7 @@ export function buildMods(c: GameConfig): RunMods {
   applyDifficulty(m, c.difficulty);
   applyMutators(m, c.mutators ?? []);
   if (c.difficulty !== 'scorched') applyPerks(m, c.perks ?? []);
+  applyOpRule(m, c.rule);
   return m;
 }
 

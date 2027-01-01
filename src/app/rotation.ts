@@ -2,6 +2,7 @@
 // no clock (callers pass `now`), integer-only date math.
 import { mulberry32 } from '../sim/rng';
 import type { GameConfig, LengthId, MapId, MutatorId } from '../sim/types';
+import { OP_RULES, type OpRuleId } from '../sim/data/operations';
 import { MUTATOR_IDS } from '../sim/ids';
 import { validDay } from './params';
 import { fnv1a } from './profile';
@@ -99,4 +100,93 @@ export function dailyConfig(day: string): GameConfig {
   const second = pick(epoch.mutatorPool.filter((m) => m !== first));
   const mutators = MUTATOR_IDS.filter((m) => m === first || m === second);
   return { seed, map, length, difficulty: 'veteran', mutators, perks: [], daily: index };
+}
+
+// ---- Weekly Operations (PHASE4 §P4-D) ----
+
+export interface OperationEpoch {
+  /** First ISO week ('YYYY-Www') this epoch covers. */
+  from: string;
+  maps: readonly MapId[];
+  lengths: readonly LengthId[];
+  rules: readonly OpRuleId[];
+  mutatorPool: readonly MutatorId[];
+}
+
+/** APPEND-ONLY, like DAILY_EPOCHS: a published week must never change. Literal lists on purpose. */
+export const OPERATION_EPOCHS: readonly OperationEpoch[] = [
+  {
+    from: '2026-W53',
+    maps: ['scar', 'glasspan', 'twinmaw'],
+    lengths: ['skirmish', 'siege'],
+    rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+  },
+];
+
+/** Monday of week index 0 (2026-W53) is 2026-12-28. */
+const OP_MONDAY_0 = -4;
+
+/** ISO weekday of a day index: Monday 1 … Sunday 7 (day 0, 2027-01-01, is a Friday). */
+const isoWeekday = (index: number): number => ((((index + 4) % 7) + 7) % 7) + 1;
+
+/** ISO-8601 week of a UTC day: 'YYYY-Www' (the year is the one holding the week's Thursday). */
+export function isoWeek(day: string): string {
+  const index = dayIndex(day);
+  const thursday = index - isoWeekday(index) + 4;
+  const year = dayOfIndex(thursday).slice(0, 4);
+  const week = Math.floor((thursday - dayIndex(`${year}-01-01`)) / 7) + 1;
+  return `${year}-W${String(week).padStart(2, '0')}`;
+}
+
+/** Weeks since 2026-W53 of a UTC day (negative before it). */
+export function weekIndexOfDay(day: string): number {
+  return Math.floor((dayIndex(day) - OP_MONDAY_0) / 7);
+}
+
+export function weekOfIndex(index: number): string {
+  return isoWeek(dayOfIndex(OP_MONDAY_0 + index * 7));
+}
+
+export function weekIndex(week: string): number {
+  const m = /^(\d{4})-W(\d{2})$/.exec(week);
+  // January 4th is always in week 1
+  const index = m ? weekIndexOfDay(`${m[1]}-01-04`) + Number(m[2]) - 1 : Number.NaN;
+  if (!m || weekOfIndex(index) !== week) throw new Error(`invalid week '${week}'`);
+  return index;
+}
+
+/** Calendar month 'YYYY-MM' that owns a week: the month of its Thursday. */
+export function weekMonth(week: string): string {
+  return dayOfIndex(OP_MONDAY_0 + weekIndex(week) * 7 + 3).slice(0, 7);
+}
+
+/** Every published week of a month, oldest first. */
+export function monthWeeks(month: string): string[] {
+  const first = weekIndexOfDay(`${month}-01`);
+  const out: string[] = [];
+  for (let i = Math.max(0, first); i <= first + 5; i++) {
+    const w = weekOfIndex(i);
+    if (weekMonth(w) === month) out.push(w);
+  }
+  return out;
+}
+
+export function msToNextWeek(now: number): number {
+  return msToNextDay(now) + (7 - isoWeekday(dayIndex(todayUTC(now)))) * DAY_MS;
+}
+
+/** The operation everybody plays in `week`; `difficulty` is the card's default (the player may pick Scorched). */
+export function weeklyOperation(week: string): GameConfig {
+  const index = weekIndex(week);
+  let epoch = OPERATION_EPOCHS[0]!;
+  for (const e of OPERATION_EPOCHS) if (weekIndex(e.from) <= index) epoch = e;
+  const seed = parseInt(fnv1a(`op:${week}`), 16) | 0;
+  const rand = mulberry32(seed);
+  const pick = <T>(list: readonly T[]): T => list[Math.floor(rand() * list.length)]!;
+  const map = pick(epoch.maps);
+  const length = pick(epoch.lengths);
+  const rule = pick(epoch.rules);
+  const mutator = pick(epoch.mutatorPool.filter((m) => !OP_RULES[rule].excludes.includes(m)));
+  return { seed, map, length, difficulty: 'veteran', mutators: [mutator], perks: [], operation: index, rule };
 }
