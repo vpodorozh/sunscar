@@ -539,6 +539,15 @@ export const pl: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'kursor', // review
+  'pad.legend.jump': 'skok do pola', // review
+  'pad.legend.select': 'wybierz', // review
+  'pad.legend.back': 'wstecz', // review
+  'pad.legend.rotateZoom': 'obrót / zoom', // review
+  'pad.legend.recenter': 'wyśrodkuj', // review
+  'pad.hint.build': 'BUDUJ {name} — A NA POLU · B ANULUJ', // review
+  'pad.hint.orbital': 'LANCA ORBITALNA — A / RT OGIEŃ · B ANULUJ', // review
+  'pad.coach.hold': 'TRZYMAJ RT, BY STRZELAĆ', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

@@ -1,0 +1,65 @@
+/* Gamepad presentation (ST-B, STEAM.md §3.2–3.3): hidden pointer, focus ring, glyphs, pad legend, cursor reticle. */
+
+/* main.ts writes canvas.style.cursor every frame, so the pointer is hidden with !important */
+html[data-input="pad"], html[data-input="pad"] * { cursor: none !important; }
+
+/* ---- focus ring (pad mode): 2 px orange outline plus glow, drawn outside the box so it is never clipped ---- */
+html[data-input="pad"] :is(button, a[href], select, textarea, input[type="range"], [data-focusable], [tabindex]):focus,
+html[data-input="pad"] .set-toggle input:focus + .set-state,
+html[data-input="pad"] .set-opts input:focus + span {
+  outline: 2px solid var(--orange-hi, #ffb057);
+  outline-offset: 2px;
+  box-shadow: 0 0 0 4px rgba(255, 138, 31, 0.28), 0 0 18px rgba(255, 138, 31, 0.55);
+}
+@media (forced-colors: active) {
+  html[data-input="pad"] :focus { outline-color: Highlight; box-shadow: none; }
+}
+
+/* ---- glyphs ---- */
+kbd.glyph-none { display: none !important; }
+html[data-input="pad"] kbd.glyph, .pad-legend kbd.glyph {
+  display: inline-flex !important; align-items: center; gap: 2px;
+  padding: 0; border: 0; background: none; color: var(--text, #f3e9dc); line-height: 0;
+}
+kbd.glyph svg.pg { display: inline-block; width: 18px; height: 18px; flex: none; }
+kbd.glyph svg.pg text { font-family: var(--mono, ui-monospace, monospace); }
+html[data-input="pad"] .card kbd.glyph, html[data-input="pad"] .sq kbd.glyph, html[data-input="pad"] .ab kbd.glyph { top: 2px; left: 2px; }
+html[data-input="pad"] .sq kbd.glyph svg.pg { width: 14px; height: 14px; }
+html[data-input="pad"] .call kbd.glyph svg.pg { width: 16px; height: 16px; }
+
+/* LB / RB caps at the ends of the build bar */
+.build > .bar-cap { display: none !important; }
+html[data-input="pad"] .build > .bar-cap { display: inline-flex !important; align-self: center; opacity: 0.9; }
+html[data-input="pad"] .build > .bar-cap svg.pg { width: 26px; height: 26px; }
+
+/* ---- legends: keyboard / touch / pad, by input mode (the pad legend is not a `.glyphs` block on purpose) ---- */
+.screen .pad-legend { display: none; }
+html[data-input="pad"] .screen .glyphs.keys, html[data-input="pad"] .screen .glyphs.touch { display: none !important; }
+html[data-input="pad"] .screen .pad-legend {
+  display: flex; flex-wrap: wrap; justify-content: center; gap: 6px 16px; max-width: 760px;
+  font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.08em; color: var(--dim); text-transform: uppercase;
+}
+html[data-input="pad"] .screen .pad-legend.line { gap: 6px 14px; }
+.screen .pad-legend span { display: flex; gap: 6px; align-items: center; text-align: center; }
+.screen .pad-legend kbd.glyph { gap: 1px; }
+
+/* ---- cursor reticle ---- */
+.pad-cursor {
+  position: fixed; left: 0; top: 0; width: 0; height: 0; z-index: 5;
+  pointer-events: none !important; will-change: transform;
+}
+.pad-cursor .pc-ring, .pad-cursor .pc-dot { position: absolute; left: 0; top: 0; border-radius: 50%; }
+.pad-cursor .pc-ring {
+  width: 30px; height: 30px; margin: -15px 0 0 -15px;
+  border: 2px solid rgba(243, 233, 220, 0.9);
+  box-shadow: 0 0 0 1px rgba(8, 6, 5, 0.6), 0 0 10px rgba(0, 0, 0, 0.35);
+  transition: transform 120ms ease-out, border-color 120ms, width 120ms, height 120ms, margin 120ms;
+}
+.pad-cursor .pc-dot { width: 4px; height: 4px; margin: -2px 0 0 -2px; background: rgba(243, 233, 220, 0.95); }
+.pad-cursor[data-state="pad"] .pc-ring {
+  width: 44px; height: 44px; margin: -22px 0 0 -22px;
+  border-color: var(--orange-hi, #ffb057); box-shadow: 0 0 14px rgba(255, 138, 31, 0.6);
+}
+.pad-cursor[data-state="armed"] .pc-ring { border-style: dashed; border-color: var(--orange, #ff8a1f); }
+.pad-cursor[data-state="orbital"] .pc-ring { border-color: #ff5a4a; box-shadow: 0 0 16px rgba(255, 90, 74, 0.7); }
+@media (prefers-reduced-motion: reduce) { .pad-cursor .pc-ring { transition: none; } }

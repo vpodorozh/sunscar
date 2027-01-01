@@ -53,7 +53,8 @@ export class CoachLayer {
     parent.prepend(this.root);
   }
 
-  setHoldLabel(touch: boolean): void { this.holdLabel.set(t(touch ? 'coach.hold' : 'coach.click')); }
+  /** Prompt copy by input mode: 'touch' HOLD, 'pad' HOLD RT, else CLICK. */
+  setHoldLabel(mode: string | undefined): void { this.holdLabel.set(t(mode === 'pad' ? 'pad.coach.hold' : mode === 'touch' ? 'coach.hold' : 'coach.click')); }
 
   hideAll(): void {
     this.hold.set(null); this.build.set(null); this.upgrade.set(null); this.orbital.set(null);

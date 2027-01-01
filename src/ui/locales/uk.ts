@@ -539,6 +539,15 @@ export const uk: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'курсор', // review
+  'pad.legend.jump': 'до майданчика', // review
+  'pad.legend.select': 'вибрати', // review
+  'pad.legend.back': 'назад', // review
+  'pad.legend.rotateZoom': 'поворот / зум', // review
+  'pad.legend.recenter': 'центрувати', // review
+  'pad.hint.build': 'БУДУВАТИ {name} — A НА МАЙДАНЧИК · B СКАСУВАТИ', // review
+  'pad.hint.orbital': 'ОРБІТАЛЬНИЙ СПИС — A / RT ВОГОНЬ · B СКАСУВАТИ', // review
+  'pad.coach.hold': 'УТРИМУЙ RT ДЛЯ ВОГНЮ', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

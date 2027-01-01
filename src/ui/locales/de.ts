@@ -539,6 +539,15 @@ export const de: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'Cursor', // review
+  'pad.legend.jump': 'Feld springen', // review
+  'pad.legend.select': 'wählen', // review
+  'pad.legend.back': 'zurück', // review
+  'pad.legend.rotateZoom': 'drehen / zoomen', // review
+  'pad.legend.recenter': 'zentrieren', // review
+  'pad.hint.build': '{name} BAUEN — A AUF EIN FELD · B ABBRUCH', // review
+  'pad.hint.orbital': 'ORBITALLANZE — A / RT FEUER · B ABBRUCH', // review
+  'pad.coach.hold': 'RT HALTEN ZUM FEUERN', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──

@@ -8,7 +8,7 @@ test('?deck boots at 1280×800; virtual pad hook and simulated Gamepad API reach
   await page.addInitScript(FAKE_GAMEPAD_SCRIPT);
   const errs = await boot(page, 'deck');
   expect(page.viewportSize()).toEqual({ width: 1280, height: 800 });
-  expect(await page.evaluate(() => document.documentElement.dataset.input)).toBe('kbm');
+  expect(await page.evaluate(() => document.documentElement.dataset.input)).toBe('pad'); // ST-B: Deck locks the glyph mode (D9)
   // virtual pad (read by ST-B's source list)
   expect(await page.evaluate(() => typeof window.__game.pad)).toBe('function');
   await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: { a: 1 }, axes: {} }));

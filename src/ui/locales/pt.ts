@@ -539,6 +539,15 @@ export const pt: Catalog = {
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  'pad.legend.cursor': 'cursor', // review
+  'pad.legend.jump': 'pular base', // review
+  'pad.legend.select': 'selecionar', // review
+  'pad.legend.back': 'voltar', // review
+  'pad.legend.rotateZoom': 'girar / zoom', // review
+  'pad.legend.recenter': 'centralizar', // review
+  'pad.hint.build': 'CONSTRUIR {name} — A NUMA BASE · B CANCELA', // review
+  'pad.hint.orbital': 'LANÇA ORBITAL — A / RT DISPARA · B CANCELA', // review
+  'pad.coach.hold': 'SEGURE RT PARA ATIRAR', // review
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
