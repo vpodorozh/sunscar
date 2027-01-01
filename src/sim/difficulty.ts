@@ -1,13 +1,23 @@
-// Length and difficulty → RunMods (PHASE2 §B.2). P2-A: identity stubs. P2-B fills the bodies from
-// sim/data/modes.ts; signatures and call order (buildMods) are fixed.
+// Length and difficulty → RunMods (PHASE2 §B.2). Values live in sim/data/modes.ts; signatures and call order
+// (buildMods: length → difficulty → mutators → perks) are fixed by P2-A.
+import { DIFFICULTIES, LENGTHS } from './data/modes';
 import type { DifficultyId, LengthId, RunMods } from './types';
 
-/** undefined = 'siege' (identity). */
+/** undefined = 'siege' (identity). Unknown ids are ignored. */
 export function applyLength(m: RunMods, length: LengthId | undefined): void {
-  void m; void length;
+  if (length === undefined || length === 'siege') return; // identity (mods.test.ts pins this)
+  const def = Object.hasOwn(LENGTHS, length) ? LENGTHS[length] : undefined;
+  if (def) m.finalWave = def.finalWave;
 }
 
-/** undefined = 'veteran' (identity). */
+/** undefined = 'veteran' (identity). Unknown ids are ignored. Multipliers compose; startCore is replaced. */
 export function applyDifficulty(m: RunMods, difficulty: DifficultyId | undefined): void {
-  void m; void difficulty;
+  if (difficulty === undefined || difficulty === 'veteran') return; // identity (mods.test.ts pins this)
+  const d = Object.hasOwn(DIFFICULTIES, difficulty) ? DIFFICULTIES[difficulty] : undefined;
+  if (!d) return;
+  m.enemyHpMult *= d.enemyHpMult;
+  m.bountyMult *= d.bountyMult;
+  m.startCore = d.startCore;
+  m.earlyCallMult *= d.earlyCallMult;
+  m.scoreMult *= d.scoreMult;
 }

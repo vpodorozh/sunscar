@@ -112,7 +112,7 @@ export function botTick(bot: Bot, s: GameState): void {
   }
 
   // 2 Bastion Cannon, led by the shell's flight time
-  if (o.cannon && s.abilities.cannon.cd <= 0) {
+  if (o.cannon && s.mods.cannonEnabled && s.abilities.cannon.cd <= 0) { // mods: cannonEnabled (No Bastion)
     const tgt = cannonTarget(s);
     if (tgt) {
       const p = predictPosition(s, tgt, CANNON_FLIGHT_TIME);
@@ -133,7 +133,7 @@ export function botTick(bot: Bot, s: GameState): void {
       if (c !== null && (c < bestCost || (c === bestCost && best && t.id < best.id))) { best = t; bestCost = c; }
     }
     const cl = s.abilities.cannon.level;
-    const cannonCost = o.cannon && cl < CANNON_LEVELS.length ? CANNON_LEVELS[cl]!.cost : Infinity;
+    const cannonCost = o.cannon && s.mods.cannonEnabled && cl < CANNON_LEVELS.length ? CANNON_LEVELS[cl]!.cost : Infinity;
     if (cannonCost < bestCost) {
       if (cannonCost <= s.money) { upgradeCannon(s); acted = true; }
     } else if (best && bestCost <= s.money) {
@@ -142,7 +142,8 @@ export function botTick(bot: Bot, s: GameState): void {
       acted = true;
     }
   }
-  if (!acted && o.build) {
+  const atLimit = s.mods.padLimit !== null && s.turrets.length >= s.mods.padLimit; // mods: padLimit (Budget)
+  if (!acted && o.build && !atLimit) {
     for (const [padId, type] of botPlan(s)) {
       if (s.pads[padId]!.turretId !== null) continue;
       if (buildCost(s, type) <= s.money) placeTurret(s, padId, type);
