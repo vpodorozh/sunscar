@@ -155,6 +155,7 @@ export class Juice {
       beam: (...a) => this.beam(...a),
       explosion: (...a) => this.explosion(...a),
       addTrauma: (a, x, z) => this.addTrauma(a, x, z),
+      kick: (x, y, z) => this.d.rig.impulse(x, y, z),
       stop: (ms, boss) => this.stop(ms, boss),
       postFlash: (a, c) => this.postFlash(a, c),
       chroma: (a) => { this.chroma = Math.max(this.chroma, a); },

@@ -136,7 +136,13 @@ class WebAudioSystem implements AudioSystem {
   handle(events: readonly GameEvent[], view: AudioView): void {
     const l = this.running();
     if (!l || events.length === 0) return;
-    try { l.sfx.handle(events, view); } catch (err) { reportOnce(err); }
+    try {
+      l.sfx.handle(events, view);
+      for (const ev of events) { // boss stingers (P3-E)
+        if (ev.t === 'spawn' && ev.type === 'colossus') l.music.stinger('arrive');
+        else if (ev.t === 'death' && ev.type === 'colossus') l.music.stinger('fall');
+      }
+    } catch (err) { reportOnce(err); }
   }
 
   update(dt: number, view: AudioView): void {

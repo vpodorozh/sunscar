@@ -3,6 +3,7 @@
 // Slot ids are fixed for the whole roadmap (OVERVIEW C-2); empty slots collapse (css/screens.css).
 import type { Game } from '../../app/game';
 import '../css/screens.css';
+import { colossusFinaleHold } from '../../render/models/enemies/colossus';
 import { OverScreen } from './over';
 import { PauseScreen } from './pause';
 import { StartScreen } from './start';
@@ -29,7 +30,9 @@ export class Screens {
   update(): void {
     const s = this.game.state;
     const paused = this.game.loop.paused;
-    if (s.phase !== this.lastPhase) {
+    // a Sand Colossus finale: let its collapse play out before the victory screen covers it (P3-E)
+    const hold = s.phase === 'won' && colossusFinaleHold();
+    if (s.phase !== this.lastPhase && !hold) {
       this.lastPhase = s.phase;
       this.start.setVisible(s.phase === 'menu');
       this.over.setVisible(s.phase === 'won' || s.phase === 'lost');

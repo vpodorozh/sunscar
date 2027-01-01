@@ -49,7 +49,7 @@ describe('P3-C data', () => {
     expect(ENEMIES.burrower.spawnBurrowed).toBe(true);
     expect(ENEMIES.burrower.burrowSpeed).toBeGreaterThan(0);
     expect(JAMMER_AURA.mult).toBeLessThan(1);
-    expect(ENEMIES.colossus.available).toBe(false); // P3-E
+    expect(ENEMIES.colossus.endlessWeight).toBeUndefined(); // P3-E boss: wave tables only, never rolled
   });
 
   it('every one has a model, fx, sound and glyph', () => {

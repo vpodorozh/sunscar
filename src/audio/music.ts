@@ -1,4 +1,6 @@
 // Adaptive music: D2 saw drone + war drum at 100 BPM, both driven by intensity (DESIGN §11).
+// Boss variant (P3-E): while a Sand Colossus walks, a low war-tom march (its footfalls) joins the drums and a minor
+// second groans in the drone; it arrives with a brass stinger and falls with a triumphant one.
 import type { GameState } from '../sim/types';
 import type { Engine } from './engine';
 
@@ -14,7 +16,12 @@ const LAYERS: { min: number; steps: Record<number, number> }[] = [
   { min: 0.8, steps: { 3: 0.35, 6: 0.4, 11: 0.35, 15: 0.45 } },
 ];
 
+/** Colossus march: 16-step tom pattern (its footfalls) laid over the drums while one is alive. */
+const MARCH: Record<number, number> = { 0: 1, 3: 0.55, 6: 0.8, 8: 0.95, 11: 0.55, 14: 0.75 };
+
 export class Music {
+  private groanGain: GainNode;
+  private colossus = false;
   private droneFilter: BiquadFilterNode;
   private droneGain: GainNode;
   private drumBus: GainNode;
@@ -53,6 +60,16 @@ export class Music {
     fg.connect(this.droneFilter);
     fifth.start();
 
+    // boss groan: Eb a minor second above the drone, faded in while a colossus is alive
+    const groan = ctx.createOscillator();
+    groan.type = 'sawtooth';
+    groan.frequency.value = 77.8;
+    this.groanGain = ctx.createGain();
+    this.groanGain.gain.value = 0;
+    groan.connect(this.groanGain);
+    this.groanGain.connect(this.droneFilter);
+    groan.start();
+
     this.drumBus = ctx.createGain();
     this.drumBus.gain.value = 0.9;
     this.drumBus.connect(e.buses.music);
@@ -69,6 +86,11 @@ export class Music {
     this.intensity += (target - this.intensity) * Math.min(1, dt * rate);
     const i = this.intensity;
 
+    let colossus = false;
+    if (active) for (const en of state.enemies) if (en.type === 'colossus' && en.hp > 0) { colossus = true; break; }
+    this.colossus = colossus;
+    this.groanGain.gain.setTargetAtTime(colossus ? 0.22 : 0, t, colossus ? 1.5 : 0.6);
+
     this.droneGain.gain.setTargetAtTime(state.phase === 'menu' ? 0.5 : 0.8, t, 1.2);
     this.droneFilter.frequency.setTargetAtTime(300 + 900 * i, t, 0.5);
 
@@ -79,14 +101,44 @@ export class Music {
         let vel = 0;
         for (const l of LAYERS) if (i >= l.min && l.steps[this.step] !== undefined) vel = Math.max(vel, l.steps[this.step]);
         if (vel > 0) this.drum(this.nextStepT, vel * (0.55 + 0.45 * i));
+        const m = this.colossus ? MARCH[this.step] : undefined;
+        if (m !== undefined) this.drum(this.nextStepT, m * 0.9, 42);
       }
       this.nextStepT += STEP;
       this.step = (this.step + 1) % 16;
     }
   }
 
+  /** Boss stingers (P3-E): `arrive` when a Sand Colossus spawns, `fall` when it dies. */
+  stinger(kind: 'arrive' | 'fall'): void {
+    const v = this.e.voice({ id: 'stinger', bus: 'music', gain: 0.9, reverb: 0.5 });
+    if (!v) return;
+    const t = v.t;
+    if (kind === 'arrive') { // brass-like stabs falling a tritone, over a sub swell
+      const notes = [146.8, 138.6, 103.8];
+      notes.forEach((f, i) => {
+        const s = t + i * 0.32;
+        const lp = v.filter('lowpass', 1400, 1.5, v.env(v.out, 0.5, s, 0.02, i === 2 ? 1.6 : 0.34));
+        for (const det of [-9, 0, 9]) v.osc('sawtooth', f, null, s, i === 2 ? 1.62 : 0.36, lp, det);
+        v.osc('sawtooth', f / 2, null, s, i === 2 ? 1.62 : 0.36, lp);
+      });
+      v.osc('sine', 36.7, null, t, 2.4, v.env(v.out, 0.8, t, 0.6, 1.8));
+    } else { // triumphant rise into a major chord
+      [293.7, 370, 440, 587.3, 740].forEach((f, i) => {
+        const s = t + i * 0.1;
+        const lp = v.filter('lowpass', 3200, 1, v.env(v.out, 0.35, s, 0.005, 0.45));
+        v.osc('sawtooth', f, null, s, 0.47, lp, -5);
+        v.osc('sawtooth', f, null, s, 0.47, lp, 5);
+      });
+      const c = t + 0.5;
+      const lp = v.filter('lowpass', 2600, 1, v.env(v.out, 0.5, c, 0.03, 2.6));
+      for (const f of [146.8, 220, 293.7, 370, 440]) v.osc('sawtooth', f, null, c, 2.62, lp, (Math.random() - 0.5) * 12);
+      v.osc('sine', 73.4, null, c, 2.4, v.env(v.out, 0.8, c, 0.01, 2.4));
+    }
+  }
+
   /** War drum hit: sine 60 -> 40 Hz + soft skin noise. Self-cleaning, not counted as a one-shot voice. */
-  private drum(at: number, vel: number): void {
+  private drum(at: number, vel: number, f0 = 60): void {
     const ctx = this.e.ctx;
     const g = ctx.createGain();
     g.gain.setValueAtTime(0.0001, at);
@@ -94,8 +146,8 @@ export class Music {
     g.gain.exponentialRampToValueAtTime(0.0001, at + 0.38);
     g.connect(this.drumBus);
     const o = ctx.createOscillator();
-    o.frequency.setValueAtTime(60, at);
-    o.frequency.exponentialRampToValueAtTime(40, at + 0.3);
+    o.frequency.setValueAtTime(f0, at);
+    o.frequency.exponentialRampToValueAtTime(f0 * (2 / 3), at + 0.3);
     o.connect(g);
     const ng = ctx.createGain();
     ng.gain.setValueAtTime(0.0001, at);

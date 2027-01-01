@@ -279,6 +279,24 @@ scuttler pods that land mid-lane (spawns at a lane distance, not at the start). 
 Tests: plate order/HP accounting, core damage gating, pod spawns land on-lane and count toward the wave, determinism,
 e2e boss wave on Glasspan via `?map=glasspan&wave=10&test&god` runs 60 s without errors.
 
+### P3-E as built
+
+1. **Numbers** in `src/sim/data/enemies/colossus.ts` (`COLOSSUS_CYCLE`); behaviour in `sim/bosses/colossus.ts`, state set
+   up by the `onSpawn` hook (`e.data`: `p0..p2`, `pm`, `pod`, `fl`, `d*`/`l*`). Plates take the hit after armour; the
+   core gets `coreLeak` of it (pre-compensated for the armour `applyDamage` subtracts next); overflow on a break is
+   lost; plate damage counts in `stats.damageDealt`. Pods spawn on landing (`podFlight` after `podLaunch`), spread over
+   the map's ground lanes (own lane first), so Twin Maw's volley hits both flanks.
+2. **Waves**: wave 20 only (Glasspan ×1.6, Twin Maw ×2.85 replacing both Leviathans); the Leviathan keeps wave 10, so
+   Skirmish (final wave 10) never meets the colossus. Not in endless (no `endlessWeight`; the endless boss stays the
+   Leviathan).
+3. **Outside the OWNS list** (small, additive): `FxApi.kick` (camera impulse) in `fx/kinds/types.ts` + `juice.ts`; HUD
+   callouts for `plateBreak` / colossus death in `ui/hud.ts`; `ui/screens/index.ts` holds the victory screen while the
+   collapse plays (`colossusFinaleHold`); `audio/index.ts` routes the arrival / fall stingers to `Music.stinger`;
+   `sim/bot/abilities.ts` aims the orbital at an exposed core (`exposedColossus`); `enemyViews.ts` colossus branch (bar
+   height, combined plate + core bar, soft hit flash, chest aim point).
+4. Tests: `tests/unit/colossus.test.ts`, `tests/e2e/p3-e-colossus.spec.ts` (wave 20, `len=siege`: wave 10 is the
+   Leviathan). Scar golden unchanged.
+
 ---
 
 ## P3-F — Balance matrix, perf sweep, tuning (opus, last)

@@ -6,6 +6,7 @@ import { laneOf } from '../map';
 import { dist2 } from '../math';
 import { predictPosition } from '../predict';
 import { isTargetable } from '../targeting';
+import { platesLeft } from '../bosses/colossus';
 import type { Enemy, GameState } from '../types';
 import type { Bot } from './index';
 
@@ -51,6 +52,16 @@ export function cannonTarget(s: GameState): Enemy | null {
   return best;
 }
 
+/** A Sand Colossus with its core exposed (every plate off), lowest id: the orbital's best use (P3-E). */
+export function exposedColossus(s: GameState): Enemy | null {
+  let best: Enemy | null = null;
+  for (const e of s.enemies) {
+    if (e.type !== 'colossus' || e.hp <= 0 || platesLeft(e) > 0) continue;
+    if (!best || e.id < best.id) best = e;
+  }
+  return best;
+}
+
 /** Threat summary of one bot tick. */
 export interface BotScan { alive: number; bossAlive: boolean; bossInReach: boolean; panic: boolean }
 
@@ -73,10 +84,16 @@ export function scan(s: GameState): BotScan {
 /** Steps 1–3 of a bot tick: orbital, cannon, overcharge. */
 export function useAbilities(bot: Bot, s: GameState, sc: BotScan): void {
   const o = bot.opts;
-  // 1 orbital on the densest cluster
-  if (o.orbital && s.abilities.orbital.cd <= 0 && !s.abilities.orbital.pending && sc.alive >= 6) {
-    const c = densestCluster(s);
-    if (c) castOrbital(s, c.x, c.z);
+  // 1 orbital: an exposed colossus core first (P3-E), else the densest cluster
+  if (o.orbital && s.abilities.orbital.cd <= 0 && !s.abilities.orbital.pending) {
+    const core = sc.bossAlive ? exposedColossus(s) : null;
+    if (core) {
+      const p = predictPosition(s, core, ORBITAL.delay);
+      castOrbital(s, p.x, p.z);
+    } else if (sc.alive >= 6) {
+      const c = densestCluster(s);
+      if (c) castOrbital(s, c.x, c.z);
+    }
   }
 
   // 2 Bastion Cannon, led by the shell's flight time

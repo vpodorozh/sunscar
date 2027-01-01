@@ -307,6 +307,7 @@ export class Hud {
           if (e.delta > 0) retrigger(this.moneyEl.parentElement!, 'gain');
           break;
         case 'death':
+          if (e.type === 'colossus') this.showCallout('COLOSSUS DOWN', 'boss');
           if (this.flyBudget > 0 && this.hooks.project(e.x, 2, e.z, this.pt)) {
             this.flyBudget--;
             this.flyers.launch(this.pt.x, this.pt.y, `+${e.bounty}`, e.bounty >= 40 ? 'big' : '');
@@ -326,6 +327,9 @@ export class Hud {
           break;
         case 'earlyCall':
           this.showCallout(`+${e.bonus} EARLY`, 'clear');
+          break;
+        case 'plateBreak': // P3-E Sand Colossus
+          this.showCallout(e.plate >= 2 ? 'CORE EXPOSED' : `PLATE ${e.plate + 1}/3 DOWN`, e.plate >= 2 ? 'boss' : 'combo');
           break;
         default: break;
       }

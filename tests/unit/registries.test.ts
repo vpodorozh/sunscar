@@ -44,13 +44,13 @@ describe('registries: ids and stubs', () => {
     expect(new Set(ALL_TURRET_TYPES.map((t) => TURRETS[t].hotkey)).size).toBe(ALL_TURRET_TYPES.length);
   });
 
-  it('every enemy id has a def and a hooks entry; P3-C four are available, the colossus is a stub', () => {
+  it('every enemy id has a def and a hooks entry; every phase-3 enemy is available', () => {
     expect(ALL_ENEMY_TYPES).toEqual([...PHASE1_ENEMIES, ...P3_ENEMIES]);
     for (const t of ALL_ENEMY_TYPES) {
       expect(ENEMIES[t].type).toBe(t);
       expect(ENEMY_HOOKS[t]).toBeDefined();
     }
-    expect(ENEMY_TYPES).toEqual([...PHASE1_ENEMIES, 'splitter', 'jammer', 'burrower', 'bulwark']); // P3-C
+    expect(ENEMY_TYPES).toEqual([...PHASE1_ENEMIES, ...P3_ENEMIES]); // P3-C + P3-E
     expect(ENEMIES.colossus.name).toBe('Sand Colossus');
     expect(ENEMIES.colossus.boss).toBe(true);
     expect(BOSSES.leviathan && BOSSES.colossus).toBeTruthy();

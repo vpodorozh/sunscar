@@ -1,12 +1,12 @@
 // Glasspan wave table 1–20 (PHASE3 §P3-A). One ground lane (A) carries every ground group, so counts run high and
-// spacing tight; the short straight air lanes (N, S) carry a larger share than on The Scar. Boss (Leviathan) on 10
-// and 20 (P3-E swaps wave 20 to the Sand Colossus). Storms on 6, 12, 17.
+// spacing tight; the short straight air lanes (N, S) carry a larger share than on The Scar. Bosses: the Leviathan on
+// 10, the Sand Colossus on 20 (P3-E). Storms on 6, 12, 17.
 import type { WaveDef, WaveGroup } from '../../types';
 import { g, w } from './dsl';
 
 /** Late-game HP scale (waves 15–19), like The Scar's VETERAN_HP_SCALE. */
 export const GLASSPAN_LATE_HP = 1.9;
-/** Wave-20 Leviathan HP scale. */
+/** Wave-20 Sand Colossus HP scale. */
 export const GLASSPAN_BOSS_HP = 1.6;
 const L = GLASSPAN_LATE_HP;
 
@@ -36,7 +36,7 @@ export const GLASSPAN_WAVES: WaveDef[] = [
   /* 18 */ w([g('shieldbearer', 36, 0.5, 'A', 0, L), g('crawler', 22, 1.1, 'A', 0, L), g('flitwing', 32, 0.35, 'NS', 5, L)]),
   /* 19 */ w([g('shieldbearer', 34, 0.5, 'A', 0, L), g('gunship', 14, 1.4, 'NS', 0, L), g('scuttler', 120, 0.1, 'A', 4, L)]),
   /* 20 */ w([
-    g('leviathan', 1, 0, 'A', 0, GLASSPAN_BOSS_HP),
+    g('colossus', 1, 0, 'A', 0, GLASSPAN_BOSS_HP),
     g('shieldbearer', 40, 0.5, 'A', 10),
     g('gunship', 8, 2.0, 'NS', 12),
     g('scuttler', 90, 0.15, 'A', 25),

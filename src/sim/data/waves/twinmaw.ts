@@ -1,15 +1,14 @@
 // Twin Maw wave table 1–20 (PHASE3 §P3-A). The two ground lanes never merge, so groups lean on one flank and then
-// the other (A = west gate, B = east gate; N feeds the west gate, S the east). Boss (Leviathan) on 10 and 20, one
-// per flank on 20 (P3-E swaps wave 20 to the Sand Colossus). Storms on 7, 13, 18 sweep alternate flanks
+// the other (A = west gate, B = east gate; N feeds the west gate, S the east). Bosses: the Leviathan on 10; on 20 the
+// Sand Colossus walks the west flank and lobs its pods onto both (P3-E). Storms on 7, 13, 18 sweep alternate flanks
 // (MapDef.storm 'alternate', GameState.stormSide).
 import type { WaveDef, WaveGroup } from '../../types';
 import { g, w } from './dsl';
 
 /** Late-game HP scale (waves 15–19). */
 export const TWINMAW_LATE_HP = 1.4;
-/** Wave-20 Leviathans: the west one is the elder. */
-export const TWINMAW_ELDER_HP = 2.0;
-export const TWINMAW_YOUNG_HP = 1.2;
+/** Wave-20 Sand Colossus HP scale. */
+export const TWINMAW_BOSS_HP = 2.85;
 const L = TWINMAW_LATE_HP;
 
 /** Map-wide HP scale on top of every group's own (the map's overall pressure knob). */
@@ -38,8 +37,7 @@ export const TWINMAW_WAVES: WaveDef[] = [
   /* 18 */ w([g('shieldbearer', 32, 0.55, 'AB', 0, L), g('crawler', 22, 1.2, 'A', 0, L), g('flitwing', 26, 0.4, 'NS', 6, L)], true),
   /* 19 */ w([g('walker', 6, 3.6, 'AB', 0, L), g('gunship', 8, 2.0, 'NS', 0, L), g('scuttler', 90, 0.12, 'AB', 4, L)]),
   /* 20 */ w([
-    g('leviathan', 1, 0, 'A', 0, TWINMAW_ELDER_HP),
-    g('leviathan', 1, 0, 'B', 15, TWINMAW_YOUNG_HP),
+    g('colossus', 1, 0, 'A', 0, TWINMAW_BOSS_HP),
     g('walker', 6, 4.0, 'AB', 5),
     g('shieldbearer', 40, 0.6, 'AB', 10),
     g('gunship', 12, 1.5, 'NS', 15),

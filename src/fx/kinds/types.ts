@@ -36,6 +36,8 @@ export interface FxApi {
   beam(ax: number, ay: number, az: number, bx: number, by: number, bz: number, w: number, life: number, color: number, intensity: number, soft?: number): void;
   explosion(x: number, y: number, z: number, r: number, scale: number, opts?: { scorch?: boolean; color?: number; debrisColor?: number }): void;
   addTrauma(amount: number, x: number, z: number): void;
+  /** Camera kick (world-space impulse, scaled by the shake setting), like the Bastion Cannon's recoil. */
+  kick(x: number, y: number, z: number): void;
   /** Hit-stop request (ms). */
   stop(ms: number, boss?: boolean): void;
   postFlash(amount: number, color?: number): void;

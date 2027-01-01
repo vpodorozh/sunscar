@@ -11,6 +11,7 @@ import {
 } from './geometry/builders';
 import { glowMaterial } from './materials';
 import { ENEMY_MODELS } from './models/enemies';
+import { COLOSSUS_BAR_Y, COLOSSUS_CORE, COLOSSUS_SCALE } from './models/enemies/colossus';
 import type { EnemyModel, EnemyParts } from './models/types';
 
 const modelOf = (type: EnemyType): EnemyModel | undefined => (ENEMY_MODELS as Partial<Record<EnemyType, EnemyModel>>)[type];
@@ -41,6 +42,14 @@ function shieldGeometry(): THREE.BufferGeometry {
   for (let i = 0; i < n; i++) bary[i * 3 + (i % 3)] = 1;
   g.setAttribute('bary', new THREE.BufferAttribute(bary, 3));
   return g;
+}
+
+/** Sand Colossus plate HP left / total (sim e.data p0..p2, pm). */
+function colossusArmour(e: Enemy): { left: number; max: number } {
+  const d = e.data;
+  if (!d) return { left: 0, max: 0 };
+  const pm = d.pm ?? 0;
+  return { left: (d.p0 ?? 0) + (d.p1 ?? 0) + (d.p2 ?? 0), max: pm * 3 };
 }
 
 export class EnemyViews {
@@ -228,12 +237,13 @@ export class EnemyViews {
       else if (e.type === 'walker') y += Math.abs(Math.sin(ph * 2.6)) * 0.35 * slowK;
       else { const bob = modelOf(e.type)?.bob; if (bob) y += bob(ph) * slowK; }
       const scale = ENEMY_SCALE[e.type];
-      const sq = f.squash > 0 ? f.squash / 0.08 : 0;
+      const sq = (f.squash > 0 ? f.squash / 0.08 : 0) * (e.type === 'colossus' ? 0.12 : 1);
       this.sc.set(scale * (1 + 0.15 * sq), scale * (1 - 0.12 * sq), scale * (1 + 0.15 * sq));
       this.q.setFromAxisAngle(this.up, f.yaw);
       if (e.type === 'gunship') { this.q2.setFromAxisAngle(this.fwd, Math.sin(ph * 0.9) * 0.08); this.q.multiply(this.q2); }
       if (stunned && !def.boss) { this.q2.setFromAxisAngle(this.fwd, Math.sin(time * 40 + e.id) * 0.08); this.q.multiply(this.q2); }
-      const flash = f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0;
+      // the Sand Colossus is hit by everything at once: a soft flicker instead of a white-out
+      const flash = (f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0) * (e.type === 'colossus' ? 0.05 : 1);
       this.col.setHex(ENEMY_TINT[e.type]);
       if (stunned) this.col.lerp(this.stunCol, 0.55);
       else if (e.slow > 0) this.col.lerp(this.stunCol, 0.25);
@@ -297,7 +307,8 @@ export class EnemyViews {
         this.m.compose(this.p, this.q, this.sc);
         this.put(e.type, this.m, this.col, flash);
         this.extraParts.get(e.type)?.put(e, this.m, this.col, flash, time);
-        lp.set(x, def.flying ? y : 1.1 * scale + (e.type === 'walker' ? 3.5 : e.type === 'crawler' ? -0.3 : 0), z);
+        if (e.type === 'colossus') lp.set(x, COLOSSUS_CORE.y * COLOSSUS_SCALE, z); // beams and fx aim at the chest
+        else lp.set(x, def.flying ? y : 1.1 * scale + (e.type === 'walker' ? 3.5 : e.type === 'crawler' ? -0.3 : 0), z);
         if (e.type === 'walker') {
           legN = this.walkerLegs(x, y, z, f.yaw, scale, ph * 2.6 * slowK, flash, legN, legF);
         } else if (e.type === 'flitwing') {
@@ -332,10 +343,12 @@ export class EnemyViews {
       }
 
       // hp bar
-      if (!e.burrowed && (e.hp < e.maxHp || (e.maxShield > 0 && e.shield < e.maxShield))) {
-        const frac = Math.max(0, e.hp / e.maxHp);
+      // the Sand Colossus bar counts its armour plates too (plates first, then the core)
+      const armour = e.type === 'colossus' ? colossusArmour(e) : null;
+      if (!e.burrowed && (e.hp < e.maxHp || (e.maxShield > 0 && e.shield < e.maxShield) || (armour && armour.left < armour.max))) {
+        const frac = armour ? Math.max(0, (e.hp + armour.left) / (e.maxHp + armour.max)) : Math.max(0, e.hp / e.maxHp);
         const w = Math.max(1.6, def.radius * 2.2) * (def.boss ? 2.2 : 1);
-        const top = def.flying ? y + 2.0 : def.boss ? 8.5 : e.type === 'walker' ? 7.6 * scale : def.radius * 2.4 + 1.6;
+        const top = def.flying ? y + 2.0 : e.type === 'colossus' ? COLOSSUS_BAR_Y : def.boss ? 8.5 : e.type === 'walker' ? 7.6 * scale : def.radius * 2.4 + 1.6;
         this.q.setFromAxisAngle(this.up, cameraYaw);
         this.q2.setFromAxisAngle(this.right, -0.9);
         this.q.multiply(this.q2);

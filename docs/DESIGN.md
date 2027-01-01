@@ -240,6 +240,24 @@ Follows a ground lane like any enemy but alternates two states:
 Spawns burrowed. Body = head + 14 segments trailing 2.2 u apart along the lane (visual only; the hitbox is the head, radius 3).
 Takes half slow, 0.3 s max from stuns. Wave 20's "Elder" has HP ×1.6. Leak = −12 core integrity and the worm is removed.
 
+### 5.2 Sand Colossus (finale boss of Glasspan and Twin Maw, P3-E)
+
+A four-legged walker-fortress (`colossus`: HP 2100, armour 8, speed 1.35, bounty 600, leak 14) on wave 20 of Glasspan
+(HP ×1.6 on top of the map scale) and Twin Maw (×2.85, west flank). It never burrows, so it plays opposite to the
+Leviathan: always visible, a damage race.
+- **Three armour plates** (front, left flank, right flank), each with 26% of the colossus' max HP, break in order. While
+  any plate stands, a hit goes to the current plate (after armour) and only 12% of it reaches the core. Each break
+  staggers it (0.3 s, the boss cap), freezes the game for a beat, blows the slab off with debris and a screen kick and
+  calls out `PLATE n/3 DOWN`; the third calls out `CORE EXPOSED` and the core glows white-hot. The HP bar counts
+  plates and core together.
+- **Scuttler pods**: first volley after 7 s, then every 10 s, two pods (over the map's ground lanes, its own lane first)
+  of four scuttlers, landing 1.4 s later 30–60% of the way ahead on the lane. They count toward the colossus' wave; a
+  colossus that dies with pods in the air takes them with it.
+- Half slow, 0.3 s max from stuns, knockback immune (like every boss).
+- Death: long freeze and slow motion, explosions chain across hull and legs, the knees blow, the keep collapses onto
+  the sand (shockwave, dust wall), then the core goes up in a white pillar; the victory screen waits for the collapse.
+  Music adds a war-tom march and a minor-second groan while it walks, with arrival and fall stingers.
+
 ---
 
 ## 6. Waves
