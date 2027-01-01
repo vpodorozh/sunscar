@@ -1,7 +1,7 @@
 // Start screen. Slots (top to bottom): modes (below title), resume (above START), daily, meta, footer.
 import { flags } from '../../app/profile';
 import { el } from '../dom';
-import { legends } from './legend';
+import { legendLine } from './legend';
 import { SlotMap, type ScreenHandle } from './slots';
 
 export const START_SLOTS = ['resume', 'modes', 'daily', 'meta', 'footer'] as const;
@@ -35,7 +35,7 @@ export class StartScreen implements ScreenHandle<StartSlot> {
       startBtn,
       s('daily'),
       s('meta'),
-      ...legends(),
+      ...legendLine(),
       rotateHint(),
       s('footer'),
     );

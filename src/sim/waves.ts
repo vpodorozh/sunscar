@@ -1,13 +1,14 @@
 // Wave scheduler, spawners, clear detection, endless generator.
 import { ENEMY_CAP, FINAL_WAVE, NEXT_WAVE_TIMER } from './constants';
 import { ENEMIES } from './data/enemies';
+import { OPENING } from './data/opening';
 import { ENDLESS, WAVES, clearBonus } from './data/waves';
 import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
 import { clamp } from './math';
 import { mixSeed, mulberry32 } from './rng';
-import type { EnemyType, GameState, LaneId, WaveDef, WaveGroup } from './types';
+import type { EnemyType, GameConfig, GameState, LaneId, WaveDef, WaveGroup } from './types';
 
 export function budget(w: number): number {
   return ENDLESS.baseBudget * Math.pow(ENDLESS.growth, w - FINAL_WAVE);
@@ -55,7 +56,9 @@ export function generateEndlessWave(seed: number, w: number): WaveDef {
   return def;
 }
 
-export function getWaveDef(seed: number, w: number): WaveDef {
+/** Wave definition. `config` is optional so every existing caller is unchanged; the first-run opening overrides wave 1. */
+export function getWaveDef(seed: number, w: number, config?: GameConfig): WaveDef {
+  if (w === 1 && config?.opening === 'firstRun') return OPENING.wave1;
   if (w >= 1 && w <= WAVES.length) return WAVES[w - 1]!;
   return generateEndlessWave(seed, w);
 }
@@ -67,7 +70,7 @@ export function isBossWave(def: WaveDef): boolean {
 /** Start wave s.wave + 1: spawners, storm flag, event. */
 export function startNextWave(s: GameState): void {
   const w = ++s.wave;
-  const def = getWaveDef(s.seed, w);
+  const def = getWaveDef(s.seed, w, s.config);
   s.storm = def.storm;
   s.phase = 'playing';
   s.countdown = -1;

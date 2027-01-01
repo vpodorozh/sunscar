@@ -1,0 +1,63 @@
+/* Onboarding ghosts (src/ui/coach.ts, features/coach.ts). Positioned by transform only; never take input. */
+.coach-layer { position: absolute; inset: 0; overflow: hidden; }
+.coach-layer, .coach-layer * { pointer-events: none !important; }
+body.in-menu .coach-layer { display: none; }
+.coach-ghost { position: absolute; left: 0; top: 0; width: 1px; height: 1px; will-change: transform; }
+.coach-ghost.hidden { display: none; }
+
+/* HOLD / CLICK TO FIRE: a flattened ring lying on the ground, plus a short label under it */
+.coach-ring { position: absolute; left: -46px; top: -46px; width: 92px; height: 92px; border-radius: 50%;
+  border: 2px solid var(--orange-hi); box-shadow: 0 0 18px rgba(255, 138, 31, 0.55), inset 0 0 14px rgba(255, 138, 31, 0.35);
+  transform: scaleY(0.5); animation: coach-ring 1.1s ease-out infinite; }
+.coach-ring-2 { animation-delay: 0.55s; }
+.coach-label { position: absolute; left: 0; top: 34px; transform: translateX(-50%); white-space: nowrap; font-family: var(--mono);
+  font-size: 12px; font-weight: 700; letter-spacing: 0.2em; color: var(--orange-hi); text-shadow: 0 1px 0 #000, 0 0 8px rgba(0, 0, 0, 0.9); }
+@keyframes coach-ring {
+  0% { transform: scaleY(0.5) scale(0.45); opacity: 0; }
+  25% { opacity: 1; }
+  100% { transform: scaleY(0.5) scale(1.15); opacity: 0; }
+}
+
+/* build: a cyan arrow bobbing above the hinted pad */
+.coach-arrow { position: absolute; left: -11px; top: -40px; width: 22px; height: 26px;
+  background: var(--blue); clip-path: polygon(30% 0, 70% 0, 70% 50%, 100% 50%, 50% 100%, 0 50%, 30% 50%);
+  filter: drop-shadow(0 0 6px rgba(58, 209, 255, 0.8)); animation: coach-bob 0.9s ease-in-out infinite alternate; }
+@keyframes coach-bob { from { transform: translateY(-6px); } to { transform: translateY(2px); } }
+
+/* upgrade: two stacked chevrons rising over the turret */
+.coach-upgrade { display: block; }
+.coach-chev { position: absolute; left: -12px; width: 24px; height: 12px; background: var(--good);
+  clip-path: polygon(50% 0, 100% 70%, 100% 100%, 50% 30%, 0 100%, 0 70%); filter: drop-shadow(0 0 5px rgba(125, 255, 176, 0.8));
+  animation: coach-rise 1s ease-out infinite; }
+.coach-chev:nth-child(1) { top: -44px; }
+.coach-chev:nth-child(2) { top: -34px; animation-delay: 0.15s; }
+@keyframes coach-rise { 0% { transform: translateY(6px); opacity: 0; } 40% { opacity: 1; } 100% { transform: translateY(-6px); opacity: 0; } }
+
+/* orbital: a reticle ghost over the cluster */
+.coach-reticle { position: absolute; left: -40px; top: -40px; width: 80px; height: 80px; border-radius: 50%;
+  border: 2px dashed var(--blue); box-shadow: 0 0 16px rgba(58, 209, 255, 0.5); transform: scaleY(0.5); animation: coach-spin 3s linear infinite; }
+@keyframes coach-spin { from { transform: scaleY(0.5) rotate(0deg); } to { transform: scaleY(0.5) rotate(360deg); } }
+
+/* the Orbital button while its prompt is up */
+.ab.coach-pulse::after { content: ''; position: absolute; inset: 1px; border: 2px solid var(--blue); pointer-events: none;
+  animation: coach-blink 0.5s steps(2, jump-none) infinite alternate; }
+@keyframes coach-blink { from { opacity: 1; } to { opacity: 0.2; } }
+
+@media (pointer: coarse) {
+  .coach-ring { left: -54px; top: -54px; width: 108px; height: 108px; }
+  .coach-label { top: 38px; font-size: 13px; }
+}
+
+/* reduced motion: static outlines instead of pulses */
+@media (prefers-reduced-motion: reduce) {
+  .coach-ring, .coach-arrow, .coach-chev, .coach-reticle, .ab.coach-pulse::after { animation: none; }
+  .coach-ring { transform: scaleY(0.5); opacity: 1; }
+  .coach-ring-2 { display: none; }
+  .coach-chev { opacity: 1; }
+}
+
+/* start screen: the control legend collapses to one line (legend.ts legendLine) */
+.screen .glyphs.line { gap: 6px 14px; }
+@media (pointer: coarse) {
+  .screen .glyphs.touch.line { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 6px 14px; }
+}
