@@ -7,7 +7,7 @@ import type { GameState } from '../../sim/types';
 import { ShareCard } from '../../ui/shareCard';
 import type { AppContext, Feature } from '../features';
 import { portal } from '../portal';
-import { dayOfIndex } from '../rotation';
+import { dayOfIndex, weekOfIndex } from '../rotation';
 import { encodeReplay } from '../replayCode';
 import { encode } from '../runCode';
 import { deliver, shareText, shareUrl, type ShareEnv } from '../share';
@@ -45,12 +45,16 @@ function init(ctx: AppContext): void {
       streak: slice.get().streak,
     });
     const claimOk = replay !== null && replay.claim.tick === s.tick && replay.claim.score === r.score && replay.claim.rngState === s.rngState;
-    const url = shareUrl(location.href, encode({
+    // run code v1 cannot carry an operation's rule: head the text with the week and link the bare page (no replay —
+    // operation replays need operation/rule header fields, see PHASE4 TODO)
+    const op = c.operation;
+    const body = op === undefined ? text : [`SUNSCAR · OPERATION ${weekOfIndex(op)}`, ...text.split('\n').slice(1)].join('\n');
+    const url = op === undefined ? shareUrl(location.href, encode({
       map: c.map ?? 'scar', length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
-    }), claimOk ? replay!.text : null);
-    void deliver(shareEnv(), text, url).then((result) => {
+    }), claimOk ? replay!.text : null) : location.origin + location.pathname;
+    void deliver(shareEnv(), body, url).then((result) => {
       if (result === 'cancelled') return;
-      if (result === 'manual') { card.showManual(`${text}\n${url}`); return; }
+      if (result === 'manual') { card.showManual(`${body}\n${url}`); return; }
       if (result === 'clipboard') card.showCopied();
       ctx.bus.emit({ e: 'share', via: result });
     });

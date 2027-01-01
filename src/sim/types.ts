@@ -1,4 +1,5 @@
 // SUNSCAR simulation types — the contract between sim and presentation (PLAN §2).
+import type { OpRuleId } from './data/operations';
 import type { GameEvent } from './events';
 import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from './ids';
 
@@ -273,6 +274,9 @@ export interface GameConfig {
   perks?: PerkId[];
   /** Daily Strike day index (informational; the app drops perks for dailies). */
   daily?: number;
+  /** Weekly Operation: week index since 2026-W53, and its special rule (sim/data/operations.ts). */
+  operation?: number;
+  rule?: OpRuleId;
 }
 
 export type FailReason =

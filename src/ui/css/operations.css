@@ -1,0 +1,46 @@
+/* Weekly Operation card (start `daily` slot, under the Daily Strike). Same brutalist language as daily.css. */
+.operation { display: flex; flex-direction: column; align-items: center; gap: 6px; width: min(440px, 92vw); }
+.op-start { display: flex; flex-direction: column; align-items: center; gap: 2px; width: 100%; padding: 8px 14px;
+  border-left: 3px solid var(--faint); text-wrap: balance; }
+.op-start.active { border-color: var(--orange); }
+.op-title { font-size: 14px; font-weight: 900; letter-spacing: 0.14em; }
+.op-title b { color: var(--orange-hi); }
+.op-status .earned { color: var(--orange-hi); }
+.op-meta { display: flex; flex-wrap: wrap; align-items: center; justify-content: center; gap: 4px 8px; width: 100%;
+  font-variant-numeric: tabular-nums; }
+.op-nav { min-width: 32px; padding: 2px 8px; }
+.op-nav:disabled { opacity: 0.35; }
+.op-diff { min-width: 96px; padding: 4px 8px; }
+.op-diff[aria-pressed="true"] { border-color: var(--orange); color: var(--orange-hi); }
+
+@media (pointer: coarse) {
+  .op-nav { min-width: 44px; min-height: 36px; }
+  .op-diff { min-height: 36px; }
+}
+
+/* the second card makes the start screen taller than laptop and phone frames: scroll instead of clipping */
+@media (max-height: 900px) {
+  .screen.start { overflow-y: auto; justify-content: safe center; }
+  .screen.start > * { flex: none; }
+}
+
+/* short frames: tighter card */
+@media (max-height: 640px) {
+  .operation { gap: 4px; }
+  .op-start { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 12px; padding: 6px 10px; }
+}
+
+/* wide but short (laptops, portal frames, landscape phones): daily and operation side by side, so START and the
+   meta buttons stay on screen */
+@media (min-width: 600px) and (max-height: 900px) {
+  .screen.start .slot[data-slot="daily"] { flex-direction: row; flex-wrap: wrap; justify-content: center; align-items: flex-start; gap: 6px 10px; }
+  .screen.start .slot[data-slot="daily"] > .daily, .screen.start .slot[data-slot="daily"] > .operation { width: min(380px, 46vw); }
+}
+
+/* short landscape phones */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .screen.start h1 { font-size: clamp(32px, 10vh, 48px); }
+  .screen.start .op-start { padding: 4px 8px; }
+  .screen.start .op-nav, .screen.start .op-diff { min-height: 32px; }
+  .screen.start .op-effect, .screen.start .op-meta > span { display: none; }
+}

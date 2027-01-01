@@ -27,7 +27,7 @@ export type AppEvent =
 export type MedalCell = `${MapId}:${LengthId}:${DifficultyId}`;
 export type Medal = 'win' | 'flawless';
 /** Why the Cores balance moved (P2-C ledger; P2-D pays 'daily' through grantCores). */
-export type CoresReason = 'run' | 'medal' | 'feat' | 'daily' | 'purchase' | 'test';
+export type CoresReason = 'run' | 'medal' | 'feat' | 'daily' | 'operation' | 'purchase' | 'test';
 
 export type AppEventName = AppEvent['e'];
 type Handler<K extends AppEventName> = (e: Extract<AppEvent, { e: K }>) => void;

@@ -28,7 +28,7 @@ import { isRankedConfig } from './bests';
 const S = {
   open: 'ARSENAL',
   total: 'CORES',
-  reasons: { run: 'RUN', medal: 'MEDAL', feat: 'FEATS', daily: 'DAILY' } as Partial<Record<CoresReason, string>>,
+  reasons: { run: 'RUN', medal: 'MEDAL', feat: 'FEATS', daily: 'DAILY', operation: 'OPERATION' } as Partial<Record<CoresReason, string>>,
 } as const;
 
 /** featsSlice.progress key holding the Cores a medal cell has paid (idempotent first-medal bonus). */
