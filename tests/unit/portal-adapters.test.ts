@@ -1,4 +1,5 @@
 import { afterEach, describe, expect, it } from 'vitest';
+import { readFileSync } from 'node:fs';
 import { createGameplayTracker, createHostMute, gameplayActive } from '../../src/app/features/portal';
 import { createCrazyGames } from '../../src/app/portal/crazygames';
 import { createPoki } from '../../src/app/portal/poki';
@@ -102,6 +103,9 @@ describe('portal build', () => {
     expect(portalPlugin('production')).toBeNull();
     expect(portalPlugin('poki')).not.toBeNull();
     expect(stripPagesOnly(html)).toBe('<head>\n<title>t</title>\n</head>');
+    // the real index.html start marker carries a note
+    expect(stripPagesOnly(html.replace('pages-only:start -->', 'pages-only:start (why: see PHASE4) -->'))).toBe('<head>\n<title>t</title>\n</head>');
+    expect(stripPagesOnly(readFileSync('index.html', 'utf8'))).not.toMatch(/pages-only|vpodorozh\.github\.io/);
   });
 
   it('checklist rejects external and absolute URLs', () => {

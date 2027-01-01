@@ -12,7 +12,8 @@ export type PortalId = keyof typeof PORTAL_SDK;
 export const isPortalId = (mode: string): mode is PortalId => Object.hasOwn(PORTAL_SDK, mode);
 
 export function stripPagesOnly(html: string): string {
-  return html.replace(/[ \t]*<!--\s*pages-only:start\s*-->[\s\S]*?<!--\s*pages-only:end\s*-->\n?/g, '');
+  // the start marker may carry a note (`<!-- pages-only:start (why) -->`); the end marker is bare
+  return html.replace(/[ \t]*<!--\s*pages-only:start\b[^>]*?-->[\s\S]*?<!--\s*pages-only:end\s*-->\n?/g, '');
 }
 
 export function portalPlugin(mode: string): Plugin | null {
