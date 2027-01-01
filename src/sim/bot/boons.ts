@@ -4,6 +4,7 @@ import { chooseBoon } from '../commands';
 import { BOONS, isBoonId } from '../data/boons';
 import type { GameState } from '../types';
 import type { Bot } from './index';
+import { botCmd } from './exec';
 
 /** The option the bot takes from `options` (pure). */
 export function pickBoonFor(options: readonly string[]): string | null {
@@ -17,8 +18,8 @@ export function pickBoonFor(options: readonly string[]): string | null {
   return best ?? options[0] ?? null;
 }
 
-export function botBoons(_bot: Bot, s: GameState): void {
+export function botBoons(bot: Bot, s: GameState): void {
   if (!s.draft) return;
   const id = pickBoonFor(s.draft.options);
-  if (id !== null) chooseBoon(s, id);
+  if (id !== null) botCmd(bot, s, { c: 'chooseBoon', id }, () => chooseBoon(s, id));
 }

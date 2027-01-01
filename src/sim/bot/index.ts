@@ -6,6 +6,8 @@ import type { Branch, GameState } from '../types';
 import { scan, useAbilities } from './abilities';
 import { botBoons } from './boons';
 import { spend } from './build';
+import { botCmd } from './exec';
+import type { Recorder } from '../replay';
 
 export { BOT_OVERCHARGE_BOSS_FRAC, BOT_OVERCHARGE_PANIC_FRAC, cannonTarget, densestCluster } from './abilities';
 export { BOT_ROLE_MIX, autoPlan, botPlan } from './build';
@@ -22,7 +24,8 @@ export interface BotOptions {
   callEarly?: boolean; // default true (never while a boss is alive, never into a boss wave)
 }
 
-export interface Bot { nextAt: number; opts: Required<BotOptions> }
+/** `rec` (P4-C): record every command the bot issues (replay tests); absent in play and balance runs. */
+export interface Bot { nextAt: number; opts: Required<BotOptions>; rec?: Recorder }
 
 export function createBot(opts: BotOptions = {}): Bot {
   return {
@@ -33,7 +36,7 @@ export function createBot(opts: BotOptions = {}): Bot {
 
 /** Call every frame/step; acts at most once per BOT_INTERVAL of sim time. */
 export function botTick(bot: Bot, s: GameState): void {
-  if (s.phase === 'menu') { startGame(s); bot.nextAt = s.time; }
+  if (s.phase === 'menu') { botCmd(bot, s, { c: 'start' }, () => startGame(s)); bot.nextAt = s.time; }
   if (s.phase !== 'countdown' && s.phase !== 'playing') return;
   botBoons(bot, s); // P3-D: boon draft pick (stub: no-op)
   if (s.time + 1e-9 < bot.nextAt) return;
@@ -45,5 +48,5 @@ export function botTick(bot: Bot, s: GameState): void {
   // 4–5 upgrades / build
   spend(bot, s);
   // 6 call waves early, except while a boss is alive or when the next wave is a boss wave
-  if (bot.opts.callEarly && s.countdown > 0 && !sc.bossAlive && !isBossWave(waveDefFor(s, s.wave + 1))) callNextWave(s);
+  if (bot.opts.callEarly && s.countdown > 0 && !sc.bossAlive && !isBossWave(waveDefFor(s, s.wave + 1))) botCmd(bot, s, { c: 'callNextWave' }, () => callNextWave(s));
 }

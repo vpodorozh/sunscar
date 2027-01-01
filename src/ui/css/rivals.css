@@ -1,0 +1,19 @@
+/* Rivals board (P4-C): a modal list over the start screen, opened from the meta slot. */
+.screen.rivals-layer { background: rgba(10, 6, 4, 0.95); justify-content: safe center; overflow-y: auto; touch-action: pan-y; z-index: 5; }
+.rv-panel { display: flex; flex-direction: column; gap: 10px; width: min(640px, 100% - 24px); max-height: calc(100% - 24px); padding: 12px 0; }
+.rv-head { display: flex; align-items: flex-end; justify-content: space-between; gap: 12px; border-bottom: 2px solid var(--orange); padding-bottom: 8px; }
+.screen .rv-head h2 { font-size: clamp(30px, 5vw, 48px); letter-spacing: -0.045em; }
+.rv-body { display: flex; flex-direction: column; gap: 14px; overflow-y: auto; }
+.rv-empty { margin: 12px 0; line-height: 1.6; text-align: center; }
+.rv-group h3 { margin: 0 0 4px; color: var(--orange); }
+.rv-list { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: 2px; }
+.rv-row { display: grid; grid-template-columns: 7.5em 2em 5.5em 1fr auto; align-items: center; gap: 8px; padding: 4px 8px;
+  background: var(--panel); border: 1px solid var(--faint); }
+.rv-score { font-size: 16px; font-weight: 900; }
+.rv-grade { font-weight: 900; color: var(--orange-hi); }
+.rv-info { overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+.screen .rv-beat { padding: 6px 10px; font-size: 10.5px; }
+@media (max-width: 520px) {
+  .rv-row { grid-template-columns: auto auto 1fr auto; }
+  .rv-info { grid-column: 1 / -1; grid-row: 2; }
+}

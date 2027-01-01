@@ -28,7 +28,7 @@ function init(ctx: AppContext): void {
     tracker.reset();
     ranked = isRankedConfig(e.config) && !params.autoplay;
   });
-  ctx.onSimEvents((events) => tracker.feed(events));
+  ctx.onSimEvents((events) => { if (!ctx.game.replaying) tracker.feed(events); }); // P4-C: not during playback
 
   const settle = (won: boolean, s: Readonly<GameState>) => {
     if (!ranked) return;
@@ -59,6 +59,7 @@ function init(ctx: AppContext): void {
   // '*' so this runs after the per-event run_end handlers (telemetry counts wins on '*' too, registered earlier)
   bus.on('*', (e) => { if (e.e === 'run_end') settle(e.won, e.state); });
   ctx.onSimEvents((events, s) => {
+    if (ctx.game.replaying) return;
     if (s.phase === 'lost' && hasWon(s) && events.some((ev) => ev.t === 'gameOver' && !ev.won)) settle(true, s);
   });
 }

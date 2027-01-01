@@ -1,7 +1,6 @@
 // Gauntlet (roadmap 3.5, PHASE3 §P3-D): the endless boon draft overlay. While the sim holds a draft (`s.draft`), the
 // cards are up, the game runs at DRAFT_SLOWMO (no pause screen) and keys 1/2/3 pick — captured before the build
 // hotkeys. When an endless run falls, its per-map Gauntlet row (best wave, best score) goes to the `bests` slice.
-import * as cmd from '../../sim/commands';
 import type { GameState } from '../../sim/types';
 import { DraftOverlay } from '../../ui/draft';
 import type { AppContext, Feature } from '../features';
@@ -41,7 +40,7 @@ function init(ctx: AppContext): void {
   scaleLoopTime(game.loop, () => (live(game.state) ? DRAFT_SLOWMO : 1));
 
   overlay.onPick = (id) => {
-    const r = cmd.chooseBoon(game.state, id);
+    const r = game.chooseBoon(id);
     ctx.audio.ui(r.ok ? 'upgrade' : 'deny');
   };
 
@@ -69,7 +68,7 @@ function init(ctx: AppContext): void {
   let recordedFor: GameState | null = null;
   ctx.onFrame(() => {
     const s = game.state;
-    if (s === recordedFor || !s.endless || s.phase !== 'lost') return;
+    if (s === recordedFor || !s.endless || s.phase !== 'lost' || game.replaying) return; // P4-C: not during playback
     recordedFor = s;
     if (!isRankedConfig(s.config) || ctx.params.autoplay) return;
     recordGauntlet(ctx, s, Date.now());

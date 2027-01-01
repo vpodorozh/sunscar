@@ -1,0 +1,194 @@
+// Verified replays and Rivals (roadmap 4.3, PHASE4 §P4-C).
+// - A `#r=` link hash is decoded (untrusted: bounded and validated in replayCode.ts), re-simulated headlessly in a
+//   Worker, and the claim compared: VERIFIED, or UNVERIFIED (a cross-engine difference is never called "fake").
+// - The card on the start screen (`daily` slot) then offers WATCH (playback at ×4 with the real renderer; nothing
+//   reaches the bus or the profile) or BEAT IT (the same seed and options as a challenge run, perks off).
+// - A verified result is stored in the `rivals` slice (per daily / per map, cap 50); the RIVALS button in the start
+//   `meta` slot opens the board.
+import { verifyReplay, SIM_VERSION, type Replay, type ReplayConfig, type VerifyResult } from '../../sim/replay';
+import type { GameConfig } from '../../sim/types';
+import { Flag } from '../../ui/dom';
+import { RivalsBoard, rivalsButton } from '../../ui/rivals';
+import { ReplayPanel, WatchBar, type ReplayStatus } from '../../ui/watch';
+import type { AppContext, Feature } from '../features';
+import { checkDaily, decodeReplay, replayFromHash, replayId } from '../replayCode';
+import { decode, encode } from '../runCode';
+import { addRival, rivalKey, rivalsSlice } from '../slices/rivals';
+
+/** Playback speed for WATCH. */
+export const WATCH_SPEED = 4;
+/** A verification that takes longer than this is abandoned (UNVERIFIED). */
+const VERIFY_TIMEOUT_MS = 60_000;
+
+/** Re-simulate in a Worker; falls back to the main thread when Workers are unavailable or fail to load. */
+export function verifyAsync(replay: Replay): Promise<VerifyResult> {
+  const inline = () => new Promise<VerifyResult>((resolve) => setTimeout(() => resolve(verifyReplay(replay)), 0));
+  if (typeof Worker !== 'function') return inline();
+  return new Promise<VerifyResult>((resolve) => {
+    let w: Worker;
+    try {
+      w = new Worker(new URL('../replayWorker.ts', import.meta.url), { type: 'module' });
+    } catch {
+      void inline().then(resolve);
+      return;
+    }
+    let settled = false;
+    const finish = (r: VerifyResult | null) => {
+      if (settled) return;
+      settled = true;
+      clearTimeout(timer);
+      w.terminate();
+      if (r) resolve(r);
+      else void inline().then(resolve);
+    };
+    const timer = setTimeout(() => { settled = true; w.terminate(); resolve({ status: 'mismatch' }); }, VERIFY_TIMEOUT_MS);
+    w.onmessage = (e: MessageEvent) => finish(cleanResult(e.data));
+    w.onerror = (e) => { e.preventDefault(); finish(null); };
+    w.postMessage(replay);
+  });
+}
+
+const STATUSES = new Set(['verified', 'mismatch', 'older', 'newer', 'invalid']);
+const bounded = (v: unknown, max = 2_000_000_000): number | undefined =>
+  typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined;
+
+/** The worker's reply is only trusted as far as its shape. */
+function cleanResult(v: unknown): VerifyResult {
+  const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
+  const status = typeof o.status === 'string' && STATUSES.has(o.status) ? (o.status as VerifyResult['status']) : 'mismatch';
+  return {
+    status,
+    score: bounded(o.score),
+    wave: bounded(o.wave, 100_000),
+    won: o.won === true,
+    grade: typeof o.grade === 'string' && /^[A-Z][+-]?$/.test(o.grade) ? o.grade : undefined,
+  };
+}
+
+const statusOf = (v: VerifyResult): ReplayStatus =>
+  v.status === 'verified' ? 'verified' : v.status === 'older' ? 'older' : v.status === 'newer' ? 'newer' : v.status === 'invalid' ? 'unreadable' : 'mismatch';
+
+/** The challenge layer for BEAT IT: the replay's seed and options, perks off (as a `?c=` challenge). */
+export function beatLayer(c: ReplayConfig): Partial<GameConfig> {
+  return { map: c.map ?? 'scar', length: c.length ?? 'siege', difficulty: c.difficulty ?? 'veteran', mutators: [...(c.mutators ?? [])], seed: c.seed, perks: [] };
+}
+
+function init(ctx: AppContext): void {
+  const { game, profile } = ctx;
+  const rivals = rivalsSlice(profile);
+
+  const startRun = (layer: Partial<GameConfig>) => {
+    if (game.replaying) game.stopPlayback();
+    game.setConfigLayer('challenge', layer);
+    ctx.audio.resume();
+    if (game.state.phase === 'menu') game.start();
+    else game.newRun();
+  };
+
+  // ---- RIVALS board (start `meta` slot) ----
+  const openBtn = rivalsButton();
+  ctx.screens.start.slot('meta').append(openBtn);
+  let open: { inerted: HTMLElement[] } | null = null;
+  const board = new RivalsBoard({
+    onClose: () => close(),
+    onBeat: (e) => {
+      const spec = decode(e.code);
+      if (!spec) return;
+      close();
+      const { target: _target, ...run } = spec;
+      startRun({ ...run, perks: [] });
+    },
+  });
+  ctx.overlay.append(board.root);
+  rivals.subscribe((d) => { if (open) board.render(d); });
+  const onKey = (e: KeyboardEvent) => {
+    if (e.key === 'Escape' || e.code === 'Escape') { e.preventDefault(); e.stopPropagation(); close(); return; }
+    if (!(e.target instanceof Node && board.root.contains(e.target))) e.stopPropagation();
+  };
+  board.root.addEventListener('keydown', (e) => e.stopPropagation()); // keys inside the board never reach the game
+  function close(): void {
+    if (!open) return;
+    const { inerted } = open;
+    open = null;
+    window.removeEventListener('keydown', onKey, true);
+    for (const n of inerted) n.inert = false;
+    board.setVisible(false);
+    openBtn.focus();
+  }
+  openBtn.addEventListener('click', () => {
+    if (open) return;
+    const inerted = [ctx.hudRoot, ...(Array.from(ctx.overlay.children) as HTMLElement[]).filter((n) => n !== board.root && !n.classList.contains('toasts'))];
+    for (const n of inerted) n.inert = true;
+    open = { inerted };
+    window.addEventListener('keydown', onKey, true);
+    board.render(rivals.get());
+    board.setVisible(true);
+    board.focus();
+    ctx.bus.emit({ e: 'screen', id: 'rivals' });
+  });
+
+  // ---- playback chrome ----
+  let restoreSpeed: number | null = null;
+  const bar = new WatchBar(ctx.overlay, () => game.stopPlayback()); // above the screens: EXIT stays reachable on the over screen
+  const replayingFlag = new Flag(ctx.overlay, 'replaying');
+  ctx.onFrame(() => {
+    if (open && ctx.screens.start.root.classList.contains('hidden')) close();
+    const on = game.replaying;
+    replayingFlag.set(on);
+    bar.update(on, game.loop.speed);
+    if (!on && restoreSpeed !== null) { game.setSpeed(restoreSpeed); restoreSpeed = null; }
+  });
+
+  // ---- a replay link ----
+  const text = typeof location === 'undefined' ? null : replayFromHash(location.hash);
+  if (!text) return;
+  let replay: Replay | null = null;
+  const panel = new ReplayPanel(
+    () => {
+      if (!replay || replay.simVersion !== SIM_VERSION) return;
+      if (restoreSpeed === null) restoreSpeed = game.loop.speed;
+      ctx.audio.resume();
+      game.startPlayback(replay);
+      game.setSpeed(WATCH_SPEED);
+    },
+    () => { if (replay) startRun(beatLayer(replay.config)); },
+  );
+  ctx.screens.start.slot('daily').append(panel.root);
+
+  void (async () => {
+    const r = await decodeReplay(text);
+    if (typeof r === 'string') { panel.setStatus(r === 'unsupported' ? 'unsupported' : 'unreadable'); return; }
+    replay = r;
+    const c = r.config;
+    const map = c.map ?? 'scar';
+    const length = c.length ?? 'siege';
+    const difficulty = c.difficulty ?? 'veteran';
+    const mutators = c.mutators ?? [];
+    const perks = c.perks ?? [];
+    // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
+    const daily = checkDaily(c, Date.now());
+    panel.setInfo({ map, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined });
+    panel.setButtons(false, true);
+    if (r.simVersion !== SIM_VERSION) { panel.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
+    if (daily === 'mismatch' || daily === 'future') { panel.setStatus('daily'); panel.setButtons(true, true); return; }
+    panel.setStatus('verifying');
+    const v = await verifyAsync(r);
+    panel.setStatus(statusOf(v), v.wave);
+    panel.setButtons(true, true);
+    if (v.status !== 'verified') return;
+    rivals.update((d) => {
+      const next = addRival(d, {
+        id: replayId(text), key: rivalKey(map, c.daily), map, length, difficulty, mutators: [...mutators], perks: c.daily !== undefined ? [] : [...perks],
+        score: r.claim.score, grade: v.grade ?? 'D', wave: v.wave ?? 0, won: v.won === true, at: Date.now(),
+        code: encode({ map, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
+      });
+      d.entries = next.entries;
+    });
+    panel.setAdded(true);
+  })().catch((err: unknown) => {
+    panel.setStatus('unreadable');
+    ctx.errors.push(`replay: ${err instanceof Error ? err.message : String(err)}`);
+  });
+}
+
+export default { id: 'replay', order: 108, init } satisfies Feature;

@@ -35,6 +35,13 @@ export default defineConfig({
       grepInvert: process.env.SHOTS ? undefined : /@shots/,
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
+    {
+      // P4-C cross-engine spot check: the Chromium-recorded replay fixture must verify in JavaScriptCore too (no
+      // SwiftShader args: those are Chromium flags). Runs at integration (`npx playwright install webkit` if missing).
+      name: 'webkit',
+      testMatch: 'p4-c-replay.spec.ts',
+      use: { ...devices['Desktop Safari'] },
+    },
     phone('iphone-15', 'iPhone 15'),
     phone('iphone-15-landscape', 'iPhone 15 landscape'),
     phone('pixel-7', 'Pixel 7'),

@@ -147,6 +147,7 @@ function init(ctx: AppContext): void {
 
   // endless after a victory: the final fall carries no run_end
   ctx.onSimEvents((events, s) => {
+    if (ctx.game.replaying) return; // P4-C: playback never touches the profile
     if (!frozenGrade || s.phase !== 'lost' || !hasWon(s)) return;
     if (events.some((ev) => ev.t === 'gameOver' && !ev.won)) settle(s, computeScore(s));
   });
