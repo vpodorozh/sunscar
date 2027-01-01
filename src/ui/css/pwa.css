@@ -1,0 +1,12 @@
+/* Update / install chips (ui/pwa.ts), start screen footer slot. */
+.pwa-chips { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.pwa-chips .hidden { display: none !important; }
+.pwa-chip { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.14em; text-transform: uppercase; }
+.pwa-update { padding: 8px 14px; background: var(--orange); color: #150f0b; border: 0; font-weight: 700; cursor: pointer; }
+.pwa-update:hover, .pwa-update:focus-visible { background: var(--orange-hi); outline: 1px solid var(--text); outline-offset: 2px; }
+.pwa-install { display: flex; align-items: stretch; border: 1px solid var(--faint); background: var(--panel); }
+.pwa-install button { background: none; border: 0; color: var(--dim); font: inherit; letter-spacing: inherit; cursor: pointer; padding: 7px 10px; }
+.pwa-install button:disabled { cursor: default; opacity: 1; }
+.pwa-install-go:not(:disabled):hover, .pwa-install-go:not(:disabled):focus-visible { color: var(--orange); }
+.pwa-install-x { border-left: 1px solid var(--faint) !important; }
+.pwa-install-x:hover, .pwa-install-x:focus-visible { color: var(--text); }
