@@ -6,6 +6,9 @@ import { drainEvents } from '../sim/events';
 import { createGame } from '../sim/state';
 import { step } from '../sim/step';
 import { toSnapshot } from '../sim/snapshot';
+import {
+  isRecordableConfig, playbackStep, quantize, dequantize, startPlayback as beginPlayback, type Command, type LoggedCommand, type Playback, type Replay,
+} from '../sim/replay';
 import type { GameConfig, GameEvent, GameState, Result, Snapshot, TurretType } from '../sim/types';
 import { bus as appBus, type AppBus } from './bus';
 import { GameLoop } from './loop';
@@ -36,6 +39,10 @@ export type ResultListener = (action: string, r: Result) => void;
 export const CONFIG_LAYERS = ['modes', 'perks', 'challenge'] as const;
 export type ConfigLayerId = (typeof CONFIG_LAYERS)[number];
 
+const PHASE_FAIL: Result = { ok: false, reason: 'phase' };
+/** Commands kept per run (far above any real run; sim/replay MAX_COMMANDS bounds what a link may carry). */
+const LOG_LIMIT = 50_000;
+
 export class Game {
   state: GameState;
   bot: Bot | null;
@@ -54,6 +61,16 @@ export class Game {
   private runStarted = false;
   private firstShotSeen = false;
   private runEnded = false;
+
+  /**
+   * Replay recording (P4-C): every successful player command of the current run, with the tick it was applied at.
+   * Reset with each new state; `recordable` says whether the log can rebuild the run.
+   */
+  private log: LoggedCommand[] = [];
+  /** False for a resumed run (replaceState): its log does not start at tick 0. */
+  private recordOk = true;
+  /** Set while a replay plays back (startPlayback): player commands fail with 'phase', no bus events, no profile. */
+  private playback: Playback | null = null;
 
   /** Seed of the current run before any layer pinned one (restored when a seed-pinning layer is cleared in the menu). */
   private menuSeed: number;
@@ -115,9 +132,10 @@ export class Game {
   }
 
   private rebuildMenuState(): void {
-    if (this.state.phase === 'menu' && !this.runStarted) {
+    if (this.state.phase === 'menu' && !this.runStarted && !this.playback) {
       this.state = createGame(this.configFor(this.layerSeed() ?? this.menuSeed));
       this.pending = [];
+      this.log = [];
       this.onRestart();
     }
   }
@@ -138,6 +156,7 @@ export class Game {
 
   /** Translate sim events to bus events. Every sim event passes here exactly once. */
   private observe(events: readonly GameEvent[]): void {
+    if (this.playback) return; // replays emit no bus events (nothing reaches the profile, telemetry or the portal)
     if (!this.runStarted && this.state.phase !== 'menu') this.noteRunStart(false); // bot/autoplay started the run
     for (const e of events) {
       if ((e.t === 'fire' || e.t === 'cannonFire') && this.runStarted && !this.firstShotSeen) {
@@ -153,6 +172,7 @@ export class Game {
   }
 
   stepOnce(): void {
+    if (this.playback) { playbackStep(this.state, this.playback); return; }
     if (this.bot) botTick(this.bot, this.state);
     step(this.state, FIXED_DT);
   }
@@ -201,29 +221,96 @@ export class Game {
     return r;
   }
 
+  /**
+   * Run a player command: refused during playback, else applied and, on success, logged with the tick it was
+   * applied at (state.tick before the call).
+   */
+  private exec(action: string, c: Command, run: () => Result): Result {
+    if (this.playback) return PHASE_FAIL;
+    const tick = this.state.tick;
+    const r = run();
+    if (r.ok && this.log.length < LOG_LIMIT) this.log.push({ tick, cmd: c });
+    else if (r.ok) this.recordOk = false; // absurdly long run: stop pretending it can be replayed
+    return this.wrap(action, r);
+  }
+
   start(): Result {
+    if (this.playback) return PHASE_FAIL;
+    const tick = this.state.tick;
     const r = cmd.startGame(this.state);
-    if (r.ok) this.noteRunStart(false);
+    if (r.ok) { this.log.push({ tick, cmd: { c: 'start' } }); this.noteRunStart(false); }
     return this.wrap('start', r);
   }
-  placeTurret(padId: number, type: TurretType): Result { return this.wrap('build', cmd.placeTurret(this.state, padId, type)); }
-  upgradeTurret(id: number): Result { return this.wrap('upgrade', cmd.upgradeTurret(this.state, id)); }
-  chooseBranch(id: number, b: 'A' | 'B'): Result { return this.wrap('upgrade', cmd.chooseBranch(this.state, id, b)); }
-  sellTurret(id: number): Result { return this.wrap('sell', cmd.sellTurret(this.state, id)); }
-  setTargetMode(id: number, m: Parameters<typeof cmd.setTargetMode>[2]): Result { return this.wrap('mode', cmd.setTargetMode(this.state, id, m)); }
-  cycleTargetMode(id: number): Result { return this.wrap('mode', cmd.cycleTargetMode(this.state, id)); }
-  callNextWave(): Result { return this.wrap('call', cmd.callNextWave(this.state)); }
-  upgradeCannon(): Result { return this.wrap('cannon', cmd.upgradeCannon(this.state)); }
-  fireCannon(x: number, z: number): Result { return this.wrap('fire', cmd.fireCannon(this.state, x, z)); }
-  castOrbital(x: number, z: number): Result { return this.wrap('orbital', cmd.castOrbital(this.state, x, z)); }
-  castOvercharge(): Result { return this.wrap('overcharge', cmd.castOvercharge(this.state)); }
-  continueEndless(): Result { return this.wrap('continue', cmd.continueEndless(this.state)); }
+  placeTurret(padId: number, type: TurretType): Result { return this.exec('build', { c: 'placeTurret', pad: padId, type }, () => cmd.placeTurret(this.state, padId, type)); }
+  upgradeTurret(id: number): Result { return this.exec('upgrade', { c: 'upgradeTurret', id }, () => cmd.upgradeTurret(this.state, id)); }
+  chooseBranch(id: number, b: 'A' | 'B'): Result { return this.exec('upgrade', { c: 'chooseBranch', id, b }, () => cmd.chooseBranch(this.state, id, b)); }
+  sellTurret(id: number): Result { return this.exec('sell', { c: 'sellTurret', id }, () => cmd.sellTurret(this.state, id)); }
+  setTargetMode(id: number, m: Parameters<typeof cmd.setTargetMode>[2]): Result { return this.exec('mode', { c: 'setTargetMode', id, mode: m }, () => cmd.setTargetMode(this.state, id, m)); }
+  cycleTargetMode(id: number): Result { return this.exec('mode', { c: 'cycleTargetMode', id }, () => cmd.cycleTargetMode(this.state, id)); }
+  callNextWave(): Result { return this.exec('call', { c: 'callNextWave' }, () => cmd.callNextWave(this.state)); }
+  upgradeCannon(): Result { return this.exec('cannon', { c: 'upgradeCannon' }, () => cmd.upgradeCannon(this.state)); }
+  /** Target quantised to XZ_QUANTUM before the sim sees it, so a replay applies the identical numbers. */
+  fireCannon(x: number, z: number): Result {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return this.playback ? PHASE_FAIL : this.wrap('fire', cmd.fireCannon(this.state, x, z)); // 'invalid'
+    const qx = quantize(x);
+    const qz = quantize(z);
+    return this.exec('fire', { c: 'fireCannon', x: qx, z: qz }, () => cmd.fireCannon(this.state, dequantize(qx), dequantize(qz)));
+  }
+  castOrbital(x: number, z: number): Result {
+    if (!Number.isFinite(x) || !Number.isFinite(z)) return this.playback ? PHASE_FAIL : this.wrap('orbital', cmd.castOrbital(this.state, x, z));
+    const qx = quantize(x);
+    const qz = quantize(z);
+    return this.exec('orbital', { c: 'castOrbital', x: qx, z: qz }, () => cmd.castOrbital(this.state, dequantize(qx), dequantize(qz)));
+  }
+  castOvercharge(): Result { return this.exec('overcharge', { c: 'castOvercharge' }, () => cmd.castOvercharge(this.state)); }
+  /** P3-D Gauntlet: take a boon from the open draft (features/gauntlet.ts, debug hook). */
+  chooseBoon(id: string): Result { return this.exec('boon', { c: 'chooseBoon', id }, () => cmd.chooseBoon(this.state, id)); }
+  continueEndless(): Result { return this.exec('continue', { c: 'continueEndless' }, () => cmd.continueEndless(this.state)); }
+
+  // ---- replays (P4-C) ----
+
+  /** True while a replay plays back. */
+  get replaying(): boolean { return this.playback !== null; }
+
+  /** Can the current run's log rebuild it? Not for resumed runs, ?autoplay, or configs with debug fields. */
+  get recordable(): boolean {
+    return this.recordOk && !this.playback && !this.params.autoplay && isRecordableConfig(this.state.config);
+  }
+
+  /** The current run's command log (read-only view). */
+  replayLog(): readonly LoggedCommand[] { return this.log; }
+
+  /** The playback cursor (read-only; null when not replaying). */
+  playbackInfo(): Readonly<Playback> | null { return this.playback; }
+
+  /**
+   * Watch a (validated) replay with the real renderer: fresh state from its config, the log fed by stepOnce.
+   * Nothing reaches the bus or the profile; pause / setSpeed work; restart() leaves playback.
+   */
+  startPlayback(replay: Replay): void {
+    const { state, pb } = beginPlayback(replay);
+    this.state = state;
+    this.resetForNewState();
+    this.playback = pb;
+  }
+
+  /** Leave playback (no bus event) and return to a fresh start screen. */
+  stopPlayback(): void {
+    if (!this.playback) return;
+    this.playback = null;
+    this.newRun(undefined, false);
+  }
 
   pause(on: boolean): void { this.loop.paused = on; }
   setSpeed(n: number): void { this.loop.speed = Math.min(16, Math.max(1, Math.floor(n) || 1)); }
 
   /** RETRY: fresh game without a page reload, straight into the countdown. Emits 'retry'. */
   restart(autoStart = true): void {
+    if (this.playback) { // leave playback WITHOUT 'retry' (resume would clear the autosave)
+      this.playback = null;
+      this.newRun(undefined, autoStart);
+      return;
+    }
     this.bus.emit({ e: 'retry' });
     this.newRun(undefined, autoStart);
   }
@@ -242,12 +329,16 @@ export class Game {
     this.state = s;
     this.menuSeed = s.seed;
     this.resetForNewState();
+    this.recordOk = false; // the log cannot rebuild a run that started in another session
     this.firstShotSeen = true; // a resumed run already fired; first_shot measures fresh runs only
     if (s.phase === 'won' || s.phase === 'lost') this.runEnded = true;
     if (s.phase !== 'menu') this.noteRunStart(true);
   }
 
   private resetForNewState(): void {
+    this.playback = null;
+    this.log = [];
+    this.recordOk = true;
     this.bot = this.params.autoplay ? createBot() : null;
     this.pending = [];
     this.resetRunFlags();

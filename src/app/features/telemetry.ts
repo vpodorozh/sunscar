@@ -24,7 +24,7 @@ export default {
     };
     onFrame((realDt) => {
       const phase = game.state.phase;
-      if ((phase === 'playing' || phase === 'countdown') && !game.loop.paused) {
+      if ((phase === 'playing' || phase === 'countdown') && !game.loop.paused && !game.replaying) { // P4-C: playback is not play time
         pending += realDt;
         if (pending >= COMMIT_S) commit();
       } else commit();

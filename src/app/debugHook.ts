@@ -1,7 +1,6 @@
 // window.__game (PLAN §3.2, OVERVIEW C-8). Read methods are always installed; write methods (anything that changes
 // the game) only with `?test` or `?debug` (portal hygiene, roadmap 1.6). All e2e boot URLs carry `&test`
 // (tests/e2e/helpers.ts).
-import { chooseBoon } from '../sim/commands';
 import { ENEMIES } from '../sim/data/enemies';
 import { spawnEnemy } from '../sim/enemies';
 import { mapOf } from '../sim/map';
@@ -112,7 +111,7 @@ export function installDebugHook(
       fireCannon: (x, z) => game.fireCannon(x, z),
       castOrbital: (x, z) => game.castOrbital(x, z),
       castOvercharge: () => game.castOvercharge(),
-      chooseBoon: (id) => chooseBoon(game.state, id),
+      chooseBoon: (id) => game.chooseBoon(id),
       spawn: (type, count, lane) => {
         const s = game.state;
         if (!Object.hasOwn(ENEMIES, type)) return 0;

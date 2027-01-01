@@ -2,6 +2,7 @@
 import { CANNON_FLIGHT_TIME, ORBITAL } from '../data/abilities';
 import { ENEMIES } from '../data/enemies';
 import { castOrbital, castOvercharge, fireCannon } from '../commands';
+import { botCmd, q } from './exec';
 import { laneOf } from '../map';
 import { dist2 } from '../math';
 import { predictPosition } from '../predict';
@@ -89,10 +90,10 @@ export function useAbilities(bot: Bot, s: GameState, sc: BotScan): void {
     const core = sc.bossAlive ? exposedColossus(s) : null;
     if (core) {
       const p = predictPosition(s, core, ORBITAL.delay);
-      castOrbital(s, p.x, p.z);
+      botCmd(bot, s, { c: 'castOrbital', x: q(p.x), z: q(p.z) }, () => castOrbital(s, p.x, p.z));
     } else if (sc.alive >= 6) {
       const c = densestCluster(s);
-      if (c) castOrbital(s, c.x, c.z);
+      if (c) botCmd(bot, s, { c: 'castOrbital', x: q(c.x), z: q(c.z) }, () => castOrbital(s, c.x, c.z));
     }
   }
 
@@ -101,10 +102,10 @@ export function useAbilities(bot: Bot, s: GameState, sc: BotScan): void {
     const tgt = cannonTarget(s);
     if (tgt) {
       const p = predictPosition(s, tgt, CANNON_FLIGHT_TIME);
-      fireCannon(s, p.x, p.z);
+      botCmd(bot, s, { c: 'fireCannon', x: q(p.x), z: q(p.z) }, () => fireCannon(s, p.x, p.z));
     }
   }
 
   // 3 overcharge on a boss in the kill zone, or as a panic button
-  if (o.overcharge && s.abilities.overcharge.cd <= 0 && (sc.bossInReach || sc.panic)) castOvercharge(s);
+  if (o.overcharge && s.abilities.overcharge.cd <= 0 && (sc.bossInReach || sc.panic)) botCmd(bot, s, { c: 'castOvercharge' }, () => castOvercharge(s));
 }

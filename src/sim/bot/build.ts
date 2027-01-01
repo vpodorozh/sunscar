@@ -9,6 +9,7 @@ import { getMap, mapOf, type CompiledMap } from '../map';
 import { pointAt } from '../path';
 import type { BotRole, Branch, GameState, MapId, Turret, TurretType, Vec2 } from '../types';
 import type { Bot } from './index';
+import { botCmd } from './exec';
 
 /** Role sequence the auto-planner cycles through (a role with no available turret falls back to 'dps'). */
 export const BOT_ROLE_MIX: readonly BotRole[] = ['dps', 'dps', 'splash', 'control', 'dps', 'air', 'line', 'area', 'splash', 'dps', 'line', 'area', 'air', 'control'];
@@ -104,10 +105,11 @@ export function spend(bot: Bot, s: GameState): void {
     const cl = s.abilities.cannon.level;
     const cannonCost = o.cannon && s.mods.cannonEnabled && cl < CANNON_LEVELS.length ? CANNON_LEVELS[cl]!.cost : Infinity;
     if (cannonCost < bestCost) {
-      if (cannonCost <= s.money) { upgradeCannon(s); acted = true; }
+      if (cannonCost <= s.money) { botCmd(bot, s, { c: 'upgradeCannon' }, () => upgradeCannon(s)); acted = true; }
     } else if (best && bestCost <= s.money) {
-      if (best.level === 3) chooseBranch(s, best.id, o.branch);
-      else upgradeTurret(s, best.id);
+      const id = best.id;
+      if (best.level === 3) botCmd(bot, s, { c: 'chooseBranch', id, b: o.branch }, () => chooseBranch(s, id, o.branch));
+      else botCmd(bot, s, { c: 'upgradeTurret', id }, () => upgradeTurret(s, id));
       acted = true;
     }
   }
@@ -115,7 +117,7 @@ export function spend(bot: Bot, s: GameState): void {
   if (!acted && o.build && !atLimit) {
     for (const [padId, type] of botPlan(s)) {
       if (s.pads[padId]!.turretId !== null) continue;
-      if (buildCost(s, type) <= s.money) placeTurret(s, padId, type);
+      if (buildCost(s, type) <= s.money) botCmd(bot, s, { c: 'placeTurret', pad: padId, type }, () => placeTurret(s, padId, type));
       break; // strictly in order
     }
   }

@@ -94,7 +94,7 @@ function init(ctx: AppContext): void {
   ctx.bus.on('run_end', clear);
   ctx.bus.on('retry', clear);
   // endless after a victory falls without a run_end
-  ctx.onSimEvents((events) => { if (events.some((e) => e.t === 'gameOver')) clear(); });
+  ctx.onSimEvents((events) => { if (game.replaying) return; if (events.some((e) => e.t === 'gameOver')) clear(); }); // P4-C: playback never touches the save
 
   // ---- CONTINUE button (start screen `resume` slot) ----
   const startRoot = ctx.screens.start.root;

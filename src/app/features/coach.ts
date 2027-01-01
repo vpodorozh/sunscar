@@ -123,6 +123,7 @@ function init(ctx: AppContext): void {
   ctx.bus.on('wave_clear', (e) => { if (e.wave >= COACH.firstRunDoneWave) firstRunDone(); });
 
   ctx.onSimEvents((events: readonly GameEvent[], s: GameState) => {
+    if (game.replaying) return; // P4-C: playback never marks coach steps done
     for (const e of events) {
       if (e.t === 'cannonFire') { ringDismissed = true; markDone('hold'); }
       else if (e.t === 'build') { markDone('build'); if (active === 'build') hide(s); }
@@ -155,6 +156,7 @@ function init(ctx: AppContext): void {
 
   ctx.onFrame((realDt) => {
     const s = game.state;
+    if (game.replaying) { layer.hideAll(); orbBtn?.classList.remove('coach-pulse'); return; }
     if (s !== runState) resetRun(s);
     const live = (s.phase === 'countdown' || s.phase === 'playing') && !game.loop.paused;
     if (!live) { layer.hideAll(); orbBtn?.classList.remove('coach-pulse'); return; }

@@ -1,12 +1,18 @@
 // Share button on the over screen (roadmap 2.7, PHASE2 §D.3): slot `share`, after RETRY in tab order.
+// P4-C: when the run is recordable, the link also carries the verified-replay hash (`#r=`), encoded when the run ends
+// (compression is async; the click handler must stay synchronous for the share APIs' user activation). A link over
+// REPLAY_CAP, a browser without CompressionStream, or a claim that no longer matches the state → plain `?c=` link.
 import { computeScore, type Grade } from '../../sim/score';
+import type { GameState } from '../../sim/types';
 import { ShareCard } from '../../ui/shareCard';
 import type { AppContext, Feature } from '../features';
 import { portal } from '../portal';
 import { dayOfIndex } from '../rotation';
+import { encodeReplay } from '../replayCode';
 import { encode } from '../runCode';
 import { deliver, shareText, shareUrl, type ShareEnv } from '../share';
 import { dailySlice } from '../slices/daily';
+import { SIM_VERSION, claimOf, replayConfigOf, type ReplayClaim } from '../../sim/replay';
 
 function shareEnv(): ShareEnv {
   const env: ShareEnv = {};
@@ -23,6 +29,9 @@ function init(ctx: AppContext): void {
   /** The daily run that reaches run_end is the scored one only if its day had none before. */
   let practice = false;
   const slice = dailySlice(ctx.profile);
+  /** Encoded replay for the current run end, with the claim it proves (checked against the state at click time). */
+  let replay: { claim: ReplayClaim; text: string } | null = null;
+  let encoding = 0;
 
   const card = new ShareCard(() => {
     const s = game.state;
@@ -35,9 +44,10 @@ function init(ctx: AppContext): void {
       daily, practice, length, difficulty, score: r.score, grade: wonGrade ?? r.grade, waveLog: s.stats.waveLog,
       streak: slice.get().streak,
     });
+    const claimOk = replay !== null && replay.claim.tick === s.tick && replay.claim.score === r.score && replay.claim.rngState === s.rngState;
     const url = shareUrl(location.href, encode({
       map: c.map ?? 'scar', length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
-    }));
+    }), claimOk ? replay!.text : null);
     void deliver(shareEnv(), text, url).then((result) => {
       if (result === 'cancelled') return;
       if (result === 'manual') { card.showManual(`${text}\n${url}`); return; }
@@ -47,7 +57,28 @@ function init(ctx: AppContext): void {
   });
   ctx.screens.over.slot('share').append(card.root);
 
+  // every run end (a victory, then an endless fall) re-encodes with the new claim. Polled per frame (once per state
+  // and end tick) rather than from the gameOver event, so synchronous test advances are seen too.
+  let encodedFor: GameState | null = null;
+  let encodedTick = -1;
+  ctx.onFrame(() => {
+    const s = game.state;
+    if (s.phase !== 'won' && s.phase !== 'lost') return;
+    if (s === encodedFor && s.tick === encodedTick) return;
+    encodedFor = s;
+    encodedTick = s.tick;
+    if (game.replaying || !game.recordable) return;
+    const job = ++encoding;
+    const claim = claimOf(s);
+    const r = { simVersion: SIM_VERSION, config: replayConfigOf(s.config), log: game.replayLog().slice(), claim };
+    void encodeReplay(r).then((text) => {
+      if (job === encoding && s === game.state) replay = text ? { claim, text } : null;
+    });
+  });
+
   ctx.bus.on('run_start', () => {
+    replay = null;
+    encoding++;
     wonGrade = null;
     practice = false;
     card.reset();

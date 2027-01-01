@@ -2,6 +2,7 @@
 // browser capabilities as arguments (Web Share → clipboard → manual copy), so it runs in Node tests too.
 import { WAVE_BOSS, WAVE_CLEAN, WAVE_FELL, WAVE_LEAKED } from '../sim/waveLog';
 import type { DifficultyId, LengthId } from '../sim/types';
+import { REPLAY_CAP } from './replayCode';
 
 export const WAVE_GLYPHS: Record<number, string> = {
   [WAVE_CLEAN]: '🟩', [WAVE_LEAKED]: '🟧', [WAVE_BOSS]: '🟥', [WAVE_FELL]: '⬛',
@@ -39,13 +40,20 @@ export function shareText(d: ShareData): string {
   return lines.filter(Boolean).join('\n');
 }
 
-/** Page URL carrying only the run code (other params, such as test flags, are dropped). */
-export function shareUrl(href: string, code: string): string {
+/**
+ * Page URL carrying only the run code (other params, such as test flags, and any hash are dropped). With `replay`
+ * (the `#r=` text of a verified-replay link) the hash is added when the whole link stays within REPLAY_CAP;
+ * otherwise the plain `?c=` link is returned.
+ */
+export function shareUrl(href: string, code: string, replay?: string | null): string {
   const u = new URL(href);
   u.search = '';
   u.hash = '';
   u.searchParams.set('c', code);
-  return u.toString();
+  const plain = u.toString();
+  if (!replay || !/^[A-Za-z0-9_-]+$/.test(replay)) return plain;
+  const long = `${plain}#r=${replay}`;
+  return long.length <= REPLAY_CAP ? long : plain;
 }
 
 export interface ShareEnv {

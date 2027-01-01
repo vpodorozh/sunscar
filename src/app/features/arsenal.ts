@@ -79,6 +79,7 @@ function init(ctx: AppContext): void {
   });
   bus.on('run_end', (e) => payRun(e.state));
   ctx.onSimEvents((events, s) => {
+    if (game.replaying) return; // P4-C: playback never pays
     if (s.phase === 'lost' && hasWon(s) && events.some((ev) => ev.t === 'gameOver' && !ev.won)) payRun(s);
   });
 
