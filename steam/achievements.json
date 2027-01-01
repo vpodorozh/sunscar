@@ -1,0 +1,352 @@
+[
+  {
+    "apiName": "FEAT_UNTOUCHED",
+    "featId": "untouched",
+    "name": "UNTOUCHED",
+    "description": "Win without losing a single Core",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_UNTOUCHED.jpg",
+    "iconLocked": "FEAT_UNTOUCHED_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_LASTCORE",
+    "featId": "lastcore",
+    "name": "LAST CORE",
+    "description": "Win with exactly 1 Core left",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_LASTCORE.jpg",
+    "iconLocked": "FEAT_LASTCORE_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_COMBO40",
+    "featId": "combo40",
+    "name": "CHAIN ×40",
+    "description": "Reach a ×40 combo",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_COMBO40.jpg",
+    "iconLocked": "FEAT_COMBO40_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_COMBO80",
+    "featId": "combo80",
+    "name": "CHAIN ×80",
+    "description": "Reach a ×80 combo",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_COMBO80.jpg",
+    "iconLocked": "FEAT_COMBO80_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ONESURFACE",
+    "featId": "onesurface",
+    "name": "ONE BREATH",
+    "description": "Kill a Leviathan within one surfacing",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_ONESURFACE.jpg",
+    "iconLocked": "FEAT_ONESURFACE_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_BOSSCANNON",
+    "featId": "bosscannon",
+    "name": "BASTION BLOW",
+    "description": "Finish a Leviathan with the Bastion Cannon",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_BOSSCANNON.jpg",
+    "iconLocked": "FEAT_BOSSCANNON_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CANNON5",
+    "featId": "cannon5",
+    "name": "FIVE IN ONE",
+    "description": "5 kills with one cannon shell",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_CANNON5.jpg",
+    "iconLocked": "FEAT_CANNON5_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ORBITAL12",
+    "featId": "orbital12",
+    "name": "SKYFALL",
+    "description": "12 kills with one Orbital",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_ORBITAL12.jpg",
+    "iconLocked": "FEAT_ORBITAL12_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_SIEGEWIN",
+    "featId": "siegewin",
+    "name": "FULL SIEGE",
+    "description": "Win a 20-wave Siege",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_SIEGEWIN.jpg",
+    "iconLocked": "FEAT_SIEGEWIN_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_FLAWLESS",
+    "featId": "flawless",
+    "name": "NO LEAKS",
+    "description": "Win a Siege with zero leaks",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_FLAWLESS.jpg",
+    "iconLocked": "FEAT_FLAWLESS_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_SCORCHED",
+    "featId": "scorched",
+    "name": "SCORCHED",
+    "description": "Win on Scorched",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_SCORCHED.jpg",
+    "iconLocked": "FEAT_SCORCHED_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ENDLESS25",
+    "featId": "endless25",
+    "name": "PAST THE END",
+    "description": "Reach wave 25 in endless",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_ENDLESS25.jpg",
+    "iconLocked": "FEAT_ENDLESS25_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_MONO",
+    "featId": "mono",
+    "name": "MONOCULTURE",
+    "description": "Win using one turret type",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_MONO.jpg",
+    "iconLocked": "FEAT_MONO_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_NOCANNON",
+    "featId": "nocannon",
+    "name": "HANDS OFF",
+    "description": "Win without firing the cannon",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_NOCANNON.jpg",
+    "iconLocked": "FEAT_NOCANNON_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_NOORBITAL",
+    "featId": "noorbital",
+    "name": "GROUNDED",
+    "description": "Win without an Orbital",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_NOORBITAL.jpg",
+    "iconLocked": "FEAT_NOORBITAL_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_NOSELL",
+    "featId": "nosell",
+    "name": "NO REGRETS",
+    "description": "Win without selling",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_NOSELL.jpg",
+    "iconLocked": "FEAT_NOSELL_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ALLEARLY",
+    "featId": "allearly",
+    "name": "IMPATIENT",
+    "description": "Win calling every wave early",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_ALLEARLY.jpg",
+    "iconLocked": "FEAT_ALLEARLY_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_MINIMAL",
+    "featId": "minimal",
+    "name": "MINIMALIST",
+    "description": "Win with never more than 6 turrets",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_MINIMAL.jpg",
+    "iconLocked": "FEAT_MINIMAL_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_HOARD",
+    "featId": "hoard",
+    "name": "HOARDER",
+    "description": "Win holding 2000 Solite",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_HOARD.jpg",
+    "iconLocked": "FEAT_HOARD_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_MUTATED",
+    "featId": "mutated",
+    "name": "MUTANT",
+    "description": "Win with a mutator",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_MUTATED.jpg",
+    "iconLocked": "FEAT_MUTATED_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_MUTATED3",
+    "featId": "mutated3",
+    "name": "ABOMINATION",
+    "description": "Win with 3 mutators",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_MUTATED3.jpg",
+    "iconLocked": "FEAT_MUTATED3_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_GLASS",
+    "featId": "glass",
+    "name": "GLASS JAW",
+    "description": "Win with the Glass mutator",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_GLASS.jpg",
+    "iconLocked": "FEAT_GLASS_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_LOADOUT",
+    "featId": "loadout",
+    "name": "LOADED",
+    "description": "Win with 3 perks equipped",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_LOADOUT.jpg",
+    "iconLocked": "FEAT_LOADOUT_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_FIRSTRUN",
+    "featId": "firstrun",
+    "name": "FIRST STAND",
+    "description": "Finish a run",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_FIRSTRUN.jpg",
+    "iconLocked": "FEAT_FIRSTRUN_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_RUNS10",
+    "featId": "runs10",
+    "name": "REGULAR",
+    "description": "Play 10 runs",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_RUNS10.jpg",
+    "iconLocked": "FEAT_RUNS10_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_RUNS50",
+    "featId": "runs50",
+    "name": "GARRISON",
+    "description": "Play 50 runs",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_RUNS50.jpg",
+    "iconLocked": "FEAT_RUNS50_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_WINS10",
+    "featId": "wins10",
+    "name": "TEN HELD",
+    "description": "Win 10 runs",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_WINS10.jpg",
+    "iconLocked": "FEAT_WINS10_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_KILLS1K",
+    "featId": "kills1k",
+    "name": "THOUSAND",
+    "description": "Kill 1 000 enemies",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_KILLS1K.jpg",
+    "iconLocked": "FEAT_KILLS1K_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_KILLS10K",
+    "featId": "kills10k",
+    "name": "TEN THOUSAND",
+    "description": "Kill 10 000 enemies",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_KILLS10K.jpg",
+    "iconLocked": "FEAT_KILLS10K_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_DAYS7",
+    "featId": "days7",
+    "name": "SEVEN SUNS",
+    "description": "Play on 7 different days",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_DAYS7.jpg",
+    "iconLocked": "FEAT_DAYS7_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_STREAK3",
+    "featId": "streak3",
+    "name": "ON SCHEDULE",
+    "description": "Daily Strike streak of 3",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_STREAK3.jpg",
+    "iconLocked": "FEAT_STREAK3_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ALLTYPES",
+    "featId": "alltypes",
+    "name": "FULL KIT",
+    "description": "Build every turret type",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_ALLTYPES.jpg",
+    "iconLocked": "FEAT_ALLTYPES_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_ALLBRANCHES",
+    "featId": "allbranches",
+    "name": "EVERY PATH",
+    "description": "Build every branch",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_ALLBRANCHES.jpg",
+    "iconLocked": "FEAT_ALLBRANCHES_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CANNON3",
+    "featId": "cannon3",
+    "name": "BIG GUN",
+    "description": "Upgrade the cannon to level 3",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_CANNON3.jpg",
+    "iconLocked": "FEAT_CANNON3_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_DAILY",
+    "featId": "daily",
+    "name": "STRIKE",
+    "description": "Finish a Daily Strike",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_DAILY.jpg",
+    "iconLocked": "FEAT_DAILY_locked.jpg"
+  }
+]

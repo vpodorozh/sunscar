@@ -1,26 +1,58 @@
-# Minimal electron-builder config (ST-0; ST-D owns it: all three systems, asarUnpack for the SDK redistributables,
-# macOS hardened runtime + notarization, icons, sunscar.sh). Steam wants folders, so only `dir` targets.
+# Steam packaging (docs/tech/STEAM.md §7). Steam wants folders, so only `dir` targets. Driven by
+# scripts/steam-package.sh, which picks the signing identity and fetches the other systems' Koffi packages.
 appId: com.sunscar.game
 productName: SUNSCAR
 directories:
   output: release
+  buildResources: desktop/build
 files:
   - package.json
   - desktop/out/**
   - dist-steam/**
   - "!**/*.map"
+  - "!dist-steam/og.png" # GitHub Pages only
+  - "!dist-steam/screenshots/**" # GitHub Pages only
   - "!node_modules/three/**" # bundled into dist-steam by Vite
+  - "!node_modules/steamworks-ffi-node/{docs,scripts}/**"
+# Never add a per-platform `files` list: electron-builder reads one without inclusions as "everything" and packs the
+# whole repository. The other systems' Koffi packages and prebuilds ride along (a few MB).
 # the FFI binding loads native code and Valve's libraries, which cannot be read from inside the asar archive
 asarUnpack:
   - node_modules/koffi/**
   - node_modules/@koromix/**
   - node_modules/steamworks-ffi-node/**
 npmRebuild: false
+extraResources:
+  - from: release/.gen # steam.json { appId }, written by steam-package.sh when steam/steam.local.json exists
+    to: .
 mac:
   target: dir
-  identity: null # ST-D: Developer ID signing + notarization
+  category: public.app-category.strategy-games
+  icon: desktop/build/icon.icns
+  hardenedRuntime: true
+  gatekeeperAssess: false
+  entitlements: desktop/build/entitlements.mac.plist
+  entitlementsInherit: desktop/build/entitlements.mac.plist
+  notarize: false # steam-package.sh turns it on when a certificate and a notarytool profile exist
+  # identical single-architecture binaries that both halves of the universal app carry
+  x64ArchFiles: "**/{koffi-darwin-*,prebuilds,redistributable_bin}/**"
+  extraResources:
+    - from: steam/sdk/redistributable_bin/osx
+      to: redistributable_bin/osx
 win:
   target: dir
+  icon: desktop/build/icon.ico
+  extraResources:
+    - from: steam/sdk/redistributable_bin/win64
+      to: redistributable_bin/win64
 linux:
   target: dir
+  icon: desktop/build/icon.png
   executableName: sunscar
+  category: Game
+  extraFiles:
+    - from: desktop/build/sunscar.sh # Steam launch option: adds --no-sandbox --ozone-platform=x11
+      to: sunscar.sh
+  extraResources:
+    - from: steam/sdk/redistributable_bin/linux64
+      to: redistributable_bin/linux64
