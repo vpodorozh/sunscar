@@ -12,7 +12,6 @@ import { ENEMY_HOOKS } from '../../src/sim/kinds/enemies';
 import { PROJECTILE_KINDS } from '../../src/sim/kinds/projectiles';
 import { TURRET_KINDS } from '../../src/sim/kinds/turrets';
 import type { EnemyHooks, TurretKind } from '../../src/sim/kinds/types';
-import { isMapRegistered } from '../../src/sim/map';
 import { createGame } from '../../src/sim/state';
 import { processDeaths } from '../../src/sim/step';
 import { updateTurrets } from '../../src/sim/turrets';
