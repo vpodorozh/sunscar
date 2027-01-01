@@ -1,0 +1,66 @@
+// Feats (roadmap 2.4, PHASE2 §C.3): per-run accumulators from the sim event stream (reset on run_start), evaluated on
+// run_end (and again when an endless run after a victory finally falls). Each unlock → `feats` slice +
+// { e: 'feat_unlocked', id } + Cores by tier + a toast (queued, one visible). Debug runs (?god, ?wave, ?money) and
+// autoplay never unlock feats.
+import { hasWon } from '../../sim/score';
+import type { GameState } from '../../sim/types';
+import { Toasts } from '../../ui/toasts';
+import { addRunProgress, evaluateFeats, FEAT_BY_ID, featCores, FeatTracker } from '../feats';
+import type { AppContext, Feature } from '../features';
+import { grantCores } from '../slices/arsenal';
+import { dailySlice } from '../slices/daily';
+import { featsSlice } from '../slices/feats';
+import { isRankedConfig } from './bests';
+
+const S = { kicker: 'FEAT UNLOCKED' } as const;
+
+interface CounterView { runs?: number; wins?: number; daysPlayed?: number }
+
+function init(ctx: AppContext): void {
+  const { bus, profile, params } = ctx;
+  const slice = featsSlice(profile);
+  const tracker = new FeatTracker();
+  const toasts = new Toasts(ctx.overlay);
+  toasts.onShow = () => ctx.audio.ui('upgrade');
+  let ranked = false;
+
+  bus.on('run_start', (e) => {
+    tracker.reset();
+    ranked = isRankedConfig(e.config) && !params.autoplay;
+  });
+  ctx.onSimEvents((events) => tracker.feed(events));
+
+  const settle = (won: boolean, s: Readonly<GameState>) => {
+    if (!ranked) return;
+    const cur = slice.get();
+    const progress = addRunProgress(cur.progress, s, tracker.tally, tracker.killsCredited);
+    tracker.killsCredited = s.stats.kills;
+    // counters (telemetry, read only): this '*' listener runs after the telemetry sink counted the run_end
+    const c = (profile.snapshot().slices.counters?.d ?? {}) as CounterView;
+    const fresh = evaluateFeats({
+      won, s, tally: tracker.tally,
+      counters: { runs: c.runs ?? 0, wins: c.wins ?? 0, daysPlayed: c.daysPlayed ?? 0 },
+      progress, streak: dailySlice(profile).get().streak, unlocked: cur.unlocked,
+    });
+    const runNo = c.runs ?? 0;
+    slice.update((d) => {
+      d.progress = progress;
+      for (const id of fresh) d.unlocked[id] = runNo;
+    });
+    for (const id of fresh) {
+      const f = FEAT_BY_ID[id]!;
+      const cores = featCores(id);
+      bus.emit({ e: 'feat_unlocked', id });
+      grantCores(profile, bus, cores, 'feat');
+      toasts.push({ kicker: S.kicker, title: f.name, detail: f.desc, reward: `+${cores}`, tier: f.tier });
+    }
+  };
+
+  // '*' so this runs after the per-event run_end handlers (telemetry counts wins on '*' too, registered earlier)
+  bus.on('*', (e) => { if (e.e === 'run_end') settle(e.won, e.state); });
+  ctx.onSimEvents((events, s) => {
+    if (s.phase === 'lost' && hasWon(s) && events.some((ev) => ev.t === 'gameOver' && !ev.won)) settle(true, s);
+  });
+}
+
+export default { id: 'feats', order: 110, init } satisfies Feature;

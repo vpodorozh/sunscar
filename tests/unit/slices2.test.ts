@@ -54,7 +54,8 @@ describe('phase-2 slices', () => {
     ]);
   });
 
-  it('unlock stub: everything unlocked until P2-C', () => {
-    expect(isUnlocked('glass')).toBe(true);
+  it('unlock gate (P2-C filled the stub): swarm open, glass locked by default', () => {
+    expect(isUnlocked('swarm')).toBe(true);
+    expect(isUnlocked('glass')).toBe(false);
   });
 });
