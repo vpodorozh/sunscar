@@ -11,6 +11,13 @@ function g(type: EnemyType, count: number, interval: number, lanes: LaneSpec, de
 
 const w = (groups: WaveGroup[], storm = false): WaveDef => ({ groups, storm });
 
+/** HP scale of the wave-20 Elder (lane A) and of the young Leviathan that follows it on lane B. */
+export const ELDER_HP_SCALE = 3.4;
+export const YOUNG_HP_SCALE = 0.6;
+/** Veteran HP scale for every group of waves 15-19 (the late-game climb). */
+export const VETERAN_HP_SCALE = 1.25;
+const V = VETERAN_HP_SCALE;
+
 /** WAVES[i] is wave i+1. */
 export const WAVES: WaveDef[] = [
   /* 1 */ w([g('raider', 10, 1.2, 'A')]),
@@ -26,23 +33,21 @@ export const WAVES: WaveDef[] = [
   /* 11 */ w([g('gunship', 3, 3.0, 'N'), g('flitwing', 14, 0.6, 'S'), g('crawler', 8, 2.0, 'AB')]),
   /* 12 */ w([g('walker', 2, 0, 'AB'), g('shieldbearer', 16, 0.9, 'AB'), g('scuttler', 40, 0.2, 'AB', 8)]),
   /* 13 */ w([g('scuttler', 60, 0.18, 'AB'), g('flitwing', 20, 0.5, 'NS'), g('raider', 20, 0.6, 'AB', 6)], true),
-  /* 14 */ w([g('crawler', 12, 1.8, 'AB'), g('gunship', 4, 2.5, 'NS'), g('shieldbearer', 12, 0.9, 'AB', 6)]),
-  /* 15 */ w([g('walker', 4, 5.0, 'AB'), g('shieldbearer', 24, 0.7, 'AB'), g('gunship', 6, 2.5, 'NS', 8)]),
-  /* 16 */ w([g('scuttler', 80, 0.15, 'AB'), g('crawler', 16, 1.5, 'AB'), g('flitwing', 16, 0.5, 'NS', 6)]),
-  /* 17 */ w([g('walker', 6, 4.0, 'AB'), g('gunship', 8, 2.0, 'NS'), g('raider', 30, 0.4, 'AB', 5)]),
-  /* 18 */ w([g('shieldbearer', 30, 0.6, 'AB'), g('crawler', 20, 1.3, 'AB'), g('flitwing', 24, 0.4, 'NS', 6)], true),
-  /* 19 */ w([g('walker', 8, 3.5, 'AB'), g('gunship', 10, 1.8, 'NS'), g('scuttler', 100, 0.12, 'AB', 4)]),
+  /* 14 */ w([g('crawler', 12, 1.8, 'AB'), g('gunship', 14, 0.9, 'NS'), g('shieldbearer', 12, 0.9, 'AB', 6)]),
+  /* 15 */ w([g('walker', 4, 5.0, 'AB', 0, V), g('shieldbearer', 24, 0.7, 'AB', 0, V), g('gunship', 6, 2.5, 'NS', 8, V)]),
+  /* 16 */ w([g('scuttler', 80, 0.15, 'AB', 0, V), g('crawler', 16, 1.5, 'AB', 0, V), g('flitwing', 16, 0.5, 'NS', 6, V)]),
+  /* 17 */ w([g('walker', 6, 4.0, 'AB', 0, V), g('gunship', 8, 2.0, 'NS', 0, V), g('raider', 30, 0.4, 'AB', 5, V)]),
+  /* 18 */ w([g('shieldbearer', 30, 0.6, 'AB', 0, V), g('crawler', 20, 1.3, 'AB', 0, V), g('flitwing', 24, 0.4, 'NS', 6, V)], true),
+  /* 19 */ w([g('walker', 8, 3.5, 'AB', 0, V), g('gunship', 10, 1.8, 'NS', 0, V), g('scuttler', 100, 0.12, 'AB', 4, V)]),
   /* 20 */ w([
-    g('leviathan', 1, 0, 'A', 0, 1.6),
-    g('leviathan', 1, 0, 'B', 20),
+    g('leviathan', 1, 0, 'A', 0, ELDER_HP_SCALE),
+    g('leviathan', 1, 0, 'B', 20, YOUNG_HP_SCALE),
     g('walker', 6, 4.0, 'AB', 5),
     g('shieldbearer', 40, 0.6, 'AB', 10),
     g('gunship', 12, 1.5, 'NS', 15),
     g('scuttler', 80, 0.2, 'AB', 30),
   ]),
 ];
-
-export const ELDER_HP_SCALE = 1.6;
 
 export const ENDLESS = {
   baseBudget: 1340,

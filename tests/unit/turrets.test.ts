@@ -227,6 +227,27 @@ describe('lance', () => {
     shoot(1);
     expect(hits[0]).toBeCloseTo(st.damage);
   });
+
+  it('Prism ramp survives a stun and resets after 1 s without firing', () => {
+    const s = arena();
+    const t = originTurret(s, 'lance', 4, 'B');
+    const st = turretStats(t);
+    const e = dummy(s, 5, 0, 'walker');
+    combat(s, 120);
+    const hits = t.rampHits;
+    expect(hits).toBeGreaterThan(0);
+    t.stunT = 2.5;
+    combat(s, 150);
+    expect(t.rampHits).toBe(hits);
+    t.stunT = 0;
+    e.burrowed = true; // out of sight
+    combat(s, 55);
+    expect(t.rampHits).toBe(hits);
+    combat(s, 10);
+    expect(t.rampHits).toBe(0);
+    e.burrowed = false;
+    expect(ofType(combat(s, 1), 'hit')[0]!.dmg).toBeCloseTo(st.damage);
+  });
 });
 
 describe('mortar', () => {
@@ -439,5 +460,17 @@ describe('turret stun and overcharge', () => {
       return ofType(combat(s, 60 * 13), 'fire').length;
     };
     expect(cryo(true)).toBe(cryo(false));
+  });
+
+  it('a stunned Gatling is paused, not idle: it keeps its spin-up', () => {
+    const s = arena();
+    const t = originTurret(s, 'pulse', 4, 'A');
+    dummy(s, 5, 0);
+    combat(s, Math.ceil(turretStats(t).spinUp! * 60) + 5);
+    const spin = t.spin;
+    t.stunT = 2.5; // combat() does not tick stun timers, so the turret stays stunned
+    expect(ofType(combat(s, 150), 'fire')).toHaveLength(0);
+    expect(t.spin).toBe(spin);
+    expect(t.idleT).toBe(0);
   });
 });

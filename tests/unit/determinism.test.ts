@@ -2,7 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANES } from '../../src/sim/data/map';
 import * as cmd from '../../src/sim/commands';
 import { FIXED_DT } from '../../src/sim/constants';
-import { createBot, botTick, densestCluster, BOT_BUILD_ORDER, BOT_INTERVAL } from '../../src/sim/bot';
+import { createBot, botTick, cannonTarget, densestCluster, BOT_BUILD_ORDER, BOT_INTERVAL } from '../../src/sim/bot';
 import { createGame } from '../../src/sim/state';
 import { step } from '../../src/sim/step';
 import { toSnapshot } from '../../src/sim/snapshot';
@@ -147,4 +147,37 @@ describe('bot', () => {
       expect(problems.slice(0, 5)).toEqual([]);
     });
   }
+
+  it('bot: no early call into a boss wave or while a boss is alive', () => {
+    const s = arena();
+    const bot = createBot({ build: false, upgrades: false, cannon: false, orbital: false, overcharge: false });
+    const tick = () => { bot.nextAt = 0; botTick(bot, s); };
+    s.wave = 8; s.countdown = 10;
+    tick();
+    expect(s.wave).toBe(9); // wave 9 is not a boss wave
+    s.countdown = 10;
+    tick();
+    expect(s.wave).toBe(9); // wave 10 is
+    s.wave = 10; s.countdown = 10;
+    const boss = spawnEnemy(s, 'leviathan', 'A', 40);
+    tick();
+    expect(s.wave).toBe(10);
+    boss.hp = 0;
+    tick();
+    expect(s.wave).toBe(11);
+  });
+
+  it('bot: cannon prefers a surfaced boss, else the enemy nearest the gate', () => {
+    const s = arena();
+    const far = spawnEnemy(s, 'raider', 'A', 20);
+    const near = spawnEnemy(s, 'raider', 'A', 150);
+    const boss = spawnEnemy(s, 'leviathan', 'A', 40, { burrowed: false });
+    expect(cannonTarget(s)).toBe(boss);
+    boss.burrowed = true;
+    expect(cannonTarget(s)).toBe(near);
+    expect(far.id).toBeLessThan(near.id);
+    botTick(createBot({ build: false, upgrades: false, callEarly: false }), s);
+    expect(s.projectiles.some((p) => p.kind === 'cannon')).toBe(true);
+    expect(s.abilities.cannon.cd).toBeGreaterThan(0);
+  });
 });

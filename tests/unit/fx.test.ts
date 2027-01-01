@@ -108,8 +108,7 @@ describe('hit-stop', () => {
     expect(frozen.reduce((a, b) => a + b, 0)).toBeGreaterThan(300);
   });
 
-  // Spec ambiguity (DESIGN 10.2): Leviathan death is listed as 180 ms but the 2 s budget is 160 ms.
-  // The implementation applies the budget; this pins that behaviour.
+  // Decided in BALANCE.md 5.1: the 160 ms budget wins over the 180 ms listed for Leviathan death (DESIGN 10.2).
   it('a 180 ms request is clamped to the budget', () => {
     expect(new HitStop().request({ duration: 0.18, boss: true })).toBeCloseTo(HITSTOP.budget);
   });

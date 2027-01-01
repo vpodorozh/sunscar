@@ -83,7 +83,7 @@ export function updateTurrets(s: GameState, dt: number): void {
       if (t.cooldown < 0) t.cooldown = 0;
       t.targetId = -1;
       t.idleT += dt;
-      if (t.idleT >= 1) t.spin = 0;
+      if (t.idleT >= 1) { t.spin = 0; t.rampHits = 0; t.rampTarget = -1; }
       continue;
     }
     t.idleT = 0;

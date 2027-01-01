@@ -4,7 +4,7 @@ import {
 } from '../../src/sim/constants';
 import { ENEMIES, ENEMY_TYPES, hpMult } from '../../src/sim/data/enemies';
 import { LANES, LANE_IDS } from '../../src/sim/data/map';
-import { ENDLESS, ELDER_HP_SCALE, WAVES, clearBonus } from '../../src/sim/data/waves';
+import { ENDLESS, ELDER_HP_SCALE, VETERAN_HP_SCALE, YOUNG_HP_SCALE, WAVES, clearBonus } from '../../src/sim/data/waves';
 import { callNextWave, continueEndless, startGame } from '../../src/sim/commands';
 import { spawnEnemy as simSpawn } from '../../src/sim/enemies';
 import { createGame } from '../../src/sim/state';
@@ -148,16 +148,20 @@ describe('spawner', () => {
     }
   });
 
-  it('data integrity: valid types, counts and intervals; elder is the only scaled group', () => {
+  it('data integrity: valid types, counts and intervals; hpScale only on veterans (15-19) and the wave-20 leviathans', () => {
     for (const def of WAVES) for (const g of def.groups) {
       expect(ENEMY_TYPES).toContain(g.type);
       expect(g.count).toBeGreaterThan(0);
       expect(g.interval).toBeGreaterThanOrEqual(0);
       expect(g.delay).toBeGreaterThanOrEqual(0);
     }
-    const scaled = WAVES.flatMap((d) => d.groups.filter((g) => g.hpScale));
-    expect(scaled).toHaveLength(1);
-    expect(scaled[0]).toMatchObject({ type: 'leviathan', hpScale: ELDER_HP_SCALE });
+    WAVES.forEach((d, i) => {
+      const w = i + 1;
+      for (const g of d.groups) {
+        if (g.type === 'leviathan') expect(g.hpScale).toBe(w === 20 ? (g.lanes[0] === 'A' ? ELDER_HP_SCALE : YOUNG_HP_SCALE) : undefined);
+        else expect(g.hpScale).toBe(w >= 15 && w <= 19 ? VETERAN_HP_SCALE : undefined);
+      }
+    });
     expect(WAVES.map(isBossWave).flatMap((b, i) => (b ? [i + 1] : []))).toEqual([10, 20]);
   });
 
@@ -208,6 +212,17 @@ describe('spawner', () => {
     }
     expect(s.spawners).toHaveLength(0);
     expect(s.stats.spawned).toBe(ENEMY_CAP + count);
+  });
+
+  it('on overlap the storm flag follows the newest wave', () => {
+    const s = createGame({ seed: 1, startWave: 7 });
+    startGame(s);
+    callNextWave(s); // wave 7, storm
+    stepN(s, 120);
+    expect(s.storm).toBe(true);
+    expect(s.enemies.length).toBeGreaterThan(0);
+    startNextWave(s); // wave 8 while wave-7 enemies are alive
+    expect(s.storm).toBe(false);
   });
 });
 

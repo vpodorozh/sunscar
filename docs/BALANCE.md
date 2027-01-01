@@ -1,0 +1,610 @@
+# SUNSCAR — M5 balance pass
+
+Status: applied to `src/sim` and `tests/unit` (originally measured on a scratch copy of `src/sim`).
+Notes from applying: the edits matched the code, and the section 4.1 outcomes, waves and integrity for seeds 1-5 were
+reproduced. The unit suite has 206 passing tests (section 6 says 203). The `docs/DESIGN.md` and `docs/PLAN.md` updates
+in section 7 are still pending.
+Date: 2027-01-01. Scope: PLAN M5 task 1 and the four open spec ambiguities.
+
+## 1. Result
+
+With the edits in section 3 applied, all M5 targets pass:
+
+| Target (PLAN M5) | Before | After |
+|---|---|---|
+| Greedy bot wins with core 1..16 in at least 3 of 5 seeds | 0 of 5 (lost on wave 20, core 0) | 5 of 5 (won, core 8) |
+| Build-only bot loses between waves 9 and 15 | lost on wave 16 (5 of 5) | lost on wave 15 (5 of 5) |
+| No-turret run loses by wave 3 | wave 3 | wave 3 (unchanged) |
+| Boss wave 10 takes 45-90 s | never cleared (boss leaked) | 71-73 s |
+
+The same outcome holds on seeds 1-30 (30 of 30 for both bots) and under the perturbations in section 4.4.
+
+What changes: three values and one wave line in the data tables, three HP-scale constants, a smarter bot (it now
+uses the cannon and Overcharge and stops calling early around bosses), and one small sim rule for the Prism.
+
+## 2. What was wrong
+
+Measured with the original tables and bot on seeds 1-5 (identical on every seed):
+
+- Greedy: lost on wave 20, core 0. Only two things ever leaked: the wave-10 Leviathan (during wave 14, with 74-77% of
+  its 12,830 HP left) and the wave-20 Elder (with 73% of 43,568 HP left). No regular enemy got past 91% of its lane.
+- Build-only: lost on wave 16 (Leviathan -12, then gunships).
+
+Three causes, in order of weight:
+
+1. **The Leviathan was about four times too tanky for any general-purpose defence.** In a god-mode run with an
+   unkillable boss, the original bot dealt 3,350 damage to the wave-10 worm over its whole trip and 11,600 to the
+   Elder. The worm is only targetable in five 10 s windows, just two of them inside the kill zone near the gate; each
+   surfacing stuns nearby turrets for 2.5 s; turrets on `first` shoot whatever is closest to the gate, not the worm;
+   armor 6 removes 75% of a level-1 Pulse hit. Early calls piling waves on top made it slightly worse but were not the
+   cause: with early calls off the boss still leaked with 79% HP.
+2. **The bot never touched the player's active tools.** No Bastion Cannon, no Overcharge. A human always has both, so
+   the bot was measuring a game nobody plays.
+3. **Regular waves were too soft relative to the bosses.** Nothing but bosses ever threatened the core, and 22
+   level-1 turrets held through wave 15.
+
+## 3. Edits
+
+### 3.1 `src/sim/data/enemies.ts`
+
+| Field | Old | New |
+|---|---|---|
+| `ENEMIES.leviathan.hp` | `5000` | `1750` |
+
+Effective HP: wave 10 = 4,491 (was 12,830). Endless bosses scale from the same base.
+
+### 3.2 `src/sim/data/waves.ts`
+
+Add above `WAVES` (and delete the old `export const ELDER_HP_SCALE = 1.6;` below it):
+
+```ts
+/** HP scale of the wave-20 Elder (lane A) and of the young Leviathan that follows it on lane B. */
+export const ELDER_HP_SCALE = 3.4;
+export const YOUNG_HP_SCALE = 0.6;
+/** Veteran HP scale for every group of waves 15-19 (the late-game climb). */
+export const VETERAN_HP_SCALE = 1.25;
+const V = VETERAN_HP_SCALE;
+```
+
+Replace waves 14-19 and the two leviathan lines of wave 20:
+
+```ts
+  /* 14 */ w([g('crawler', 12, 1.8, 'AB'), g('gunship', 14, 0.9, 'NS'), g('shieldbearer', 12, 0.9, 'AB', 6)]),
+  /* 15 */ w([g('walker', 4, 5.0, 'AB', 0, V), g('shieldbearer', 24, 0.7, 'AB', 0, V), g('gunship', 6, 2.5, 'NS', 8, V)]),
+  /* 16 */ w([g('scuttler', 80, 0.15, 'AB', 0, V), g('crawler', 16, 1.5, 'AB', 0, V), g('flitwing', 16, 0.5, 'NS', 6, V)]),
+  /* 17 */ w([g('walker', 6, 4.0, 'AB', 0, V), g('gunship', 8, 2.0, 'NS', 0, V), g('raider', 30, 0.4, 'AB', 5, V)]),
+  /* 18 */ w([g('shieldbearer', 30, 0.6, 'AB', 0, V), g('crawler', 20, 1.3, 'AB', 0, V), g('flitwing', 24, 0.4, 'NS', 6, V)], true),
+  /* 19 */ w([g('walker', 8, 3.5, 'AB', 0, V), g('gunship', 10, 1.8, 'NS', 0, V), g('scuttler', 100, 0.12, 'AB', 4, V)]),
+  /* 20 */ w([
+    g('leviathan', 1, 0, 'A', 0, ELDER_HP_SCALE),
+    g('leviathan', 1, 0, 'B', 20, YOUNG_HP_SCALE),
+```
+
+Summary of the value changes:
+
+| Where | Old | New | Why |
+|---|---|---|---|
+| Wave 14 gunships | `4 @2.5 NS` | `14 @0.9 NS` | an air armada: the upgrade check that ends a level-1-only defence |
+| Waves 15-19, every group | hpScale 1 | hpScale 1.25 | pushes regular enemies from ~78% to 84-95% of the lane |
+| Wave 20 Elder (lane A) | hpScale 1.6 (43,568 HP) | hpScale 3.4 (32,404 HP) | beyond a generic defence, within reach of a boss-focused one |
+| Wave 20 second Leviathan (lane B) | hpScale 1 (27,230 HP) | hpScale 0.6 (5,718 HP) | a second threat that dies in the kill zone instead of a second guaranteed -12 |
+
+No change to the HP formula, turret tables, abilities, economy constants, map or endless parameters.
+
+### 3.3 `src/sim/turrets.ts` (Prism rule, see 5.3)
+
+In `updateTurrets`, the no-target branch:
+
+```ts
+// old
+      if (t.idleT >= 1) t.spin = 0;
+// new
+      if (t.idleT >= 1) { t.spin = 0; t.rampHits = 0; t.rampTarget = -1; }
+```
+
+The branch-A bot owns no Prism, so this does not move any number in section 4.
+
+### 3.4 `src/sim/bot.ts` (replace the whole file)
+
+Behaviour changes, all of them things any human does:
+
+- Fires the Bastion Cannon whenever it is ready: at a surfaced boss if there is one, otherwise at the enemy with the
+  least distance left to the gate, led by the shell's flight time.
+- Casts Overcharge when a surfaced boss is past 60% of its lane, or when any enemy is past 85% of its lane.
+- Cannon upgrades compete in the "cheapest upgrade" rule like turret upgrades (in practice it buys level 2 around
+  wave 19 and never level 3).
+- Never calls a wave early while a boss is alive, and never calls a boss wave early.
+
+`BotOptions` gains `cannon` and `overcharge` (both default true). `createBot()` with no arguments, `BOT_BUILD_ORDER`,
+`BOT_INTERVAL` and `densestCluster` are unchanged, so `src/app/game.ts` and the existing bot tests need no edits.
+
+```ts
+// Deterministic greedy autoplayer (balance tests, ?autoplay). PLAN M2 task 9, revised in M5 (docs/BALANCE.md).
+import { CANNON_FLIGHT_TIME, CANNON_LEVELS, ORBITAL } from './data/abilities';
+import { ENEMIES } from './data/enemies';
+import { LANES } from './data/map';
+import { TURRETS } from './data/turrets';
+import {
+  callNextWave, castOrbital, castOvercharge, chooseBranch, fireCannon, placeTurret, startGame, upgradeCannon, upgradeTurret,
+} from './commands';
+import { branchCost, upgradeCost } from './economy';
+import { dist2 } from './math';
+import { isTargetable } from './targeting';
+import { predictPosition } from './turrets';
+import { getWaveDef, isBossWave } from './waves';
+import type { Branch, Enemy, GameState, Turret, TurretType } from './types';
+
+export const BOT_INTERVAL = 0.5;
+/** Overcharge triggers: a surfaced boss past this fraction of its lane, or any enemy past the panic fraction. */
+export const BOT_OVERCHARGE_BOSS_FRAC = 0.6;
+export const BOT_OVERCHARGE_PANIC_FRAC = 0.85;
+
+export const BOT_BUILD_ORDER: [number, TurretType][] = [
+  [17, 'pulse'], [15, 'pulse'], [14, 'mortar'], [16, 'pulse'], [7, 'arc'], [13, 'stasis'],
+  [20, 'flak'], [3, 'mortar'], [10, 'pulse'], [19, 'flak'], [21, 'lance'], [6, 'arc'],
+  [2, 'pulse'], [11, 'mortar'], [18, 'lance'], [4, 'flak'], [9, 'stasis'], [1, 'pulse'],
+  [8, 'pulse'], [0, 'mortar'], [12, 'flak'], [5, 'arc'],
+];
+
+export interface BotOptions {
+  upgrades?: boolean; // default true (turrets and the Bastion Cannon)
+  build?: boolean; // default true
+  branch?: Branch; // default 'A'
+  orbital?: boolean; // default true
+  cannon?: boolean; // default true
+  overcharge?: boolean; // default true
+  callEarly?: boolean; // default true (never while a boss is alive, never into a boss wave)
+}
+
+export interface Bot { nextAt: number; opts: Required<BotOptions> }
+
+export function createBot(opts: BotOptions = {}): Bot {
+  return {
+    nextAt: 0,
+    opts: { upgrades: true, build: true, branch: 'A', orbital: true, cannon: true, overcharge: true, callEarly: true, ...opts },
+  };
+}
+
+function nextUpgradeCost(t: Turret, branch: Branch): number | null {
+  if (t.level === 4) return null;
+  return upgradeCost(t) ?? branchCost(t, branch);
+}
+
+function isBoss(e: Enemy): boolean {
+  return ENEMIES[e.type].boss;
+}
+
+function frac(e: Enemy): number {
+  return e.dist / LANES[e.lane].length;
+}
+
+/** Densest enemy cluster centre (enemy with most neighbours within the orbital radius). */
+export function densestCluster(s: GameState): { x: number; z: number; n: number } | null {
+  const r2 = ORBITAL.radius * ORBITAL.radius;
+  let best: { x: number; z: number; n: number } | null = null;
+  const list = s.enemies;
+  for (let i = 0; i < list.length; i++) {
+    const a = list[i]!;
+    if (!isTargetable(a)) continue;
+    let n = 0;
+    for (let j = 0; j < list.length; j++) {
+      const b = list[j]!;
+      if (isTargetable(b) && dist2(a.x, a.z, b.x, b.z) <= r2) n++;
+    }
+    if (!best || n > best.n) best = { x: a.x, z: a.z, n };
+  }
+  return best;
+}
+
+/** Cannon target: a surfaced boss if any (lowest id), else the enemy with the least distance left to the gate. */
+export function cannonTarget(s: GameState): Enemy | null {
+  let best: Enemy | null = null;
+  let bestK = Infinity;
+  for (const e of s.enemies) {
+    if (!isTargetable(e)) continue;
+    const k = isBoss(e) ? -1 : LANES[e.lane].length - e.dist;
+    if (k < bestK || (k === bestK && best && e.id < best.id)) { best = e; bestK = k; }
+  }
+  return best;
+}
+
+/** Call every frame/step; acts at most once per BOT_INTERVAL of sim time. */
+export function botTick(bot: Bot, s: GameState): void {
+  if (s.phase === 'menu') { startGame(s); bot.nextAt = s.time; }
+  if (s.phase !== 'countdown' && s.phase !== 'playing') return;
+  if (s.time + 1e-9 < bot.nextAt) return;
+  bot.nextAt = s.time + BOT_INTERVAL;
+  const o = bot.opts;
+
+  let alive = 0;
+  let bossAlive = false;
+  let bossInReach = false;
+  let panic = false;
+  for (const e of s.enemies) {
+    if (e.hp <= 0) continue;
+    if (isBoss(e)) {
+      bossAlive = true;
+      if (!e.burrowed && frac(e) >= BOT_OVERCHARGE_BOSS_FRAC) bossInReach = true;
+    } else if (frac(e) >= BOT_OVERCHARGE_PANIC_FRAC) panic = true;
+    if (isTargetable(e)) alive++;
+  }
+
+  // 1 orbital on the densest cluster
+  if (o.orbital && s.abilities.orbital.cd <= 0 && !s.abilities.orbital.pending && alive >= 6) {
+    const c = densestCluster(s);
+    if (c) castOrbital(s, c.x, c.z);
+  }
+
+  // 2 Bastion Cannon, led by the shell's flight time
+  if (o.cannon && s.abilities.cannon.cd <= 0) {
+    const tgt = cannonTarget(s);
+    if (tgt) {
+      const p = predictPosition(tgt, CANNON_FLIGHT_TIME);
+      fireCannon(s, p.x, p.z);
+    }
+  }
+
+  // 3 overcharge on a boss in the kill zone, or as a panic button
+  if (o.overcharge && s.abilities.overcharge.cd <= 0 && (bossInReach || panic)) castOvercharge(s);
+
+  // 4 buy the cheapest upgrade (turret or cannon) if affordable; else 5 build next
+  let acted = false;
+  if (o.upgrades) {
+    let best: Turret | null = null;
+    let bestCost = Infinity;
+    for (const t of s.turrets) {
+      const c = nextUpgradeCost(t, o.branch);
+      if (c !== null && (c < bestCost || (c === bestCost && best && t.id < best.id))) { best = t; bestCost = c; }
+    }
+    const cl = s.abilities.cannon.level;
+    const cannonCost = o.cannon && cl < CANNON_LEVELS.length ? CANNON_LEVELS[cl]!.cost : Infinity;
+    if (cannonCost < bestCost) {
+      if (cannonCost <= s.money) { upgradeCannon(s); acted = true; }
+    } else if (best && bestCost <= s.money) {
+      if (best.level === 3) chooseBranch(s, best.id, o.branch);
+      else upgradeTurret(s, best.id);
+      acted = true;
+    }
+  }
+  if (!acted && o.build) {
+    for (const [padId, type] of BOT_BUILD_ORDER) {
+      if (s.pads[padId]!.turretId !== null) continue;
+      if (TURRETS[type].levels[0].cost <= s.money) placeTurret(s, padId, type);
+      break; // strictly in order
+    }
+  }
+
+  // 6 call waves early, except while a boss is alive or when the next wave is a boss wave
+  if (o.callEarly && s.countdown > 0 && !bossAlive && !isBossWave(getWaveDef(s.seed, s.wave + 1))) callNextWave(s);
+}
+```
+
+## 4. Measured results of the proposed configuration
+
+All runs: fixed 1/60 step, `runBot` as in `tests/unit/helpers.ts`.
+
+### 4.1 Per seed
+
+Greedy bot (`runBot({ seed })`):
+
+| Seed | Outcome | Wave reached | Integrity left | Sim time | Wave 10 cleared in | Wave-10 Leviathan | Elder (A) | Young (B) |
+|---|---|---|---|---|---|---|---|---|
+| 1 | won | 20 | 8 | 497 s | 72 s | killed at 84% of lane | leaked, 22% HP left | killed at 85% |
+| 2 | won | 20 | 8 | 496 s | 71 s | killed at 84% | leaked, 24% HP left | killed at 88% |
+| 3 | won | 20 | 8 | 491 s | 73 s | killed at 85% | leaked, 25% HP left | killed at 70% |
+| 4 | won | 20 | 8 | 489 s | 72 s | killed at 84% | leaked, 18% HP left | killed at 71% |
+| 5 | won | 20 | 8 | 486 s | 71 s | killed at 83% | leaked, 33% HP left | killed at 83% |
+
+Build-only bot (`runBot({ seed }, 3600, { upgrades: false })`):
+
+| Seed | Outcome | Wave reached | Integrity left | Sim time | Cause |
+|---|---|---|---|---|---|
+| 1 | lost | 15 | 0 | 257 s | Leviathan leaked with 1% HP (-12), then 3 wave-14 gunships |
+| 2 | lost | 15 | 0 | 259 s | 7 wave-14 gunships |
+| 3 | lost | 15 | 0 | 261 s | 7 wave-14 gunships |
+| 4 | lost | 15 | 0 | 261 s | 7 wave-14 gunships |
+| 5 | lost | 15 | 0 | 259 s | 7 wave-14 gunships |
+
+No turrets, no bot: lost on wave 3 at 87 s on every seed.
+
+Two side checks, not test targets:
+
+| Variant | Seeds 1-5 |
+|---|---|
+| Greedy, `callEarly: false` (human pacing, 12.8 min game) | won, core 8 on all five; Elder leaks with 20-23% HP |
+| Greedy, `branch: 'B'` (Sabot, Quake, Prism...) | won on all five; Elder killed at 99% of its lane on seeds 2 and 5 (core 20), leaks with 2-3% HP on seeds 1, 3, 4 (core 8) |
+
+The second row is the evidence that the Elder is killable: the same dumb bot with boss-capable branches gets it to
+within 3% or kills it at the gate.
+
+### 4.2 Per-wave curve, greedy bot, seed 1
+
+"Clear after" is wave start to the wave's clear bonus. "Avg DPS" is all damage dealt between this wave's start and the
+next one's, divided by that time. "Furthest progress" is how far along its lane the most advanced non-boss enemy of
+that wave got before dying (100% = leak).
+
+| W | start s | clear after s | core at start | core lost during | Solite banked | Solite in turrets | avg DPS | furthest non-boss progress |
+|---|---|---|---|---|---|---|---|---|
+| 1 | 0 | 15 | 20 | 0 | 150 | 100 | 38 | 10% |
+| 2 | 11 | 34 | 20 | 0 | 70 | 280 | 201 | 62% |
+| 3 | 20 | 38 | 20 | 0 | 157 | 360 | 52 | 64% |
+| 4 | 31 | 35 | 20 | 0 | 116 | 500 | 331 | 64% |
+| 5 | 40 | 35 | 20 | 0 | 79 | 640 | 72 | 69% |
+| 6 | 51 | 57 | 20 | 0 | 94 | 800 | 511 | 64% |
+| 7 | 62 | 66 | 20 | 0 | 163 | 1110 | 157 | 66% |
+| 8 | 78 | 62 | 20 | 0 | 137 | 1580 | 708 | 64% |
+| 9 | 91 | 71 | 20 | 0 | 172 | 1960 | 443 | 72% |
+| 10 | 124 | 72 | 20 | 0 | 6 | 2880 | 317 | 37% |
+| 11 | 160 | 61 | 20 | 0 | 13 | 3480 | 350 | 75% |
+| 12 | 192 | 71 | 20 | 0 | 143 | 3890 | 349 | 71% |
+| 13 | 208 | 44 | 20 | 0 | 183 | 4650 | 660 | 66% |
+| 14 | 226 | 69 | 20 | 0 | 113 | 5400 | 843 | 85% |
+| 15 | 246 | 111 | 20 | 0 | 58 | 6030 | 1182 | 81% |
+| 16 | 267 | 80 | 20 | 0 | 142 | 7100 | 1886 | 79% |
+| 17 | 290 | 111 | 20 | 0 | 144 | 8290 | 1024 | 86% |
+| 18 | 310 | 98 | 20 | 0 | 69 | 9060 | 1891 | 82% |
+| 19 | 335 | 142 | 20 | 0 | 168 | 9910 | 2272 | 83% |
+| 20 | 378 | 119 | 20 | 12 | 49 | 12130 | 1719 | 83% |
+
+End of run: 16,749 Solite earned, 1,038 kills, 1 leak (the Elder), best combo 139, cannon level 2.
+
+Worst case over seeds 1-30 for "furthest non-boss progress": waves 9-13 57-79%, wave 14 87%, then 90 / 86 / 90 / 84 /
+95 / 99% for waves 15-20. With the original tables and bot, seed 1 reached 81 / 79 / 78 / 76 / 91 / 82%.
+
+### 4.3 Boss damage budget
+
+Total damage the bot lands on a boss over a full trip (god mode, boss HP set out of reach):
+
+| Bot | Wave-10 Leviathan | Elder | Wave-20 lane B |
+|---|---|---|---|
+| Original bot, original waves (seed 1) | 3,350 | 11,600 | 8,700 |
+| New greedy, new waves (seeds 1-5) | 6,200-6,540 | 16,000-22,600 | 15,000-19,800 |
+| New build-only, new waves (seeds 1-5) | 4,430-4,600 | about 3,300 | 3,300-3,800 |
+
+Against that, the new HP values: wave 10 = 4,491 (greedy kills it early in its last surfacing window; build-only sits
+right on it: it leaks with 1% HP left on seed 1 and dies at 89-90% of the lane on seeds 2-5), young = 5,718,
+Elder = 32,404 (in real runs the greedy bot lands 67-83% of it).
+
+### 4.4 Robustness
+
+Seeds 1-30: greedy 30 of 30 won with core 8; build-only 30 of 30 lost on wave 15. The Elder leaks with 17-33% HP left,
+so it is never close to dying to the branch-A bot; the young Leviathan dies at 70-72% or 82-88% of lane B (its last
+surfacing window ends at 90%).
+
+Seeds 1-10 unless noted, one change at a time (greedy won with core 1..16 / build-only lost in waves 9-15):
+
+| Perturbation | Greedy | Build-only |
+|---|---|---|
+| `leviathan.hp` 1600 | 10/10 (core 8) | 10/10 |
+| `leviathan.hp` 1900 | 10/10 (nine at core 8, one at core 3) | 10/10 |
+| All non-boss HP ×1.05 | 10/10 (core 8) | 10/10 |
+| All non-boss HP ×0.95 | 10/10 (core 8) | 10/10 |
+| Wave 14 gunships 12 instead of 14 | 10/10 (core 8) | 10/10 |
+| `VETERAN_HP_SCALE` 1.30 (30 seeds) | 30/30 (one seed at core 3) | 30/30 |
+| `VETERAN_HP_SCALE` 1.35 | 10/10 (two seeds at core 3: a walker leaks on wave 20) | 10/10 |
+| `VETERAN_HP_SCALE` 1.45 | 6/10 (four losses on wave 20) | 10/10 |
+| `VETERAN_HP_SCALE` 1.60 | 0/10 | 10/10 |
+| `ELDER_HP_SCALE` 2.4 | 5/10 (the bot kills the Elder on five seeds and ends on core 20) | 10/10 |
+| `ELDER_HP_SCALE` 2.8 | 10/10 (core 8; Elder leaks with 6-19% HP) | 10/10 |
+| `ELDER_HP_SCALE` 4.0 | 10/10 (core 8; Elder leaks with 30-43% HP) | 10/10 |
+
+### 4.5 Things to know before signing this off
+
+- **The greedy bot's win is always "Elder leaks, everything else dies": core 8 on every seed.** Seeds differ only in
+  lateral offsets and bomblet scatter, so the five seeds are close to one sample. The result sits on a plateau
+  (Elder scale 2.8 to 4.0 all give core 8), which is why it is stable, but the bot loses nothing before wave 20.
+  The plateau has a lower edge: near scale 2.4 the bot starts killing the Elder, finishes on core 20 and fails the
+  "at most 16" bound. Anything that makes the bot stronger against bosses needs the Elder scale raised with it.
+- **Build-only dies on wave 15, the last wave the target allows.** It is consistent (30 of 30), but it is the edge of
+  the window. It cannot easily move earlier: with early calls an enemy spawned in wave N leaks during wave N+1 or
+  later, and the wave-14 armada is the first thing 22 level-1 turrets plus the cannon cannot stop.
+- **Late-wave difficulty is a cliff, not a slope.** Waves 19 and 20 overlap for the bot; from `VETERAN_HP_SCALE` 1.35
+  the wave-19 walkers arrive together with the Elder and start leaking (5 each); at 1.45 four seeds in ten are lost
+  and at 1.6 all of them. 1.25 is the highest value where nothing but the Elder leaks.
+  I could not find a setting where the bot takes a few 1-point leaks in waves 15-19: fast light enemies never leak
+  even at 2.2× HP, and heavy ones leak in 5s and 12s.
+- **Human play is not measured.** The expectation is that a player who upgrades the cannon, picks boss-capable
+  branches or sets a few turrets to `strongest` kills the Elder near the gate. Manual playtests should check two
+  things: whether waves 15-19 feel threatening at human pacing, and whether the wave-10 worm reaching 84% of its lane
+  reads as a fight or as a formality. The knobs are `VETERAN_HP_SCALE` (up to 1.30) and `leviathan.hp` (1600-1900).
+- Wave 14 now pays 1,040 bounty instead of 640.
+
+## 5. Spec ambiguity decisions
+
+### 5.1 Leviathan death freeze: 160 ms
+
+The budget wins. DESIGN 10.2 changes "Leviathan death | 180 ms" to "160 ms". One frame of difference is not visible,
+and "total freeze never exceeds 160 ms in any 2 s window" stays an unconditional rule. The 0.25× slow-mo for 1.2 s is
+separate from the freeze budget and always plays, even if an earlier freeze has used part of the window.
+
+Tests: none to change. `fx.test.ts` "a 180 ms request is clamped to the budget" already pins this; reword its comment
+from "spec ambiguity" to "decided in BALANCE.md 5.1".
+
+### 5.2 A stunned Gatling keeps its spin-up
+
+A stunned turret is paused, not idle: its spin and idle timers freeze and its cooldown keeps recovering, so it fires
+at full rate the moment the stun ends. The stun already costs 2.5 s of a 10 s window; losing spin on top would make
+the Leviathan a hard counter to one branch. This is the current behaviour, and the balance numbers above rely on it
+(the bot owns seven Gatlings).
+
+Tests: add "a stunned Gatling is paused, not idle" (section 6.3) to `turrets.test.ts`.
+
+### 5.3 Prism ramp: resets on target change or after 1 s without firing
+
+Current behaviour keeps the ramp through any gap as long as the next shot hits the same enemy, so a Prism keeps full
+ramp across a 6 s burrow only when nothing else wandered into range meanwhile. That depends on incidental traffic and
+the player cannot read it. New rule, mirroring the Gatling: the ramp resets when the Prism fires at a different enemy
+or has had no target for 1 s. A stun does not count (5.2). Against a Leviathan this means the ramp restarts on every
+surfacing (15 hits, 3 s, to the cap). Code change in 3.3.
+
+Tests: keep the existing "Prism ramps per consecutive hit..." test; add "Prism ramp survives a stun and resets after
+1 s without firing" (section 6.3). PLAN test plan line becomes "resets on target change or after 1 s without a
+target".
+
+### 5.4 Storm follows the newest wave
+
+Keep the current behaviour: `state.storm` is the flag of the most recently started wave. The HUD shows one wave
+number and one storm icon, and this keeps them true. Calling the next wave early to end a storm is an intended play
+(you trade the range penalty for overlap); calling a storm wave early puts the leftovers of the previous wave in the
+storm too, which the next-wave preview already warns about.
+
+I tested the alternative (storm lasts while any storm wave has enemies alive). It carries wave 18's storm into waves
+19 and 20 for the bot and drops the greedy result to 28 of 30 seeds, with core 3 on several. Rejected.
+
+Tests: the existing `enemies.test.ts` storm test stays; add "on overlap the storm flag follows the newest wave"
+(section 6.3). DESIGN 3.4 gets one sentence: "When waves overlap, the newest wave decides."
+
+## 6. Test updates
+
+With these applied to a copy of the suite, all 203 unit tests pass.
+
+### 6.1 `tests/unit/balance.test.ts`
+
+Change both `it.skip(` to `it(` and delete the two "M5 pending" comments and the header note.
+
+### 6.2 Two data-integrity tests that encode the old wave table
+
+`tests/unit/boss.test.ts`: add `import { ELDER_HP_SCALE, YOUNG_HP_SCALE } from '../../src/sim/data/waves';` and
+replace the last test's name and body after the spawner loop:
+
+```ts
+  it('wave 20 spawns the elder on A and the young leviathan on B with their HP scales', () => {
+    const s = createGame({ seed: 1, startWave: 20 });
+    s.phase = 'countdown';
+    startNextWave(s);
+    for (let i = 0; i < 60 * 25; i++) updateSpawners(s, 1 / 60);
+    const [elder, young] = s.enemies.filter((e) => e.type === 'leviathan').sort((a, b) => b.maxHp - a.maxHp);
+    const base = ENEMIES.leviathan.hp * hpMult(20);
+    expect(elder!.maxHp).toBeCloseTo(base * ELDER_HP_SCALE);
+    expect(young!.maxHp).toBeCloseTo(base * YOUNG_HP_SCALE);
+    expect(elder!.lane).toBe('A');
+    expect(young!.lane).toBe('B');
+  });
+```
+
+`tests/unit/enemies.test.ts`: import `VETERAN_HP_SCALE` and `YOUNG_HP_SCALE` next to `ELDER_HP_SCALE`, rename the test
+to "...; hpScale only on veterans (15-19) and the wave-20 leviathans", and replace the three `scaled` lines with:
+
+```ts
+    WAVES.forEach((d, i) => {
+      const w = i + 1;
+      for (const g of d.groups) {
+        if (g.type === 'leviathan') expect(g.hpScale).toBe(w === 20 ? (g.lanes[0] === 'A' ? ELDER_HP_SCALE : YOUNG_HP_SCALE) : undefined);
+        else expect(g.hpScale).toBe(w >= 15 && w <= 19 ? VETERAN_HP_SCALE : undefined);
+      }
+    });
+```
+
+### 6.3 New tests
+
+Verified as one file; move each into its matching suite (`turrets`, `enemies`, `determinism` > `bot`).
+
+```ts
+// New tests proposed in docs/BALANCE.md (M5 decisions). Split into the matching suites when adopted.
+import { describe, expect, it } from 'vitest';
+import { botTick, cannonTarget, createBot } from '../../src/sim/bot';
+import { callNextWave, startGame } from '../../src/sim/commands';
+import { createGame } from '../../src/sim/state';
+import { turretStats } from '../../src/sim/turrets';
+import { startNextWave } from '../../src/sim/waves';
+import { arena, combat, dummy, ofType, originTurret, spawnEnemy, stepN } from './helpers';
+
+describe('M5 decisions', () => {
+  it('a stunned Gatling is paused, not idle: it keeps its spin-up', () => {
+    const s = arena();
+    const t = originTurret(s, 'pulse', 4, 'A');
+    dummy(s, 5, 0);
+    combat(s, Math.ceil(turretStats(t).spinUp! * 60) + 5);
+    const spin = t.spin;
+    t.stunT = 2.5; // combat() does not tick stun timers, so the turret stays stunned
+    expect(ofType(combat(s, 150), 'fire')).toHaveLength(0);
+    expect(t.spin).toBe(spin);
+    expect(t.idleT).toBe(0);
+  });
+
+  it('Prism ramp survives a stun and resets after 1 s without firing', () => {
+    const s = arena();
+    const t = originTurret(s, 'lance', 4, 'B');
+    const st = turretStats(t);
+    const e = dummy(s, 5, 0, 'walker');
+    combat(s, 120);
+    const hits = t.rampHits;
+    expect(hits).toBeGreaterThan(0);
+    t.stunT = 2.5;
+    combat(s, 150);
+    expect(t.rampHits).toBe(hits);
+    t.stunT = 0;
+    e.burrowed = true; // out of sight
+    combat(s, 55);
+    expect(t.rampHits).toBe(hits);
+    combat(s, 10);
+    expect(t.rampHits).toBe(0);
+    e.burrowed = false;
+    expect(ofType(combat(s, 1), 'hit')[0]!.dmg).toBeCloseTo(st.damage);
+  });
+
+  it('on overlap the storm flag follows the newest wave', () => {
+    const s = createGame({ seed: 1, startWave: 7 });
+    startGame(s);
+    callNextWave(s); // wave 7, storm
+    stepN(s, 120);
+    expect(s.storm).toBe(true);
+    expect(s.enemies.length).toBeGreaterThan(0);
+    startNextWave(s); // wave 8 while wave-7 enemies are alive
+    expect(s.storm).toBe(false);
+  });
+
+  it('bot: no early call into a boss wave or while a boss is alive', () => {
+    const s = arena();
+    const bot = createBot({ build: false, upgrades: false, cannon: false, orbital: false, overcharge: false });
+    const tick = () => { bot.nextAt = 0; botTick(bot, s); };
+    s.wave = 8; s.countdown = 10;
+    tick();
+    expect(s.wave).toBe(9); // wave 9 is not a boss wave
+    s.countdown = 10;
+    tick();
+    expect(s.wave).toBe(9); // wave 10 is
+    s.wave = 10; s.countdown = 10;
+    const boss = spawnEnemy(s, 'leviathan', 'A', 40);
+    tick();
+    expect(s.wave).toBe(10);
+    boss.hp = 0;
+    tick();
+    expect(s.wave).toBe(11);
+  });
+
+  it('bot: cannon prefers a surfaced boss, else the enemy nearest the gate', () => {
+    const s = arena();
+    const far = spawnEnemy(s, 'raider', 'A', 20);
+    const near = spawnEnemy(s, 'raider', 'A', 150);
+    const boss = spawnEnemy(s, 'leviathan', 'A', 40, { burrowed: false });
+    expect(cannonTarget(s)).toBe(boss);
+    boss.burrowed = true;
+    expect(cannonTarget(s)).toBe(near);
+    expect(far.id).toBeLessThan(near.id);
+    botTick(createBot({ build: false, upgrades: false, callEarly: false }), s);
+    expect(s.projectiles.some((p) => p.kind === 'cannon')).toBe(true);
+    expect(s.abilities.cannon.cd).toBeGreaterThan(0);
+  });
+});
+```
+
+## 7. Document updates
+
+`docs/DESIGN.md`
+- 3.4: add "When waves overlap, the newest wave decides."
+- 4.1: Gatling note adds "a stun pauses the spin-up, it does not reset it"; Prism note becomes "resets on target
+  change or after 1 s without a target".
+- 5: Leviathan HP 5000 → 1750.
+- 5.1: "Wave 20's Elder has HP ×3.4; the second, young Leviathan on lane B has HP ×0.6."
+- 6: wave 14 row `gunship×14 @0.9 NS`, Σ bounty 1040; waves 15-19 marked "veteran, HP ×1.25"; wave 20 row names the
+  young Leviathan.
+- 7: expected income through wave 19 rises by 400 (about 13,300).
+- 10.2: Leviathan death 160 ms.
+
+`docs/PLAN.md`
+- M2 task 9: "every 0.5 s sim time, in order — orbital on the densest cluster if ready and ≥ 6 enemies alive; fire
+  the cannon at a surfaced boss, else at the enemy nearest the gate; Overcharge when a surfaced boss is past 60% of
+  its lane or any enemy is past 85%; buy the cheapest upgrade (turret, branch A, or cannon) if affordable; else build
+  from the fixed list; call waves early except while a boss is alive or when the next wave is a boss wave."
+- Test plan: Prism line as in 5.3.

@@ -9,7 +9,7 @@ export const ENEMIES: Record<EnemyType, EnemyDef> = {
   flitwing:     { type: 'flitwing',     hp: 50,   shield: 0,  armor: 0,  speed: 8.0, mass: Infinity, bounty: 12,  leak: 1,  flying: true,  boss: false, radius: 0.9 },
   gunship:      { type: 'gunship',      hp: 320,  shield: 0,  armor: 4,  speed: 4.5, mass: Infinity, bounty: 40,  leak: 3,  flying: true,  boss: false, radius: 1.6 },
   walker:       { type: 'walker',       hp: 900,  shield: 0,  armor: 14, speed: 2.0, mass: 8,        bounty: 80,  leak: 5,  flying: false, boss: false, radius: 1.8 },
-  leviathan:    { type: 'leviathan',    hp: 5000, shield: 0,  armor: 6,  speed: 1.6, mass: Infinity, bounty: 500, leak: 12, flying: false, boss: true,  radius: 3 },
+  leviathan:    { type: 'leviathan',    hp: 1750, shield: 0,  armor: 6,  speed: 1.6, mass: Infinity, bounty: 500, leak: 12, flying: false, boss: true,  radius: 3 },
 };
 
 export const ENEMY_TYPES = Object.keys(ENEMIES) as EnemyType[];

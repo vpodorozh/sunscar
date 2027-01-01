@@ -5,6 +5,7 @@ import { BOSS, ENEMIES, hpMult } from '../../src/sim/data/enemies';
 import { TURRET_TYPES, TURRETS } from '../../src/sim/data/turrets';
 import { castOrbital, fireCannon } from '../../src/sim/commands';
 import { enemySpeed } from '../../src/sim/enemies';
+import { ELDER_HP_SCALE, YOUNG_HP_SCALE } from '../../src/sim/data/waves';
 import { createGame } from '../../src/sim/state';
 import { startNextWave, updateSpawners } from '../../src/sim/waves';
 import { addTurret, arena, ofType, spawnEnemy, stepN } from './helpers';
@@ -81,15 +82,16 @@ describe('leviathan', () => {
     expect(enemySpeed(e)).toBe(0);
   });
 
-  it('elder has the scaled HP of a normal leviathan of the same wave', () => {
+  it('wave 20 spawns the elder on A and the young leviathan on B with their HP scales', () => {
     const s = createGame({ seed: 1, startWave: 20 });
     s.phase = 'countdown';
     startNextWave(s);
     for (let i = 0; i < 60 * 25; i++) updateSpawners(s, 1 / 60);
-    const [elder, normal] = s.enemies.filter((e) => e.type === 'leviathan').sort((a, b) => b.maxHp - a.maxHp);
-    expect(normal!.maxHp).toBeCloseTo(ENEMIES.leviathan.hp * hpMult(20));
-    expect(elder!.maxHp).toBeCloseTo(normal!.maxHp * 1.6);
+    const [elder, young] = s.enemies.filter((e) => e.type === 'leviathan').sort((a, b) => b.maxHp - a.maxHp);
+    const base = ENEMIES.leviathan.hp * hpMult(20);
+    expect(elder!.maxHp).toBeCloseTo(base * ELDER_HP_SCALE);
+    expect(young!.maxHp).toBeCloseTo(base * YOUNG_HP_SCALE);
     expect(elder!.lane).toBe('A');
-    expect(normal!.lane).toBe('B');
+    expect(young!.lane).toBe('B');
   });
 });
