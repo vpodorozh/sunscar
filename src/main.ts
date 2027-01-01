@@ -10,6 +10,7 @@ import { parseParams } from './app/params';
 import { flags, profile } from './app/profile';
 import { QualityLadder } from './app/quality';
 import { createSettings } from './app/settings';
+import { localeSlice } from './app/slices/locale';
 import { createAudio, type AudioView } from './audio';
 import { HitStop } from './fx/hitstop';
 import { Juice } from './fx/juice';
@@ -29,10 +30,14 @@ import { TURRETS } from './sim/data/turrets';
 import { mapOf, stormCoversPad } from './sim/map';
 import { effectiveRange, turretStats } from './sim/turrets';
 import { Hud } from './ui/hud';
+import { resolveLocale, setLocale } from './ui/i18n';
 
 const errors = installErrorCapture();
 const params = parseParams(window.location.search);
 const settings = createSettings(profile, matchMedia('(prefers-reduced-motion: reduce)').matches);
+// before any UI is built: every label reads the active locale while it is constructed (P4-E)
+const localePref = localeSlice(profile).get();
+setLocale(resolveLocale(localePref.pref, localePref.portal, navigator.languages));
 const game = new Game(params);
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;

@@ -2,6 +2,7 @@
 // run_end (and again when an endless run after a victory finally falls). Each unlock → `feats` slice +
 // { e: 'feat_unlocked', id } + Cores by tier + a toast (queued, one visible). Debug runs (?god, ?wave, ?money) and
 // autoplay never unlock feats.
+import { t, td } from '../../ui/i18n';
 import { hasWon } from '../../sim/score';
 import type { GameState } from '../../sim/types';
 import { Toasts } from '../../ui/toasts';
@@ -11,8 +12,6 @@ import { grantCores } from '../slices/arsenal';
 import { dailySlice } from '../slices/daily';
 import { featsSlice } from '../slices/feats';
 import { isRankedConfig } from './bests';
-
-const S = { kicker: 'FEAT UNLOCKED' } as const;
 
 interface CounterView { runs?: number; wins?: number; daysPlayed?: number }
 
@@ -52,7 +51,7 @@ function init(ctx: AppContext): void {
       const cores = featCores(id);
       bus.emit({ e: 'feat_unlocked', id });
       grantCores(profile, bus, cores, 'feat');
-      toasts.push({ kicker: S.kicker, title: f.name, detail: f.desc, reward: `+${cores}`, tier: f.tier });
+      toasts.push({ kicker: t('feats.kicker'), title: td(`feat.${id}.name`, f.name), detail: td(`feat.${id}.desc`, f.desc), reward: `+${cores}`, tier: f.tier });
     }
   };
 

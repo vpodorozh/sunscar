@@ -1,8 +1,12 @@
 // Settings panel (roadmap 1.3): an overlay layer over the start or pause screen. Native controls only (range,
 // checkbox switch, radio group) so keyboard and assistive tech work without extra code.
+import { LOCALE_NAMES, LOCALES, t, type Locale, type MsgId } from './i18n';
 import type { Settings, SettingsStore } from '../app/settings';
 import { el } from './dom';
 import './css/settings.css';
+
+/** Language override: applies on reload (the owner of the store does that). */
+export interface LanguageControl { value: Locale | 'auto'; onChange(v: Locale | 'auto'): void }
 
 export interface SettingsPanel {
   root: HTMLElement;
@@ -13,13 +17,13 @@ export interface SettingsPanel {
 type SliderKey = 'master' | 'music' | 'sfx' | 'shake';
 type Choice<K extends 'quality' | 'speed'> = [label: string, value: Settings[K]];
 
-const SLIDERS: [SliderKey, string, string][] = [
-  ['master', 'MASTER', 'set-master'], ['music', 'MUSIC', 'set-music'], ['sfx', 'EFFECTS', 'set-sfx'], ['shake', 'SCREEN SHAKE', 'set-shake'],
+const SLIDERS: [SliderKey, MsgId, string][] = [
+  ['master', 'settings.master', 'set-master'], ['music', 'settings.music', 'set-music'], ['sfx', 'settings.sfx', 'set-sfx'], ['shake', 'settings.shake', 'set-shake'],
 ];
-const QUALITY: Choice<'quality'>[] = [['AUTO', 'auto'], ['HIGH', 'desktop'], ['MEDIUM', 'mobile-high'], ['LOW', 'mobile-low']];
+const QUALITY: [MsgId, Settings['quality']][] = [['settings.auto', 'auto'], ['settings.high', 'desktop'], ['settings.medium', 'mobile-high'], ['settings.low', 'mobile-low']];
 const SPEED: Choice<'speed'>[] = [['1×', 1], ['2×', 2]];
 
-export function createSettingsPanel(store: SettingsStore, onClose: () => void): SettingsPanel {
+export function createSettingsPanel(store: SettingsStore, onClose: () => void, lang: LanguageControl): SettingsPanel {
   const syncs: ((s: Readonly<Settings>) => void)[] = [];
 
   const slider = (key: SliderKey, label: string, testid: string) => {
@@ -40,7 +44,7 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void): 
     input.addEventListener('keydown', (e) => { if (e.key === 'Enter') input.click(); });
     syncs.push((s) => { input.checked = read(s); });
     const row = el('label', { class: 'set-row set-toggle' });
-    row.append(el('span', { class: 'set-name' }, label), input, el('span', { class: 'set-state', 'aria-hidden': 'true' }));
+    row.append(el('span', { class: 'set-name' }, label), input, el('span', { class: 'set-state', 'aria-hidden': 'true', 'data-on': t('settings.on'), 'data-off': t('settings.off') }));
     return row;
   };
 
@@ -61,20 +65,34 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void): 
     return group;
   };
 
-  const close = el('button', { class: 'big', 'data-testid': 'settings-close' }, 'DONE');
+  function language(): HTMLElement {
+    const select = el('select', { 'data-testid': 'set-language', 'aria-label': t('settings.language') });
+    select.append(el('option', { value: 'auto' }, t('settings.auto')));
+    for (const l of LOCALES) select.append(el('option', { value: l, lang: l }, LOCALE_NAMES[l]));
+    select.value = lang.value;
+    select.addEventListener('change', () => lang.onChange(select.value as Locale | 'auto'));
+    const row = el('label', { class: 'set-row set-lang' });
+    const name = el('span', { class: 'set-name' }, t('settings.language'));
+    name.append(el('small', {}, t('settings.reload')));
+    row.append(name, select);
+    return row;
+  }
+
+  const close = el('button', { class: 'big', 'data-testid': 'settings-close' }, t('common.done'));
   close.addEventListener('click', onClose);
 
   const panel = el('div', { class: 'settings-panel', 'data-testid': 'settings-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' });
   const grid = el('div', { class: 'set-grid' });
   grid.append(
-    ...SLIDERS.map(([k, l, t]) => slider(k, l, t)),
-    toggle('REDUCE FLASHES', 'set-flash', (s) => s.flash === 'reduced', (on) => store.set('flash', on ? 'reduced' : 'full')),
-    toggle('HIT-STOP', 'set-hitstop', (s) => s.hitstop, (on) => store.set('hitstop', on)),
-    toggle('DAMAGE NUMBERS', 'set-numbers', (s) => s.damageNumbers, (on) => store.set('damageNumbers', on)),
-    segmented('speed', 'START SPEED', 'set-speed', SPEED),
-    segmented('quality', 'QUALITY', 'set-quality', QUALITY, 'applies on reload'),
+    ...SLIDERS.map(([k, l, id]) => slider(k, t(l), id)),
+    toggle(t('settings.flash'), 'set-flash', (s) => s.flash === 'reduced', (on) => store.set('flash', on ? 'reduced' : 'full')),
+    toggle(t('settings.hitstop'), 'set-hitstop', (s) => s.hitstop, (on) => store.set('hitstop', on)),
+    toggle(t('settings.numbers'), 'set-numbers', (s) => s.damageNumbers, (on) => store.set('damageNumbers', on)),
+    segmented('speed', t('settings.speed'), 'set-speed', SPEED),
+    segmented('quality', t('settings.quality'), 'set-quality', QUALITY.map(([id, v]): Choice<'quality'> => [t(id), v]), t('settings.reload')),
+    language(),
   );
-  panel.append(el('h2', { id: 'settings-title' }, 'SETTINGS'), grid, close);
+  panel.append(el('h2', { id: 'settings-title' }, t('settings.title')), grid, close);
 
   const root = el('div', { class: 'screen settings-layer hidden' });
   root.append(panel);

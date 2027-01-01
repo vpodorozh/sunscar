@@ -1,6 +1,8 @@
 // Arsenal overlay (roadmap 2.3 / 2.4, PHASE2 §C.3): tabs PERKS · FEATS · MEDALS · STYLE over the start screen.
 // Plain DOM, rebuilt per change (a few dozen nodes). Every control is a native button: touch, mouse and keyboard work
 // without extra code; ←/→ move between tabs, Esc closes (the feature owns key capture and focus return).
+import { MUTATORS } from '../sim/data/mutators';
+import { t, t as msg, td, upper } from './i18n';
 import { FEAT_GROUPS, FEATS, type FeatDef } from '../sim/data/feats';
 import { PERKS } from '../sim/data/perks';
 import { DIFFICULTY_IDS, LENGTH_IDS } from '../sim/ids';
@@ -11,37 +13,6 @@ import type { Medal } from '../app/bus';
 import type { ArsenalData } from '../app/slices/arsenal';
 import { el, elHtml, esc } from './dom';
 import './css/arsenal.css';
-
-const S = {
-  title: 'ARSENAL',
-  cores: 'CORES',
-  done: 'DONE',
-  tabs: { perks: 'PERKS', feats: 'FEATS', medals: 'MEDALS', style: 'STYLE' },
-  slots: 'LOADOUT',
-  slot: 'SLOT',
-  empty: 'EMPTY',
-  equipped: 'EQUIPPED',
-  equip: 'EQUIP',
-  active: 'ACTIVE',
-  select: 'SELECT',
-  unlocked: 'UNLOCKED',
-  free: 'FREE',
-  perksNote: 'Perks are off on Scorched and in the Daily Strike',
-  mutators: 'MUTATORS',
-  content: 'CONTENT',
-  featsDone: 'UNLOCKED',
-  medalsNote: 'First win +15 · flawless +15 more',
-  groups: { skill: 'SKILL', style: 'STYLE', volume: 'VOLUME', discovery: 'DISCOVERY' },
-  lengths: { skirmish: 'SKIRMISH', siege: 'SIEGE' },
-  diffs: { recruit: 'RECRUIT', veteran: 'VETERAN', scorched: 'SCORCHED' },
-  medal: { win: 'WIN', flawless: 'FLAWLESS', none: '—' },
-  maps: { scar: 'THE SCAR', glasspan: 'GLASSPAN', twinmaw: 'TWIN MAW' } as Record<string, string>,
-} as const;
-
-const MUTATOR_NAMES: Record<MutatorId, string> = {
-  swarm: 'SWARM', glass: 'GLASS', blackout: 'BLACKOUT', ironclad: 'IRONCLAD', nobastion: 'NO BASTION', richveins: 'RICH VEINS',
-  fastforward: 'FAST FORWARD', airraid: 'AIR RAID', twinworms: 'TWIN WORMS', budget: 'BUDGET', overclock: 'OVERCLOCK',
-};
 
 export type ArsenalTab = 'perks' | 'feats' | 'medals' | 'style';
 export const ARSENAL_TABS: readonly ArsenalTab[] = ['perks', 'feats', 'medals', 'style'];
@@ -90,12 +61,12 @@ export class ArsenalView {
     const head = el('header', { class: 'ars-head' });
     this.coresN = el('b', { class: 'num', 'data-testid': 'arsenal-cores' });
     const cores = el('div', { class: 'ars-cores' });
-    cores.append(el('i', { class: 'ars-core lg', 'aria-hidden': 'true' }), this.coresN, el('span', { class: 'micro' }, S.cores));
-    head.append(el('h2', { id: 'ars-title' }, S.title), cores);
+    cores.append(el('i', { class: 'ars-core lg', 'aria-hidden': 'true' }), this.coresN, el('span', { class: 'micro' }, t('cores')));
+    head.append(el('h2', { id: 'ars-title' }, t('arsenal.title')), cores);
 
-    const nav = el('div', { class: 'ars-tabs', role: 'tablist', 'aria-label': S.title });
+    const nav = el('div', { class: 'ars-tabs', role: 'tablist', 'aria-label': t('arsenal.title') });
     for (const t of ARSENAL_TABS) {
-      const b = el('button', { class: 'ars-tab', role: 'tab', 'data-testid': `arsenal-tab-${t}`, 'aria-controls': 'ars-body' }, S.tabs[t]);
+      const b = el('button', { class: 'ars-tab', role: 'tab', 'data-testid': `arsenal-tab-${t}`, 'aria-controls': 'ars-body' }, msg(`arsenal.tab.${t}`));
       b.addEventListener('click', () => this.show(t, true));
       b.addEventListener('keydown', (e) => {
         if (e.key !== 'ArrowLeft' && e.key !== 'ArrowRight') return;
@@ -108,7 +79,7 @@ export class ArsenalView {
       nav.append(b);
     }
     this.body = el('div', { class: 'ars-body', id: 'ars-body', role: 'tabpanel' });
-    const done = el('button', { class: 'big', 'data-testid': 'arsenal-close' }, S.done);
+    const done = el('button', { class: 'big', 'data-testid': 'arsenal-close' }, t('common.done'));
     done.addEventListener('click', () => d.onClose());
     this.panel.append(head, nav, this.body, done);
     this.root.append(this.panel);
@@ -188,17 +159,18 @@ export class ArsenalView {
       const owned = i < l.slots;
       const perk = l.equipped[i];
       if (owned && perk) {
-        slots.append(this.card(`slot-${i + 1}`, 'ars-slot filled', `<span class="micro">${S.slot} ${i + 1}</span><b>${PERKS[perk].name}</b><span class="ars-eff">${PERKS[perk].effect}</span>`,
-          () => this.act(`perk-${perk}`, () => this.d.toggleEquip(perk), true), `${PERKS[perk].name} equipped, tap to remove`));
+        const name = td(`perk.${perk}.name`, PERKS[perk].name);
+        slots.append(this.card(`slot-${i + 1}`, 'ars-slot filled', `<span class="micro">${t('arsenal.slot', { n: i + 1 })}</span><b>${name}</b><span class="ars-eff">${td(`perk.${perk}.desc`, PERKS[perk].effect)}</span>`,
+          () => this.act(`perk-${perk}`, () => this.d.toggleEquip(perk), true), t('arsenal.removeLabel', { name })));
       } else if (owned) {
-        const s = elHtml('div', { class: 'ars-card ars-slot empty', 'data-testid': `slot-${i + 1}` }, `<span class="micro">${S.slot} ${i + 1}</span><b>${S.empty}</b>`);
+        const s = elHtml('div', { class: 'ars-card ars-slot empty', 'data-testid': `slot-${i + 1}` }, `<span class="micro">${t('arsenal.slot', { n: i + 1 })}</span><b>${t('arsenal.empty')}</b>`);
         slots.append(s);
       } else if (i === l.slots) {
         const p = this.d.slotPrices[i]!;
-        slots.append(this.card('arsenal-slot-buy', `ars-slot buy ${l.cores >= p ? 'afford' : 'locked'}`, `<span class="micro">${S.slot} ${i + 1}</span><span class="ars-price">${price(p)}</span>`,
-          () => this.act('arsenal-slot-buy', () => this.d.buySlot()), `Buy slot ${i + 1} for ${p} Cores`));
+        slots.append(this.card('arsenal-slot-buy', `ars-slot buy ${l.cores >= p ? 'afford' : 'locked'}`, `<span class="micro">${t('arsenal.slot', { n: i + 1 })}</span><span class="ars-price">${price(p)}</span>`,
+          () => this.act('arsenal-slot-buy', () => this.d.buySlot()), t('arsenal.buySlot', { n: i + 1, p })));
       } else {
-        slots.append(elHtml('div', { class: 'ars-card ars-slot locked far' }, `<span class="micro">${S.slot} ${i + 1}</span><span class="ars-price">${price(this.d.slotPrices[i]!)}</span>`));
+        slots.append(elHtml('div', { class: 'ars-card ars-slot locked far' }, `<span class="micro">${t('arsenal.slot', { n: i + 1 })}</span><span class="ars-price">${price(this.d.slotPrices[i]!)}</span>`));
       }
     }
     const grid = el('div', { class: 'ars-grid' });
@@ -207,33 +179,36 @@ export class ArsenalView {
       const owned = l.perks.includes(id);
       const on = l.equipped.includes(id);
       const state = on ? 'on' : owned ? 'owned' : l.cores >= p.price ? 'afford' : 'locked';
-      const foot = on ? `<span class="ars-state">${S.equipped}</span>` : owned ? `<span class="ars-state">${S.equip}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
-      grid.append(this.card(`perk-${id}`, `perk ${state}`, `<b>${p.name}</b><span class="ars-eff">${p.effect}</span>${foot}`,
+      const foot = on ? `<span class="ars-state">${t('arsenal.equipped')}</span>` : owned ? `<span class="ars-state">${t('arsenal.equip')}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
+      const name = td(`perk.${id}.name`, p.name);
+      const effect = td(`perk.${id}.desc`, p.effect);
+      grid.append(this.card(`perk-${id}`, `perk ${state}`, `<b>${name}</b><span class="ars-eff">${effect}</span>${foot}`,
         () => this.act(`perk-${id}`, () => (owned ? this.d.toggleEquip(id) : this.d.buyPerk(id)), owned),
-        `${p.name}: ${p.effect}. ${on ? S.equipped : owned ? S.equip : `${p.price} ${S.cores}`}`));
+        `${name}: ${effect}. ${on ? t('arsenal.equipped') : owned ? t('arsenal.equip') : `${p.price} ${t('cores')}`}`));
     }
     const muts = el('div', { class: 'ars-grid small' });
     for (const id of this.d.mutators) {
       const have = this.d.isUnlocked(id);
       const pr = this.d.unlockPrice(id);
       const state = have ? 'owned' : l.cores >= pr ? 'afford' : 'locked';
-      const foot = have ? `<span class="ars-state">${S.unlocked}</span>` : `<span class="ars-price">${price(pr)}</span>`;
-      muts.append(this.card(`unlock-${id}`, `mut ${state}`, `<b>${MUTATOR_NAMES[id]}</b>${foot}`,
-        () => (have ? undefined : this.act(`unlock-${id}`, () => this.d.buyUnlock(id))), `${MUTATOR_NAMES[id]} mutator. ${have ? S.unlocked : `${pr} ${S.cores}`}`));
+      const foot = have ? `<span class="ars-state">${t('arsenal.unlocked')}</span>` : `<span class="ars-price">${price(pr)}</span>`;
+      const name = td(`mutator.${id}`, MUTATORS[id].name);
+      muts.append(this.card(`unlock-${id}`, `mut ${state}`, `<b>${name}</b>${foot}`,
+        () => (have ? undefined : this.act(`unlock-${id}`, () => this.d.buyUnlock(id))), `${t('arsenal.mutatorLabel', { name })}. ${have ? t('arsenal.unlocked') : `${pr} ${t('cores')}`}`));
     }
-    const out = [this.section(S.slots, S.perksNote), slots, grid, this.section(S.mutators), muts];
+    const out = [this.section(t('arsenal.loadout'), t('arsenal.perksNote')), slots, grid, this.section(t('arsenal.mutators')), muts];
     const items = this.d.content();
     if (items.length) {
       const content = el('div', { class: 'ars-grid small' });
       for (const c of items) {
         const have = this.d.isUnlocked(c.id);
         const state = have ? 'owned' : l.cores >= c.price ? 'afford' : 'locked';
-        const foot = have ? `<span class="ars-state">${S.unlocked}</span>` : `<span class="ars-price">${price(c.price)}</span>`;
-        const name = c.name.toUpperCase();
+        const foot = have ? `<span class="ars-state">${t('arsenal.unlocked')}</span>` : `<span class="ars-price">${price(c.price)}</span>`;
+        const name = upper(td(c.kind === 'turret' ? `turret.${c.id}.name` : `map.${c.id}`, c.name));
         content.append(this.card(`unlock-${c.id}`, `mut ${state}`, `<b>${name}</b>${foot}`,
-          () => (have ? undefined : this.act(`unlock-${c.id}`, () => this.d.buyUnlock(c.id))), `${name} ${c.kind}. ${have ? S.unlocked : `${c.price} ${S.cores}`}`));
+          () => (have ? undefined : this.act(`unlock-${c.id}`, () => this.d.buyUnlock(c.id))), `${name} ${t(`arsenal.kind.${c.kind}`)}. ${have ? t('arsenal.unlocked') : `${c.price} ${t('cores')}`}`));
       }
-      out.push(this.section(S.content), content);
+      out.push(this.section(t('arsenal.content')), content);
     }
     return out;
   }
@@ -243,18 +218,20 @@ export class ArsenalView {
     const done = FEATS.filter((f) => this.d.featUnlocked(f.id)).length;
     const out: HTMLElement[] = [];
     const head = el('div', { class: 'ars-sec' });
-    head.append(el('span', { class: 'micro' }, S.featsDone), el('b', { class: 'num ars-count', 'data-testid': 'feats-count' }, `${done} / ${FEATS.length}`));
+    head.append(el('span', { class: 'micro' }, t('arsenal.unlocked')), el('b', { class: 'num ars-count', 'data-testid': 'feats-count' }, `${done} / ${FEATS.length}`));
     out.push(head);
     for (const g of FEAT_GROUPS) {
-      out.push(this.section(S.groups[g]));
+      out.push(this.section(t(`group.${g}`)));
       const grid = el('div', { class: 'ars-grid feats' });
       for (const f of FEATS.filter((x) => x.group === g)) {
         const got = this.d.featUnlocked(f.id);
         const prog = got ? null : this.d.featProgress(f);
         const pips = [1, 2, 3].map((i) => `<i class="${i <= f.tier ? 'on' : ''}"></i>`).join('');
         const bar = prog ? `<span class="ars-bar" style="--p:${Math.round((prog[0] / prog[1]) * 100)}%"><span class="num">${esc(prog[0])} / ${esc(prog[1])}</span></span>` : '';
-        const cell = elHtml('div', { class: `ars-card feat ${got ? 'got' : ''}`, 'data-testid': `feat-${f.id}`, role: 'group', 'aria-label': `${f.name}: ${f.desc}${got ? ', unlocked' : ''}` },
-          `<span class="ars-pips" aria-hidden="true">${pips}</span><b>${f.name}</b><span class="ars-eff">${f.desc}</span>${bar}<span class="ars-reward">+${this.d.featCores(f.id)}${CORE}</span>`);
+        const name = td(`feat.${f.id}.name`, f.name);
+        const desc = td(`feat.${f.id}.desc`, f.desc);
+        const cell = elHtml('div', { class: `ars-card feat ${got ? 'got' : ''}`, 'data-testid': `feat-${f.id}`, role: 'group', 'aria-label': `${name}: ${desc}${got ? `, ${t('arsenal.unlocked')}` : ''}` },
+          `<span class="ars-pips" aria-hidden="true">${pips}</span><b>${name}</b><span class="ars-eff">${desc}</span>${bar}<span class="ars-reward">+${this.d.featCores(f.id)}${CORE}</span>`);
         grid.append(cell);
       }
       out.push(grid);
@@ -264,17 +241,17 @@ export class ArsenalView {
 
   // ---- MEDALS ----
   private medals(): HTMLElement[] {
-    const out: HTMLElement[] = [this.section(S.tabs.medals, S.medalsNote)];
+    const out: HTMLElement[] = [this.section(t('arsenal.tab.medals'), t('arsenal.medalsNote'))];
     for (const map of this.d.maps()) {
-      const table = el('div', { class: 'ars-medals', role: 'table', 'aria-label': S.maps[map] ?? map.toUpperCase() });
-      table.append(el('div', { class: 'ars-mhead micro', role: 'columnheader' }, S.maps[map] ?? map.toUpperCase()));
-      for (const dif of DIFFICULTY_IDS) table.append(el('div', { class: 'ars-mhead micro', role: 'columnheader' }, S.diffs[dif]));
+      const table = el('div', { class: 'ars-medals', role: 'table', 'aria-label': td(`map.${map}`, map.toUpperCase()) });
+      table.append(el('div', { class: 'ars-mhead micro', role: 'columnheader' }, td(`map.${map}`, map.toUpperCase())));
+      for (const dif of DIFFICULTY_IDS) table.append(el('div', { class: 'ars-mhead micro', role: 'columnheader' }, t(`difficulty.${dif}`)));
       for (const len of LENGTH_IDS) {
-        table.append(el('div', { class: 'ars-mrow micro', role: 'rowheader' }, S.lengths[len]));
+        table.append(el('div', { class: 'ars-mrow micro', role: 'rowheader' }, t(`length.${len}`)));
         for (const dif of DIFFICULTY_IDS) {
           const m = this.d.medal(map, len, dif);
           table.append(elHtml('div', { class: `ars-medal ${m ?? 'none'}`, role: 'cell', 'data-testid': `arsenal-medal-${map}-${len}-${dif}` },
-            m ? `<i aria-hidden="true"></i>${esc(S.medal[m] ?? '')}` : S.medal.none));
+            m ? `<i aria-hidden="true"></i>${esc(td(`medal.${m}`, ''))}` : '—'));
         }
       }
       out.push(table);
@@ -291,13 +268,14 @@ export class ArsenalView {
       const on = l.palette === id;
       const state = on ? 'on' : have ? 'owned' : l.cores >= p.price ? 'afford' : 'locked';
       const sw = `linear-gradient(90deg, ${cssHex(p.fire[1])} 0%, ${cssHex(p.fireball[1])} 30%, ${cssHex(p.spark[0])} 55%, ${cssHex(p.ring)} 75%, ${cssHex(p.trail[1])} 100%)`;
-      const foot = on ? `<span class="ars-state">${S.active}</span>` : have ? `<span class="ars-state">${S.select}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
-      const b = this.card(`palette-${id}`, `pal ${state}`, `<span class="ars-swatch" style="background:${sw}"></span><b>${p.name}</b>${foot}`,
+      const foot = on ? `<span class="ars-state">${t('arsenal.active')}</span>` : have ? `<span class="ars-state">${t('arsenal.select')}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
+      const name = td(`palette.${id}`, p.name);
+      const b = this.card(`palette-${id}`, `pal ${state}`, `<span class="ars-swatch" style="background:${sw}"></span><b>${name}</b>${foot}`,
         () => this.act(`palette-${id}`, () => (have ? this.d.setPalette(id) : this.d.buyUnlock(id)), have),
-        `${p.name} palette. ${on ? S.active : have ? S.select : `${p.price} ${S.cores}`}`);
+        `${t('arsenal.paletteLabel', { name })}. ${on ? t('arsenal.active') : have ? t('arsenal.select') : `${p.price} ${t('cores')}`}`);
       grid.append(b);
     }
-    return [this.section(S.tabs.style), grid];
+    return [this.section(t('arsenal.tab.style')), grid];
   }
 
   setVisible(on: boolean): void {

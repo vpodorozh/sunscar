@@ -1,5 +1,7 @@
 // Settings wiring (roadmap 1.3): SETTINGS buttons in the pause and start screens, the overlay panel, and live
 // application of the stored settings to shake, hit-stop, flashes, damage numbers, volumes and start speed.
+import { getLocale, resolveLocale, t } from '../../ui/i18n';
+import { localeSlice } from '../slices/locale';
 import { el } from '../../ui/dom';
 import { createSettingsPanel } from '../../ui/settings';
 import type { AppContext, Feature } from '../features';
@@ -43,7 +45,13 @@ function init(ctx: AppContext): void {
   ctx.bus.on('run_start', () => { if (!speedGiven) game.setSpeed(settings.get().speed); });
 
   // ---- panel ----
-  const panel = createSettingsPanel(settings, () => close());
+  const locale = localeSlice(ctx.profile);
+  /** The language the page was built with; a different choice applies by reloading. */
+  const shownLocale = getLocale();
+  const panel = createSettingsPanel(settings, () => close(), {
+    value: locale.get().pref,
+    onChange: (pref) => locale.update((d) => { d.pref = pref; }),
+  });
   ctx.overlay.append(panel.root);
   let open: { host: HTMLElement; trigger: HTMLElement; inerted: HTMLElement[] } | null = null;
 
@@ -61,10 +69,16 @@ function init(ctx: AppContext): void {
     for (const n of inerted) n.inert = false;
     panel.root.classList.add('hidden');
     trigger.focus();
+    // on the start screen nothing is lost by reloading at once; mid-run the choice waits for the next load
+    const { pref, portal: host } = locale.get();
+    if (game.state.phase === 'menu' && !game.loop.paused && resolveLocale(pref, host, navigator.languages) !== shownLocale) {
+      ctx.profile.flush();
+      location.reload();
+    }
   }
 
   const button = (host: HTMLElement, testId: string): HTMLButtonElement => {
-    const b = el('button', { class: 'ghost', 'data-testid': testId, 'aria-haspopup': 'dialog' }, 'SETTINGS');
+    const b = el('button', { class: 'ghost', 'data-testid': testId, 'aria-haspopup': 'dialog' }, t('settings.title'));
     b.addEventListener('click', () => {
       const inerted = [ctx.hudRoot, ...(Array.from(ctx.overlay.children) as HTMLElement[]).filter((n) => n !== panel.root)];
       for (const n of inerted) n.inert = true;

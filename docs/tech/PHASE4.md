@@ -267,6 +267,16 @@ code v1 drops the rule).
 **Tests:** pinned weeks incl. 2026-W53, 2032-W53 and year boundaries; rule mods; reward rules; e2e weekly card visible
 and starts the right config.
 
+**P4-E deviations**
+- `src/sim` is untouched (P4-F was running in parallel): combo callouts are translated in the HUD by their English
+  word (`callout.<WORD>`), and data names by id (`td()` falls back to the data text for ids not catalogued, e.g. new
+  maps). `tests/unit/i18n.test.ts` keeps `locales/en.ts` equal to the data.
+- The language setting applies by reload (at once on the start screen, otherwise on the next load).
+- The portal locale (CrazyGames `SDK.user.systemInfo.locale`) arrives after the UI is built, so it is stored and used
+  from the next load. Poki documents no locale call.
+- Catalogues are bundled, not lazy-loaded. Static `index.html` text, `?stats` / `?debug` panels and key caps stay English.
+- All non-English catalogues are machine drafts (`// review`).
+
 ---
 
 ## P4-E — Localisation (sonnet, alone, after A–D merge)

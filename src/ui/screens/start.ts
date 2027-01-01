@@ -1,4 +1,5 @@
 // Start screen. Slots (top to bottom): modes (below title), resume (above START), daily, meta, footer.
+import { t } from '../i18n';
 import { flags } from '../../app/profile';
 import { el, elHtml, Text } from '../dom';
 import { legendLine } from './legend';
@@ -9,7 +10,7 @@ export type StartSlot = (typeof START_SLOTS)[number];
 
 /** Portrait-only nudge on the start screen; dismissal is remembered in `flags.rotateHintSeen`. */
 function rotateHint(): HTMLElement {
-  const chip = elHtml('button', { class: 'rotate-hint', 'data-testid': 'rotate-hint' }, 'ROTATE FOR A WIDER VIEW <b aria-label="Dismiss">✕</b>');
+  const chip = elHtml('button', { class: 'rotate-hint', 'data-testid': 'rotate-hint' }, `${t('start.rotate')} <b aria-label="${t('start.dismiss')}">✕</b>`);
   const sync = () => chip.classList.toggle('hidden', flags.get().rotateHintSeen);
   sync();
   flags.subscribe(sync);
@@ -24,10 +25,10 @@ export class StartScreen implements ScreenHandle<StartSlot> {
 
   constructor(onStart: () => void) {
     this.root = el('div', { class: 'screen start' });
-    const startBtn = elHtml('button', { class: 'big', 'data-testid': 'start-button' }, 'START <kbd>SPACE</kbd>');
+    const startBtn = elHtml('button', { class: 'big', 'data-testid': 'start-button' }, `${t('start.start')} <kbd>SPACE</kbd>`);
     startBtn.addEventListener('click', () => onStart());
     const s = (id: StartSlot) => this.slots.get(id);
-    const kicker = el('div', { class: 'kicker micro', 'data-testid': 'start-kicker' }, 'FORTRESS DEFENSE');
+    const kicker = el('div', { class: 'kicker micro', 'data-testid': 'start-kicker' }, t('start.kicker'));
     this.kicker = new Text(kicker);
     this.root.append(
       kicker,
@@ -47,7 +48,7 @@ export class StartScreen implements ScreenHandle<StartSlot> {
   slot(id: StartSlot): HTMLElement { return this.slots.get(id); }
 
   /** Kicker line for the run START will play (mode / daily / challenge): its wave count, or none. */
-  setWaves(n: number | null): void { this.kicker.set(n ? `FORTRESS DEFENSE · ${n} WAVES` : 'FORTRESS DEFENSE'); }
+  setWaves(n: number | null): void { this.kicker.set(n ? t('start.kickerWaves', { n }) : t('start.kicker')); }
 
   setVisible(on: boolean): void { this.root.classList.toggle('hidden', !on); }
 }

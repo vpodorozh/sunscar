@@ -1,5 +1,6 @@
 // Weekly Operations (roadmap 4.5): the card under the Daily Strike, and on a won ranked operation its own medal,
 // the Cores (once per week and difficulty, half for past weeks) and the Scorched Month badge.
+import { td } from '../../ui/i18n';
 import { MUTATORS } from '../../sim/data/mutators';
 import { OP_RULES } from '../../sim/data/operations';
 import { getMap } from '../../sim/map';
@@ -76,9 +77,9 @@ function init(ctx: AppContext): void {
     const data = slice.get();
     const month = weekMonth(week);
     panel.render({
-      week, current: back === 0, first: index === 0, rule: rule.name, effect: rule.effect,
-      map: getMap(op.map).name.replace(/^THE\s+/, ''), length: op.length!, difficulty,
-      mutator: MUTATORS[op.mutators![0]!].name, medals: data.medals[week] ?? {},
+      week, current: back === 0, first: index === 0, rule: td(`oprule.${op.rule!}.name`, rule.name), effect: td(`oprule.${op.rule!}.effect`, rule.effect),
+      map: td(`map.${op.map}.short`, getMap(op.map!).name), length: op.length!, difficulty,
+      mutator: td(`mutator.${op.mutators![0]!}`, MUTATORS[op.mutators![0]!].name), medals: data.medals[week] ?? {},
       month, badge: scorchedMonth(data, month),
     });
   }

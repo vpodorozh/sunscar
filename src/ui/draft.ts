@@ -1,11 +1,10 @@
 // Gauntlet boon draft overlay (P3-D): three cards slam in from below, pick one with a single tap or key 1/2/3. No
 // reading beyond a name and one line; stack pips show how deep a boon already runs. The game keeps running (slow-mo
 // is the feature's job); nothing here pauses or blocks the HUD outside the card row.
+import { t, td } from './i18n';
 import { BOONS, isBoonId } from '../sim/data/boons';
 import { el } from './dom';
 import './css/draft.css';
-
-const S = { kicker: (w: number) => `GAUNTLET · WAVE ${w}`, pick: 'PICK ONE', best: (w: number) => `BEST W${w}` } as const;
 
 export interface DraftView { options: readonly string[]; wave: number; stacks: Readonly<Record<string, number>>; bestWave: number | null }
 
@@ -23,10 +22,10 @@ export class DraftOverlay {
   onPick: ((id: string) => void) | null = null;
 
   constructor(host: HTMLElement) {
-    this.root = el('div', { class: 'draft hidden', 'data-testid': 'draft', role: 'dialog', 'aria-modal': 'false', 'aria-label': S.pick });
+    this.root = el('div', { class: 'draft hidden', 'data-testid': 'draft', role: 'dialog', 'aria-modal': 'false', 'aria-label': t('draft.pick') });
     const head = el('div', { class: 'draft-head' });
     this.kicker = el('span', { class: 'micro draft-kicker' });
-    const pick = el('span', { class: 'draft-pick' }, S.pick);
+    const pick = el('span', { class: 'draft-pick' }, t('draft.pick'));
     this.best = el('span', { class: 'micro draft-best num' });
     head.append(this.kicker, pick, this.best);
     this.row = el('div', { class: 'draft-row' });
@@ -42,8 +41,8 @@ export class DraftOverlay {
     if (key === this.key) return;
     this.clearExit();
     this.key = key;
-    this.kicker.textContent = S.kicker(v.wave);
-    this.best.textContent = v.bestWave ? S.best(v.bestWave) : '';
+    this.kicker.textContent = t('draft.kicker', { n: v.wave });
+    this.best.textContent = v.bestWave ? t('draft.best', { n: v.bestWave }) : '';
     this.row.replaceChildren();
     v.options.forEach((id, i) => {
       if (!isBoonId(id)) return;
@@ -61,8 +60,8 @@ export class DraftOverlay {
         top.append(pips);
       }
       const cash = b.effects.find((e) => e.k === 'money');
-      const line = cash && cash.k === 'money' ? `+${cash.base + cash.perWave * v.wave} Solite now` : b.line;
-      card.append(top, el('span', { class: 'draft-name' }, b.name), el('span', { class: 'draft-line' }, line));
+      const line = cash && cash.k === 'money' ? t('draft.cash', { n: cash.base + cash.perWave * v.wave }) : td(`boon.${id}.line`, b.line);
+      card.append(top, el('span', { class: 'draft-name' }, td(`boon.${id}.name`, b.name)), el('span', { class: 'draft-line' }, line));
       card.addEventListener('pointerdown', (e) => e.stopPropagation());
       card.addEventListener('click', (e) => { e.stopPropagation(); this.pick(i); });
       this.row.append(card);

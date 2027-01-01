@@ -5,6 +5,7 @@
 //   Feats pay in features/feats.ts, dailies in P2-D — all through grantCores.
 // - ARSENAL button in the start screen `meta` slot opens the overlay (never reachable from the over screen).
 // - Over screen `rewards` slot: the Cores this run paid, counted up (below the button row; RETRY stays first).
+import { t, type MsgId } from '../../ui/i18n';
 import type { FeatDef } from '../../sim/data/feats';
 import { computeScore, hasWon } from '../../sim/score';
 import { registeredMaps } from '../../sim/map';
@@ -25,11 +26,10 @@ import { featsSlice } from '../slices/feats';
 import { medalCell, medalsSlice } from '../slices/medals';
 import { isRankedConfig } from './bests';
 
-const S = {
-  open: 'ARSENAL',
-  total: 'CORES',
-  reasons: { run: 'RUN', medal: 'MEDAL', feat: 'FEATS', daily: 'DAILY', operation: 'OPERATION' } as Partial<Record<CoresReason, string>>,
-} as const;
+const REASONS = {
+  run: 'reason.run', medal: 'reason.medal', feat: 'reason.feat', daily: 'reason.daily', operation: 'reason.operation',
+} as const satisfies Partial<Record<CoresReason, MsgId>>;
+type ShownReason = keyof typeof REASONS;
 
 /** featsSlice.progress key holding the Cores a medal cell has paid (idempotent first-medal bonus). */
 export const medalPaidKey = (cell: string) => `medalPaid:${cell}`;
@@ -103,10 +103,10 @@ function init(ctx: AppContext): void {
     if (total <= 0) { rewards.replaceChildren(); return; }
     const totalEl = el('div', { class: 'rc-total' });
     const n = el('span', { class: 'num', 'data-testid': 'rewards-cores-total' });
-    totalEl.append(el('i', { class: 'ars-core lg', 'aria-hidden': 'true' }), el('span', {}, '+'), n, el('small', {}, S.total));
-    const lines = (Object.keys(S.reasons) as CoresReason[]).filter((r) => (tally[r] ?? 0) > 0)
+    totalEl.append(el('i', { class: 'ars-core lg', 'aria-hidden': 'true' }), el('span', {}, '+'), n, el('small', {}, t('cores')));
+    const lines = (Object.keys(REASONS) as ShownReason[]).filter((r) => (tally[r] ?? 0) > 0)
       .map((r, i) => {
-        const line = el('span', { class: 'rc-line' }, `${S.reasons[r]} `);
+        const line = el('span', { class: 'rc-line' }, `${t(REASONS[r])} `);
         line.append(el('b', { class: 'num' }, `+${tally[r]}`));
         line.style.animationDelay = `${120 + i * 110}ms`;
         return line;
@@ -134,7 +134,7 @@ function init(ctx: AppContext): void {
     if (e.delta > 0) newSinceOpen = true;
     syncButton();
     const over = game.state.phase === 'won' || game.state.phase === 'lost';
-    if (!over || e.delta <= 0 || !(e.reason in S.reasons)) return;
+    if (!over || e.delta <= 0 || !(e.reason in REASONS)) return;
     tally[e.reason] = (tally[e.reason] ?? 0) + e.delta;
     renderRewards();
   });
@@ -142,12 +142,12 @@ function init(ctx: AppContext): void {
   // ---- ARSENAL button + overlay ----
   const openBtn = el('button', { class: 'ghost ars-open', 'data-testid': 'arsenal-open', 'aria-haspopup': 'dialog' });
   const openN = el('span', { class: 'ars-open-n num', 'data-testid': 'arsenal-open-cores' });
-  openBtn.append(el('span', {}, S.open), el('i', { class: 'ars-core', 'aria-hidden': 'true' }), openN);
+  openBtn.append(el('span', {}, t('arsenal.title')), el('i', { class: 'ars-core', 'aria-hidden': 'true' }), openN);
   const syncButton = () => {
     const d = slice.get();
     openN.textContent = String(d.cores);
     openBtn.classList.toggle('new', newSinceOpen && canBuySomething(d));
-    openBtn.setAttribute('aria-label', `${S.open}, ${d.cores} ${S.total}`);
+    openBtn.setAttribute('aria-label', `${t('arsenal.title')}, ${d.cores} ${t('cores')}`);
   };
   syncButton();
   ctx.screens.start.slot('meta').prepend(openBtn);

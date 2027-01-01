@@ -6,6 +6,7 @@ import type { PortalAdapter } from './types';
 interface Settings { muteAudio?: boolean }
 interface CrazySdk {
   init(): Promise<void>;
+  user?: { systemInfo?: { locale?: string } };
   game: {
     gameplayStart(): void;
     gameplayStop(): void;
@@ -46,6 +47,7 @@ export function createCrazyGames(): PortalAdapter {
     gameplayStart() { q.call(() => sdk()!.game.gameplayStart()); },
     gameplayStop() { q.call(() => sdk()!.game.gameplayStop()); },
     happyMoment() { q.call(() => sdk()!.game.happytime()); },
+    locale() { try { return sdk()?.user?.systemInfo?.locale; } catch { return undefined; } },
     muteChanged() {},
     openLink() {},
     onHostMute(cb) {

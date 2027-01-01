@@ -2,22 +2,13 @@
 // disclosure. Mounted in the start screen `modes` slot; START stays the one click that starts the run.
 // Keyboard: Tab moves between rows, arrows move within a row (and select), Enter starts (Space reaches the global
 // START shortcut). Mutator toggles take Space / Enter themselves.
+import { formatNumber, t } from './i18n';
 import type { Medal } from '../app/bus';
 import type { LastRunData } from '../app/slices/lastRun';
 import type { DifficultyId, LengthId, MapId, MutatorId } from '../sim/ids';
 import { el } from './dom';
 import { MedalBadge } from './medals';
 import './css/select.css';
-
-const S = {
-  map: 'MAP',
-  length: 'LENGTH',
-  difficulty: 'DIFFICULTY',
-  mutators: 'MUTATORS',
-  noMedals: 'NO MEDALS',
-  done: 'DONE',
-  waves: 'W',
-} as const;
 
 export interface SelectOption<T extends string> { id: T; name: string; sub?: string }
 export interface MutatorOption { id: MutatorId; name: string; glyph: string; scoreMult: number }
@@ -40,7 +31,7 @@ export interface SelectStripOptions {
 
 type RowKey = 'map' | 'length' | 'difficulty';
 
-const fmtMult = (m: number) => `×${m.toFixed(2)}`;
+const fmtMult = (m: number) => `×${formatNumber(m, { minimumFractionDigits: 2, maximumFractionDigits: 2 })}`;
 
 export class SelectStrip {
   readonly root: HTMLElement;
@@ -59,9 +50,9 @@ export class SelectStrip {
     this.root = el('div', { class: 'sel', 'data-testid': 'select-strip' });
     const grid = el('div', { class: 'sel-grid' });
     grid.append(
-      this.row('map', S.map, o.maps),
-      this.row('length', S.length, o.lengths),
-      this.row('difficulty', S.difficulty, o.difficulties),
+      this.row('map', t('select.map'), o.maps),
+      this.row('length', t('select.length'), o.lengths),
+      this.row('difficulty', t('select.difficulty'), o.difficulties),
     );
 
     this.disclosure = el('button', {
@@ -73,20 +64,20 @@ export class SelectStrip {
     this.disclosure.addEventListener('keydown', (e) => {
       if (e.key === ' ' || e.key === 'Enter') { e.stopPropagation(); } // native click toggles; not START
     });
-    this.note = el('span', { class: 'sel-note micro' }, S.noMedals);
+    this.note = el('span', { class: 'sel-note micro' }, t('select.noMedals'));
     const discRow = el('div', { class: 'sel-discrow' });
     discRow.append(this.disclosure, this.note);
     grid.append(discRow);
 
     this.backdrop = el('div', { class: 'sel-backdrop hidden' });
     this.backdrop.addEventListener('click', () => this.setOpen(false));
-    this.panel = el('div', { class: 'sel-panel hidden', id: 'sel-mut-panel', role: 'group', 'aria-label': S.mutators });
+    this.panel = el('div', { class: 'sel-panel hidden', id: 'sel-mut-panel', role: 'group', 'aria-label': t('arsenal.mutators') });
     const list = el('div', { class: 'sel-mutlist' });
     for (const m of o.mutators) list.append(this.mutatorToggle(m));
-    const done = el('button', { class: 'sel-done', type: 'button', 'data-testid': 'select-mutators-done' }, S.done);
+    const done = el('button', { class: 'sel-done', type: 'button', 'data-testid': 'select-mutators-done' }, t('common.done'));
     done.addEventListener('click', () => this.setOpen(false));
     done.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
-    this.panel.append(el('div', { class: 'sel-panel-h micro' }, S.mutators), list, done);
+    this.panel.append(el('div', { class: 'sel-panel-h micro' }, t('arsenal.mutators')), list, done);
     this.panel.addEventListener('keydown', (e) => {
       if (e.key === 'Escape') { e.stopPropagation(); this.setOpen(false, true); }
     });
@@ -131,7 +122,7 @@ export class SelectStrip {
       if (on) mult *= m.scoreMult;
     }
     const n = v.mutators.length;
-    this.discLabel.textContent = n ? `${S.mutators} ${n} · ${fmtMult(mult)}` : S.mutators;
+    this.discLabel.textContent = n ? `${t('arsenal.mutators')} ${n} · ${fmtMult(mult)}` : t('arsenal.mutators');
     this.disclosure.classList.toggle('on', n > 0);
     this.disclosure.hidden = shown === 0 && n === 0;
     this.note.hidden = n === 0;
