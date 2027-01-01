@@ -327,6 +327,27 @@ export const es: Catalog = {
   'map.glasspan.short': 'VIDRIO', // review
   'map.twinmaw': 'FAUCES GEMELAS', // review
   'map.twinmaw.short': 'FAUCES', // review
+  // ── MAPS2 ──
+  'map.mirage': 'HONDONADA ESPEJISMO', // review
+  'map.mirage.short': 'ESPEJISMO', // review
+  'map.wadi': 'UADI ANEGADO', // review
+  'map.wadi.short': 'UADI', // review
+  'map.nightbloom': 'FLOR NOCTURNA', // review
+  'map.nightbloom.short': 'FLOR NOCTURNA', // review
+  'mech.grove.row': 'ARBOLEDA {stage}/{max} · +{pct}% DAÑO', // review
+  'mech.grove.hint': 'Las plataformas de arboleda crecen con cada oleada superada', // review
+  'mech.ford': 'VADO', // review
+  'mech.flood.warn': 'RIADA {time}', // review
+  'mech.flood.on': 'INUNDADO {time}', // review
+  'mech.flood.tag': 'RIADA', // review
+  'mech.flood.low': 'TERRENO BAJO · se inunda', // review
+  'mech.flood.hint': 'El cauce se inunda: las plataformas bajas quedan bajo el agua y la columna toma la orilla', // review
+  'mech.gate': 'COMPUERTA', // review
+  'mech.gate.title': 'Cambiar la compuerta de arena (G)', // review
+  'mech.gate.north': 'NORTE', // review
+  'mech.gate.south': 'SUR', // review
+  'mech.bloom.row': 'FLORACIÓN +{pct}% DAÑO', // review
+  'mech.gate.hint': 'Un ramal vacío florece: sus torretas golpean más fuerte', // review
   'map.gen': 'INEXPLORADO', // review
   'map.gen.short': 'INEXPLORADO', // review
   'map.gen.code': 'INEXPLORADO {code}', // review

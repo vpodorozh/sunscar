@@ -46,6 +46,10 @@ export const OVERRIDES: Partial<Record<CellKey, Partial<Band>>> = {
   'scar:skirmish:scorched': SKIRMISH_SCORCHED,
   'glasspan:skirmish:scorched': SKIRMISH_SCORCHED,
   'twinmaw:skirmish:scorched': SKIRMISH_SCORCHED,
+  // MAPS2: same reason as the phase-3 maps (shared waves 1–10 between Skirmish and Siege)
+  'mirage:skirmish:scorched': SKIRMISH_SCORCHED,
+  'wadi:skirmish:scorched': SKIRMISH_SCORCHED,
+  'nightbloom:skirmish:scorched': SKIRMISH_SCORCHED,
 };
 
 export const cellKey = (map: MapId, length: LengthId, difficulty: DifficultyId): CellKey => `${map}:${length}:${difficulty}`;

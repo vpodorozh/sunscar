@@ -53,13 +53,16 @@ export type Command =
   | { c: 'castOrbital'; x: number; z: number }
   | { c: 'castOvercharge' }
   | { c: 'chooseBoon'; id: string }
-  | { c: 'continueEndless' };
+  | { c: 'continueEndless' }
+  /** MAPS2 map mechanic action (Nightbloom gate = 0); id 0–15. Opcode appended last: older builds reject it. */
+  | { c: 'mapAction'; id: number };
 
 export type CommandName = Command['c'];
 /** Opcode order is part of the link format: APPEND-ONLY. */
 export const COMMAND_CODES: readonly CommandName[] = [
   'start', 'placeTurret', 'upgradeTurret', 'chooseBranch', 'sellTurret', 'setTargetMode', 'cycleTargetMode',
   'callNextWave', 'upgradeCannon', 'fireCannon', 'castOrbital', 'castOvercharge', 'chooseBoon', 'continueEndless',
+  'mapAction', // MAPS2
 ];
 
 export interface LoggedCommand { tick: number; cmd: Command }
@@ -152,6 +155,8 @@ export function validateCommand(v: unknown): Command | null {
       return xz() ? { c: o.c, x: o.x as number, z: o.z as number } : null;
     case 'chooseBoon':
       return typeof o.id === 'string' && BOON_CODES.includes(o.id) ? { c: 'chooseBoon', id: o.id } : null;
+    case 'mapAction':
+      return isInt(o.id, 0, 15) ? { c: 'mapAction', id: o.id } : null;
     default:
       return null;
   }
@@ -199,6 +204,7 @@ export function applyCommand(s: GameState, c: Command): Result {
     case 'castOvercharge': return cmd.castOvercharge(s);
     case 'chooseBoon': return cmd.chooseBoon(s, c.id);
     case 'continueEndless': return cmd.continueEndless(s);
+    case 'mapAction': return cmd.mapAction(s, c.id);
   }
 }
 

@@ -4,6 +4,7 @@ import { OPENING } from './data/opening';
 import { TURRETS } from './data/turrets';
 import { startMoneyForWave } from './economy';
 import { mapOf, mapOfConfig } from './map';
+import { initMech } from './mechanics';
 import { buildMods } from './mods';
 import { getWaveDef } from './waves';
 import type { GameConfig, GameState, Turret } from './types';
@@ -63,6 +64,7 @@ export function createGame(config: GameConfig): GameState {
     nextId: 1, events: [], config: { ...config, seed }, gameOverEmitted: false,
     mods,
   };
+  initMech(s); // mech: MAPS2 map mechanic (assigns s.mech only when the map has one)
   if (openingActive(config)) placeOpeningTurrets(s);
   return s;
 }

@@ -1,7 +1,7 @@
 // Ordered id lists for phase-2 run options (PHASE2 §A.3). The ORDER is part of the run-code format (P2-D packs
 // indices / bitmasks), so these lists are APPEND-ONLY: never reorder, rename or remove an entry.
 
-export const MAP_IDS = ['scar', 'glasspan', 'twinmaw', 'gen'] as const; // registry: sim/data/maps; 'gen' = P4-F generated map (GameConfig.mapSeed)
+export const MAP_IDS = ['scar', 'glasspan', 'twinmaw', 'gen', 'mirage', 'wadi', 'nightbloom'] as const; // registry: sim/data/maps; 'gen' = P4-F generated map (GameConfig.mapSeed)
 export const LENGTH_IDS = ['skirmish', 'siege'] as const;
 export const DIFFICULTY_IDS = ['recruit', 'veteran', 'scorched'] as const;
 export const MUTATOR_IDS = [

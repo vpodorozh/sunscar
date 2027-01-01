@@ -48,11 +48,11 @@ export interface MapDef {
   /** Ground outline that the default camera framing keeps on screen; its bbox is the camera's play box. */
   cameraHull: [number, number][];
   /** Render palette / props / sky variant id. */
-  look: 'scar' | 'glass' | 'maw' | 'gen';
+  look: 'scar' | 'glass' | 'maw' | 'gen' | 'oasis' | 'wadi' | 'bloom';
   /** Seed for decorative prop scatter (render only; never read by the sim). */
   terrainSeed: number;
   /** Wave table id (only 'scar' exists in phase 2; sim/waves.ts resolves it). */
-  waves: 'scar' | 'glasspan' | 'twinmaw' | 'uncharted';
+  waves: 'scar' | 'glasspan' | 'twinmaw' | 'uncharted' | 'mirage' | 'wadi' | 'nightbloom';
   storm: 'table' | 'alternate';
   /** First-run opening: free turrets [padId, type]. */
   opening: [number, TurretType][];
@@ -61,7 +61,33 @@ export interface MapDef {
    * plan from lane coverage × turret botRole (sim/bot/build.ts autoPlan).
    */
   botPlan?: [number, TurretType][];
+  /** MAPS2 §1: the map's one mechanic as data (absent = none; GameState.mech stays absent too). */
+  mechanic?: MechanicDef;
 }
+
+/** MAPS2 §1.1: a map mechanic (sim/mechanics). */
+export type MechanicDef =
+  | { kind: 'grove'; pads: number[]; maxStage: number; dmgPerStage: number; rangePerStage: number;
+      fords: { lane: LaneId; from: number; to: number }[]; fordSlow: number }
+  | { kind: 'flood'; lane: LaneId; to: LaneId; fork: number; bedTo: number; lowPads: number[];
+      waves: number[]; endlessEvery: number; delay: number; bossDelay: number; warn: number; surge: number; hold: number; drain: number;
+      sweepFrac: number; sweepStun: number; sweepSpread: number; wade: number }
+  | { kind: 'gates'; fork: number; rejoin: number; branches: [LaneId, LaneId]; padBranch: number[];
+      cooldown: number; chargeTime: number; drainTime: number; maxBonus: number };
+
+/** Fields the core reads directly (core files never import sim/mechanics). */
+export interface MechCore {
+  /** Ground enemies whose lane distance crosses `d` this step move to lane `to` (null = no rerouting). */
+  fork?: { d: number; to: LaneId | null };
+  /** Per-pad multipliers on turret damage / range (absent = 1). Rebuilt by the mechanic, never mutated by the core. */
+  padDmg?: number[]; padRange?: number[];
+}
+export type MechState = MechCore & (
+  | { kind: 'grove'; stage: number[]; owner: number[]; cleared: number }
+  | { kind: 'flood'; phase: 0 | 1 | 2 | 3 | 4; t: number; next: number; front: number; wave: number; swept: number; floodKills: number; floods: number;
+      /** Pads already submerged by the running flood (index into lowPads order; 1 = under). */
+      under: number[] }
+  | { kind: 'gates'; open: 0 | 1; cd: number; charge: [number, number]; toggles: number });
 
 /**
  * Every rule number that length / difficulty / mutators / perks (and phase-3 boons) may change (OVERVIEW C-6).
@@ -261,6 +287,8 @@ export interface GameState {
   stormSide?: LaneId;
   /** P3-D Gauntlet boon draft; absent / null = no draft open. Option ids are P3-D's BoonId strings. */
   draft?: { options: string[]; wave: number } | null;
+  /** MAPS2: map mechanic state (absent on maps without a mechanic). */
+  mech?: MechState;
 }
 
 export interface GameConfig {
@@ -304,4 +332,6 @@ export interface Snapshot {
   abilities: { cannon: { level: number; cd: number }; orbital: { cd: number }; overcharge: { cd: number; active: boolean } };
   /** P3-D: open Gauntlet draft (copy of s.draft), null when none. */
   draft: { options: string[]; wave: number } | null;
+  /** MAPS2: deep copy of s.mech, null on maps without a mechanic. */
+  mech: MechState | null;
 }

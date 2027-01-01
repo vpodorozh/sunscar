@@ -27,8 +27,8 @@ const inside = (m: CompiledMap, p: Vec2) => p.x >= m.bounds.min.x && p.x <= m.bo
 const same = (a: Vec2, b: Vec2) => a.x === b.x && a.z === b.z;
 
 describe('P3-A map validity', () => {
-  it('both maps are registered after The Scar', () => {
-    expect(registeredMaps()).toEqual(['scar', ...NEW_MAPS]);
+  it('both maps are registered after The Scar (MAPS2: Mirage Hollow sits between them on the strip)', () => {
+    expect(registeredMaps().filter((id) => id === 'scar' || (NEW_MAPS as readonly string[]).includes(id))).toEqual(['scar', ...NEW_MAPS]);
   });
 
   for (const id of NEW_MAPS) {

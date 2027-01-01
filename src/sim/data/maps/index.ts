@@ -4,19 +4,25 @@
 import type { MapDef, MapId } from '../../types';
 import { GEN_SEEDS } from './genSeeds';
 import { GLASSPAN } from './glasspan';
+import { MIRAGE } from './mirage';
+import { NIGHTBLOOM } from './nightbloom';
 import { SCAR } from './scar';
 import { TWINMAW } from './twinmaw';
+import { WADI } from './wadi';
 
 export const DEFAULT_MAP: MapId = 'scar';
 
 export const MAPS: Partial<Record<MapId, MapDef>> = {
   scar: SCAR,
+  mirage: MIRAGE, // MAPS2: strip order = registry order (scar, mirage, glasspan, twinmaw, wadi, nightbloom)
   glasspan: GLASSPAN,
   twinmaw: TWINMAW,
+  wadi: WADI,
+  nightbloom: NIGHTBLOOM,
 };
 
 /** Generated maps (P4-F): the id, and the seed a 'gen' run without `mapSeed` plays (first validated seed). */
 export const GEN_MAP: MapId = 'gen';
 export const DEFAULT_GEN_SEED: number = GEN_SEEDS[0]!;
 
-export { GEN_SEEDS, GLASSPAN, SCAR, TWINMAW };
+export { GEN_SEEDS, GLASSPAN, MIRAGE, NIGHTBLOOM, SCAR, TWINMAW, WADI };

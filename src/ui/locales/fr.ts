@@ -327,6 +327,27 @@ export const fr: Catalog = {
   'map.glasspan.short': 'VERRE', // review
   'map.twinmaw': 'GUEULES JUMELLES', // review
   'map.twinmaw.short': 'GUEULES', // review
+  // ── MAPS2 ──
+  'map.mirage': 'CREUX DU MIRAGE', // review
+  'map.mirage.short': 'MIRAGE', // review
+  'map.wadi': 'OUED NOYÉ', // review
+  'map.wadi.short': 'OUED', // review
+  'map.nightbloom': 'FLEUR DE NUIT', // review
+  'map.nightbloom.short': 'FLEUR DE NUIT', // review
+  'mech.grove.row': 'BOSQUET {stage}/{max} · +{pct}% DÉG.', // review
+  'mech.grove.hint': 'Les plateformes de bosquet grandissent à chaque vague repoussée', // review
+  'mech.ford': 'GUÉ', // review
+  'mech.flood.warn': 'CRUE {time}', // review
+  'mech.flood.on': 'INONDÉ {time}', // review
+  'mech.flood.tag': 'CRUE', // review
+  'mech.flood.low': 'ZONE BASSE · inondable', // review
+  'mech.flood.hint': 'Le lit de l\'oued est inondé : les plateformes basses sombrent, la colonne prend la berge', // review
+  'mech.gate': 'VANNE', // review
+  'mech.gate.title': 'Basculer la vanne de sable (G)', // review
+  'mech.gate.north': 'NORD', // review
+  'mech.gate.south': 'SUD', // review
+  'mech.bloom.row': 'FLORAISON +{pct}% DÉG.', // review
+  'mech.gate.hint': 'Une branche laissée vide fleurit : ses tourelles frappent plus fort', // review
   'map.gen': 'INEXPLORÉ', // review
   'map.gen.short': 'INEXPLORÉ', // review
   'map.gen.code': 'INEXPLORÉ {code}', // review

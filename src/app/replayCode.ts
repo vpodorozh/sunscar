@@ -5,6 +5,8 @@
 //   · flags(bit0 opening, bit1 daily, bit2 mapSeed, bit3 operation, bit4 rule)
 //   · [daily] · [mapSeed u32 LE] · [operation] · [rule index u8] · seed (u32 LE) · claim.tick · claim.score · claim.rngState (u32 LE) · n
 //   · n opcodes (1 byte each) · n tick deltas · per-command arguments in order
+// Versioning: the opcode table is append-only. MAPS2 appended 'mapAction' (opcode 14, argument: id as one byte, 0–15);
+// a link containing it decodes to null on older builds (unknown opcode), and older links are unchanged.
 // Arguments: ids / pads / codes as varints; fire and orbital targets as zigzag deltas from the previous target, in
 // XZ_QUANTUM units (int16 range). Columns compress far better than interleaved records; cannon shots dominate.
 // The link text is `<kind><base64url>`: kind 'D' = deflate-raw, 'R' = raw bytes (decode only; encoders without
@@ -117,6 +119,7 @@ export function packReplay(r: Replay): Uint8Array {
       case 'setTargetMode': w.varint(cmd.id); w.u8(MODE_CODES.indexOf(cmd.mode)); break;
       case 'fireCannon': case 'castOrbital': w.zigzag(cmd.x - px); w.zigzag(cmd.z - pz); px = cmd.x; pz = cmd.z; break;
       case 'chooseBoon': w.varint(BOON_CODES.indexOf(cmd.id)); break;
+      case 'mapAction': w.u8(cmd.id); break; // MAPS2 (opcode 14; older decoders reject the opcode)
       default: break;
     }
   }
@@ -173,6 +176,7 @@ export function unpackReplay(bytes: Uint8Array): Replay | null {
         case 'setTargetMode': { const id = rd.varint(); cmd = { c: name, id, mode: idx(MODE_CODES, rd.u8()) }; break; }
         case 'fireCannon': case 'castOrbital': px += rd.zigzag(); pz += rd.zigzag(); cmd = { c: name, x: px, z: pz }; break;
         case 'chooseBoon': cmd = { c: name, id: idx(BOON_CODES, rd.varint(255)) }; break;
+        case 'mapAction': { const id = rd.u8(); if (id > 15) return null; cmd = { c: name, id }; break; }
         default: cmd = { c: name } as Command; break;
       }
       log.push({ tick: ticks[i]!, cmd });

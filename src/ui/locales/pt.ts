@@ -327,6 +327,27 @@ export const pt: Catalog = {
   'map.glasspan.short': 'VIDRO', // review
   'map.twinmaw': 'FAUCES GÊMEAS', // review
   'map.twinmaw.short': 'FAUCES', // review
+  // ── MAPS2 ──
+  'map.mirage': 'VALE MIRAGEM', // review
+  'map.mirage.short': 'MIRAGEM', // review
+  'map.wadi': 'UÁDI AFOGADO', // review
+  'map.wadi.short': 'UÁDI', // review
+  'map.nightbloom': 'FLOR NOTURNA', // review
+  'map.nightbloom.short': 'FLOR NOTURNA', // review
+  'mech.grove.row': 'BOSQUE {stage}/{max} · +{pct}% DANO', // review
+  'mech.grove.hint': 'As plataformas de bosque crescem a cada onda vencida', // review
+  'mech.ford': 'VAU', // review
+  'mech.flood.warn': 'CHEIA {time}', // review
+  'mech.flood.on': 'ALAGADO {time}', // review
+  'mech.flood.tag': 'CHEIA', // review
+  'mech.flood.low': 'TERRENO BAIXO · alaga', // review
+  'mech.flood.hint': 'O leito alaga: as plataformas baixas afundam e a coluna segue pela margem', // review
+  'mech.gate': 'COMPORTA', // review
+  'mech.gate.title': 'Trocar a comporta de areia (G)', // review
+  'mech.gate.north': 'NORTE', // review
+  'mech.gate.south': 'SUL', // review
+  'mech.bloom.row': 'FLORADA +{pct}% DANO', // review
+  'mech.gate.hint': 'Um ramal vazio floresce: suas torres batem mais forte', // review
   'map.gen': 'INEXPLORADO', // review
   'map.gen.short': 'INEXPLORADO', // review
   'map.gen.code': 'INEXPLORADO {code}', // review
