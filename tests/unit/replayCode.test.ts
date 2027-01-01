@@ -5,13 +5,14 @@ import {
   replayFromHash, replayId, toBase64Url, unpackReplay,
 } from '../../src/app/replayCode';
 import { shareUrl } from '../../src/app/share';
-import { dailyConfig } from '../../src/app/rotation';
-import { checkDaily } from '../../src/app/replayCode';
+import { dailyConfig, weeklyOperation } from '../../src/app/rotation';
+import { checkDaily, checkOperation } from '../../src/app/replayCode';
+import { OP_RULE_IDS } from '../../src/sim/data/operations';
 import { encode } from '../../src/app/runCode';
 import { botTick, createBot } from '../../src/sim/bot';
 import { createGame } from '../../src/sim/state';
 import { step } from '../../src/sim/step';
-import { Recorder, SIM_VERSION, claimOf, replayConfigOf, verifyReplay, type Replay } from '../../src/sim/replay';
+import { Recorder, SIM_VERSION, claimOf, isRecordableConfig, replayConfigOf, validateConfig, verifyReplay, type Replay } from '../../src/sim/replay';
 import type { GameConfig } from '../../src/sim/types';
 import fixture from '../e2e/fixtures/replay-scar.json';
 
@@ -189,5 +190,82 @@ describe('daily binding (spoofed daily replays)', () => {
     const back = await decodeReplay((await encodeReplay(r))!);
     expect(typeof back).toBe('object');
     expect(checkDaily((back as Replay).config, now)).toBe('mismatch');
+  });
+});
+
+describe('operation binding (spoofed operation replays)', () => {
+  const now = Date.UTC(2027, 0, 20, 12); // 2027-W03 (week index 3)
+  const op = (week: string, difficulty: 'veteran' | 'scorched' = 'veteran') => replayConfigOf({ ...weeklyOperation(week), difficulty });
+  const real = op('2027-W01');
+  const genWeek = ['2027-W02', '2027-W03'].map((w) => op(w)).find((c) => c.map === 'gen');
+
+  it("a genuine past or current operation is accepted (Veteran or Scorched); other replays are 'none'", () => {
+    expect(real.operation).toBe(1);
+    expect(real.rule).toBeDefined();
+    expect(checkOperation(real, now)).toBe('ok');
+    expect(checkOperation(op('2027-W03', 'scorched'), now)).toBe('ok');
+    expect(checkOperation(op('2026-W53'), now)).toBe('ok');
+    if (genWeek) expect(checkOperation(genWeek, now)).toBe('ok');
+    const { operation: _o, rule: _r, ...plain } = real;
+    expect(checkOperation(plain, now)).toBe('none');
+  });
+
+  it('any field off the derived operation is a mismatch', () => {
+    const other = weeklyOperation('2027-W02');
+    const otherRule = OP_RULE_IDS.find((r) => r !== real.rule)!;
+    const spoofs = [
+      { ...real, seed: real.seed + 1 },
+      { ...real, seed: other.seed }, // another week's seed under this week's label
+      { ...real, operation: 2 }, // this week's run labelled as another week
+      { ...real, map: real.map === 'scar' ? 'glasspan' : 'scar' },
+      { ...real, length: real.length === 'siege' ? 'skirmish' : 'siege' },
+      { ...real, difficulty: 'recruit' },
+      { ...real, rule: otherRule },
+      { ...real, rule: undefined },
+      { ...real, operation: undefined }, // a rule without an operation
+      { ...real, mutators: [] },
+      { ...real, mutators: [...(real.mutators ?? []), 'overclock'] },
+      { ...real, perks: ['veins'] },
+      { ...real, opening: 'firstRun' },
+      { ...real, daily: 3 },
+      ...(genWeek ? [{ ...genWeek, mapSeed: (genWeek.mapSeed ?? 0) + 1 }, { ...genWeek, mapSeed: undefined }] : []),
+    ] as const;
+    for (const s of spoofs) expect(checkOperation(s as never, now), JSON.stringify(s)).toBe('mismatch');
+  });
+
+  it('a week later than the current one (UTC) is rejected, even when its config is genuine', () => {
+    expect(checkOperation(op('2027-W04'), now)).toBe('future');
+    expect(checkOperation({ ...real, operation: 99_999 }, now)).toBe('future');
+  });
+
+  it('operation and rule survive the codec; hostile rule / flag bytes are rejected', async () => {
+    const r: Replay = { simVersion: SIM_VERSION, config: real, log: [], claim: { tick: 0, score: 0, rngState: real.seed } };
+    const back = await decodeReplay((await encodeReplay(r))!);
+    expect(back).toEqual(r);
+    const spoof: Replay = { ...r, config: { ...real, rule: OP_RULE_IDS.find((x) => x !== real.rule)! } };
+    const back2 = await decodeReplay((await encodeReplay(spoof))!);
+    expect(checkOperation((back2 as Replay).config, now)).toBe('mismatch');
+    // the rule index byte is last before the seed: an out-of-range index is unreadable
+    const raw = packReplay(r);
+    const bad = raw.slice();
+    // empty log tail: … rule u8 · seed u32 · tick(1) · score(1) · rngState u32 · n(1) → the rule is 12th from the end
+    const at = raw.length - 12;
+    expect(OP_RULE_IDS[raw[at]!]).toBe(real.rule);
+    bad[at] = 0xee;
+    expect(unpackReplay(bad)).toBeNull();
+    expect(validateConfig({ ...real, rule: 'godmode' })).toBeNull();
+    expect(validateConfig({ ...real, operation: -1 })).toBeNull();
+    expect(validateConfig({ ...real, operation: 1.5 })).toBeNull();
+  });
+
+  it('a bot-played operation run records, verifies and is bound to its week', () => {
+    const r = botReplay({ ...weeklyOperation('2026-W53') });
+    expect(isRecordableConfig({ ...weeklyOperation('2026-W53') })).toBe(true);
+    expect(r.config.operation).toBe(0);
+    expect(verifyReplay(r).status).toBe('verified');
+    expect(checkOperation(r.config, now)).toBe('ok');
+    // the same log under a swapped rule no longer reproduces the claim, or fails the binding
+    const swapped: Replay = { ...r, config: { ...r.config, rule: OP_RULE_IDS.find((x) => x !== r.config.rule)! } };
+    expect(checkOperation(swapped.config, now)).toBe('mismatch');
   });
 });

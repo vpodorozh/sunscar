@@ -235,6 +235,8 @@ export const tr: Catalog = {
   'replay.unreadable': 'DOĞRULANMADI · BOZUK BAĞLANTI', // review
   'replay.unsupported': 'DOĞRULANMADI · DESTEKLENMİYOR', // review
   'replay.notDaily': 'DOĞRULANMADI · O GÜNÜN OYUNU DEĞİL', // review
+  'replay.operation': 'HAREKÂT {week}', // review
+  'replay.notOperation': 'DOĞRULANMADI · O HAFTANIN HAREKÂTI DEĞİL', // review
   'replay.added': 'RAKİPLERE EKLENDİ', // review
   'score.score': 'SKOR', // review
   'score.grade': 'DERECE', // review

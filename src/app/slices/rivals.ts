@@ -8,7 +8,7 @@ import { int, isGrade, isObj } from './sanitize';
 export interface RivalEntry {
   /** replayCode.replayId of the link text (de-duplication). */
   id: string;
-  /** `daily:<dayIndex>` or `map:<mapId>`. */
+  /** `daily:<dayIndex>`, `op:<weekIndex>` (Weekly Operation) or `map:<mapId>`. */
   key: string;
   map: MapId;
   length: LengthId;
@@ -33,10 +33,11 @@ export const RIVALS_CAP = 50;
 
 const ID_RE = /^[0-9a-f]{8}$/;
 const CODE_RE = /^[A-Za-z0-9_-]{4,64}$/;
-const KEY_RE = new RegExp(`^(?:daily:\\d{1,6}|map:(?:${MAP_IDS.join('|')}))$`);
+const KEY_RE = new RegExp(`^(?:daily:\\d{1,6}|op:\\d{1,6}|map:(?:${MAP_IDS.join('|')}))$`);
 const MAX_AT = 8.64e15;
 
-export const rivalKey = (map: MapId, daily: number | undefined): string => (daily !== undefined ? `daily:${daily}` : `map:${map}`);
+export const rivalKey = (map: MapId, daily: number | undefined, operation?: number): string =>
+  (daily !== undefined ? `daily:${daily}` : operation !== undefined ? `op:${operation}` : `map:${map}`);
 
 export function sanitizeRival(v: unknown): RivalEntry | null {
   if (!isObj(v)) return null;
@@ -52,7 +53,7 @@ export function sanitizeRival(v: unknown): RivalEntry | null {
     length: v.length,
     difficulty: v.difficulty,
     mutators: MUTATOR_IDS.filter((m) => Array.isArray(v.mutators) && v.mutators.includes(m) && isMutatorId(m)),
-    perks: v.key.startsWith('daily:') ? [] : PERK_IDS.filter((p) => Array.isArray(v.perks) && v.perks.includes(p)),
+    perks: v.key.startsWith('daily:') || v.key.startsWith('op:') ? [] : PERK_IDS.filter((p) => Array.isArray(v.perks) && v.perks.includes(p)),
     score: int(v.score, 0),
     grade: isGrade(v.grade) ? v.grade : 'D',
     wave: int(v.wave, 0, 0, 100_000),

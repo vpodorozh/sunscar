@@ -56,6 +56,20 @@ export function shareUrl(href: string, code: string, replay?: string | null): st
   return long.length <= REPLAY_CAP ? long : plain;
 }
 
+/**
+ * Bare page URL (no query) for runs a `?c=` code cannot describe (Weekly Operations: run code v1 drops the rule),
+ * with the `#r=` replay hash when the link stays within REPLAY_CAP.
+ */
+export function pageUrl(href: string, replay?: string | null): string {
+  const u = new URL(href);
+  u.search = '';
+  u.hash = '';
+  const plain = u.toString();
+  if (!replay || !/^[A-Za-z0-9_-]+$/.test(replay)) return plain;
+  const long = `${plain}#r=${replay}`;
+  return long.length <= REPLAY_CAP ? long : plain;
+}
+
 export interface ShareEnv {
   share?: (data: { text: string; url: string }) => Promise<void>;
   writeText?: (text: string) => Promise<void>;

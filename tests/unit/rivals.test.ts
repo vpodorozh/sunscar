@@ -31,6 +31,9 @@ describe('rivals slice', () => {
   it('keys per daily and per map', () => {
     expect(rivalKey('glasspan', undefined)).toBe('map:glasspan');
     expect(rivalKey('glasspan', 4)).toBe('daily:4');
+    expect(rivalKey('gen', undefined, 7)).toBe('op:7');
+    expect(sanitizeRivals({ entries: [{ id: '0000000a', key: 'op:7', map: 'scar', length: 'siege', difficulty: 'veteran', score: 5, perks: ['veins'] }] }).entries[0]!.perks).toEqual([]);
+    expect(sanitizeRivals({ entries: [{ id: '0000000a', key: 'op:<b>', map: 'scar', length: 'siege', difficulty: 'veteran', score: 5 }] }).entries).toEqual([]);
   });
 
   it('sanitize drops hostile or malformed entries and keeps valid ones', () => {

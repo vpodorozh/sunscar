@@ -7,6 +7,7 @@
 // equals state.tick, then step. `step` does not advance the tick in menu / won / lost, so `start` and
 // `continueEndless` apply at an unchanged tick; a log whose next command can never come due is "stalled".
 import { BOON_IDS } from './data/boons';
+import { OP_RULE_IDS, type OpRuleId } from './data/operations';
 import { FIXED_DT } from './constants';
 import * as cmd from './commands';
 import { MUTATOR_IDS, PERK_IDS, isDifficultyId, isLengthId, isMapId, isMutatorId, isPerkId } from './ids';
@@ -64,7 +65,7 @@ export const COMMAND_CODES: readonly CommandName[] = [
 export interface LoggedCommand { tick: number; cmd: Command }
 
 /** GameConfig fields a replay carries (everything else, e.g. startWave / god, makes a run unrecordable). */
-export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily', 'mapSeed'] as const;
+export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily', 'mapSeed', 'operation', 'rule'] as const;
 export type ReplayConfig = Pick<GameConfig, (typeof REPLAY_CONFIG_KEYS)[number]>;
 
 export interface ReplayClaim { tick: number; score: number; rngState: number }
@@ -113,6 +114,10 @@ export function validateConfig(v: unknown): ReplayConfig | null {
   if (o.daily !== undefined) { if (!isInt(o.daily, 0, 100_000)) return null; c.daily = o.daily; }
   // P4-F: the generator seed of a 'gen' map; on any other map the field means nothing and is dropped
   if (o.mapSeed !== undefined) { if (!isInt(o.mapSeed, 0, 0xffffffff)) return null; if (c.map === 'gen') c.mapSeed = o.mapSeed; }
+  // Weekly Operation (P4-D): week index since 2026-W53 and its rule. Shape only here; app/replayCode.checkOperation
+  // binds them to the date-seeded operation of that week.
+  if (o.operation !== undefined) { if (!isInt(o.operation, 0, 100_000)) return null; c.operation = o.operation; }
+  if (o.rule !== undefined) { if (typeof o.rule !== 'string' || !(OP_RULE_IDS as readonly string[]).includes(o.rule)) return null; c.rule = o.rule as OpRuleId; }
   return c;
 }
 

@@ -235,6 +235,8 @@ export const de: Catalog = {
   'replay.unreadable': 'UNGEPRÜFT · LINK UNLESBAR', // review
   'replay.unsupported': 'UNGEPRÜFT · NICHT UNTERSTÜTZT', // review
   'replay.notDaily': 'UNGEPRÜFT · NICHT DER TAGESLAUF', // review
+  'replay.operation': 'OPERATION {week}', // review
+  'replay.notOperation': 'UNGEPRÜFT · NICHT DIE OPERATION DER WOCHE', // review
   'replay.added': 'ZU RIVALEN HINZUGEFÜGT', // review
   'score.score': 'PUNKTE', // review
   'score.grade': 'NOTE', // review

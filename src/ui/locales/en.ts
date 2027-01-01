@@ -233,6 +233,8 @@ export const en = {
   'replay.unreadable': 'UNVERIFIED · UNREADABLE LINK',
   'replay.unsupported': 'UNVERIFIED · NOT SUPPORTED HERE',
   'replay.notDaily': 'UNVERIFIED · NOT THAT DAY’S DAILY',
+  'replay.operation': 'OPERATION {week}',
+  'replay.notOperation': 'UNVERIFIED · NOT THAT WEEK’S OPERATION',
   'replay.added': 'ADDED TO RIVALS',
   'score.score': 'SCORE',
   'score.grade': 'GRADE',

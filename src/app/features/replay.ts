@@ -11,7 +11,8 @@ import { Flag } from '../../ui/dom';
 import { RivalsBoard, rivalsButton } from '../../ui/rivals';
 import { ReplayPanel, WatchBar, type ReplayStatus } from '../../ui/watch';
 import type { AppContext, Feature } from '../features';
-import { checkDaily, decodeReplay, replayFromHash, replayId } from '../replayCode';
+import { checkDaily, checkOperation, decodeReplay, replayFromHash, replayId } from '../replayCode';
+import { weekOfIndex, weeklyOperation } from '../rotation';
 import { decode, encode } from '../runCode';
 import { addRival, rivalKey, rivalsSlice } from '../slices/rivals';
 
@@ -68,9 +69,18 @@ function cleanResult(v: unknown): VerifyResult {
 const statusOf = (v: VerifyResult): ReplayStatus =>
   v.status === 'verified' ? 'verified' : v.status === 'older' ? 'older' : v.status === 'newer' ? 'newer' : v.status === 'invalid' ? 'unreadable' : 'mismatch';
 
-/** The challenge layer for BEAT IT: the replay's seed and options, perks off (as a `?c=` challenge). */
-export function beatLayer(c: ReplayConfig): Partial<GameConfig> {
+/**
+ * The challenge layer for BEAT IT: the replay's seed and options, perks off (as a `?c=` challenge). A replay bound to
+ * a Weekly Operation (`operation` passed only after checkOperation said 'ok') replays that week's operation itself.
+ */
+export function beatLayer(c: ReplayConfig, operation = false): Partial<GameConfig> {
+  if (operation && c.operation !== undefined) return operationLayer(c.operation, c.difficulty);
   return { map: c.map ?? 'scar', mapSeed: c.mapSeed, length: c.length ?? 'siege', difficulty: c.difficulty ?? 'veteran', mutators: [...(c.mutators ?? [])], seed: c.seed, perks: [] };
+}
+
+/** That week's operation, at the card's difficulty (Veteran unless Scorched). */
+export function operationLayer(week: number, difficulty: GameConfig['difficulty']): Partial<GameConfig> {
+  return { ...weeklyOperation(weekOfIndex(week)), difficulty: difficulty === 'scorched' ? 'scorched' : 'veteran' };
 }
 
 function init(ctx: AppContext): void {
@@ -92,6 +102,7 @@ function init(ctx: AppContext): void {
   const board = new RivalsBoard({
     onClose: () => close(),
     onBeat: (e) => {
+      if (e.key.startsWith('op:')) { close(); startRun(operationLayer(Number(e.key.slice(3)), e.difficulty)); return; }
       const spec = decode(e.code);
       if (!spec) return;
       close();
@@ -143,6 +154,7 @@ function init(ctx: AppContext): void {
   const text = typeof location === 'undefined' ? null : replayFromHash(location.hash);
   if (!text) return;
   let replay: Replay | null = null;
+  let boundOp = false;
   const panel = new ReplayPanel(
     () => {
       if (!replay || replay.simVersion !== SIM_VERSION) return;
@@ -151,7 +163,7 @@ function init(ctx: AppContext): void {
       game.startPlayback(replay);
       game.setSpeed(WATCH_SPEED);
     },
-    () => { if (replay) startRun(beatLayer(replay.config)); },
+    () => { if (replay) startRun(beatLayer(replay.config, boundOp)); },
   );
   ctx.screens.start.slot('daily').append(panel.root);
 
@@ -167,10 +179,17 @@ function init(ctx: AppContext): void {
     const perks = c.perks ?? [];
     // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
     const daily = checkDaily(c, Date.now());
-    panel.setInfo({ map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined });
+    // likewise an "operation" replay must be exactly that week's operation (rule included), not from a future week
+    const op = checkOperation(c, Date.now());
+    boundOp = op === 'ok';
+    panel.setInfo({
+      map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined,
+      operation: boundOp ? weekOfIndex(c.operation!) : undefined,
+    });
     panel.setButtons(false, true);
     if (r.simVersion !== SIM_VERSION) { panel.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
     if (daily === 'mismatch' || daily === 'future') { panel.setStatus('daily'); panel.setButtons(true, true); return; }
+    if (op === 'mismatch' || op === 'future') { panel.setStatus('operation'); panel.setButtons(true, true); return; }
     panel.setStatus('verifying');
     const v = await verifyAsync(r);
     panel.setStatus(statusOf(v), v.wave);
@@ -178,9 +197,10 @@ function init(ctx: AppContext): void {
     if (v.status !== 'verified') return;
     rivals.update((d) => {
       const next = addRival(d, {
-        id: replayId(text), key: rivalKey(map, c.daily), map, length, difficulty, mutators: [...mutators], perks: c.daily !== undefined ? [] : [...perks],
+        id: replayId(text), key: rivalKey(map, c.daily, boundOp ? c.operation : undefined), map, length, difficulty, mutators: [...mutators],
+        perks: c.daily !== undefined || boundOp ? [] : [...perks],
         score: r.claim.score, grade: v.grade ?? 'D', wave: v.wave ?? 0, won: v.won === true, at: Date.now(),
-        code: encode({ map, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
+        code: encode({ map, mapSeed: c.mapSeed, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
       });
       d.entries = next.entries;
     });

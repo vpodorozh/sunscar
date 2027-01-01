@@ -1,8 +1,9 @@
 // Replay link codec (PHASE4 §P4-C): Replay ⇄ bytes ⇄ deflate-raw ⇄ base64url, carried as `#r=<code>`.
 //
 // Payload (before compression), all integers unsigned LEB128 varints unless noted:
-//   format(=1) · simVersion · map · length<<2|difficulty · mutatorMask · perkMask · flags(bit0 opening, bit1 daily)
-//   · [daily] · seed (u32 LE) · claim.tick · claim.score · claim.rngState (u32 LE) · n
+//   format(=1) · simVersion · map · length<<2|difficulty · mutatorMask · perkMask
+//   · flags(bit0 opening, bit1 daily, bit2 mapSeed, bit3 operation, bit4 rule)
+//   · [daily] · [mapSeed u32 LE] · [operation] · [rule index u8] · seed (u32 LE) · claim.tick · claim.score · claim.rngState (u32 LE) · n
 //   · n opcodes (1 byte each) · n tick deltas · per-command arguments in order
 // Arguments: ids / pads / codes as varints; fire and orbital targets as zigzag deltas from the previous target, in
 // XZ_QUANTUM units (int16 range). Columns compress far better than interleaved records; cannon shots dominate.
@@ -12,8 +13,9 @@
 // SECURITY: a `#r=` hash is untrusted. decodeReplay bounds the text length, the decompressed size (streamed, aborted
 // past MAX_RAW_BYTES: no decompression bombs), the command count, every varint's width and value, rejects trailing
 // bytes, and finishes with sim/replay.validateReplay. It never throws; it returns null.
+import { OP_RULE_IDS } from '../sim/data/operations';
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
-import { dailyConfig, dayIndex, dayOfIndex, todayUTC } from './rotation';
+import { dailyConfig, dayIndex, dayOfIndex, todayUTC, weekIndexOfDay, weekOfIndex, weeklyOperation } from './rotation';
 import {
   BOON_CODES, COMMAND_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
 } from '../sim/replay';
@@ -91,9 +93,12 @@ export function packReplay(r: Replay): Uint8Array {
   w.u8(((c.length === undefined ? 3 : LENGTH_IDS.indexOf(c.length)) << 2) | (c.difficulty === undefined ? 3 : DIFFICULTY_IDS.indexOf(c.difficulty)));
   w.varint(c.mutators === undefined ? 0xffffffff : mask(MUTATOR_IDS, c.mutators));
   w.varint(c.perks === undefined ? 0xffffffff : mask(PERK_IDS, c.perks));
-  w.u8((c.opening ? 1 : 0) | (c.daily !== undefined ? 2 : 0) | (c.mapSeed !== undefined ? 4 : 0));
+  w.u8((c.opening ? 1 : 0) | (c.daily !== undefined ? 2 : 0) | (c.mapSeed !== undefined ? 4 : 0)
+    | (c.operation !== undefined ? 8 : 0) | (c.rule !== undefined ? 16 : 0));
   if (c.daily !== undefined) w.varint(c.daily);
   if (c.mapSeed !== undefined) w.u32(c.mapSeed); // P4-F: generated map seed (flag 4; older links never set it)
+  if (c.operation !== undefined) w.varint(c.operation); // P4-D: operation week index (flag 8)
+  if (c.rule !== undefined) w.u8(OP_RULE_IDS.indexOf(c.rule)); // P4-D: operation rule (flag 16)
   w.u32(c.seed);
   w.varint(r.claim.tick);
   w.varint(r.claim.score);
@@ -136,10 +141,12 @@ export function unpackReplay(bytes: Uint8Array): Replay | null {
     const perks = rd.varint();
     if (perks !== 0xffffffff) { const l = unmask(PERK_IDS, perks); if (!l) return null; config.perks = l; }
     const flags = rd.u8();
-    if (flags & ~7) return null;
+    if (flags & ~31) return null;
     if (flags & 1) config.opening = 'firstRun';
     if (flags & 2) config.daily = rd.varint(100_000);
     if (flags & 4) { config.mapSeed = rd.u32() >>> 0; if (config.map !== 'gen') return null; }
+    if (flags & 8) config.operation = rd.varint(100_000);
+    if (flags & 16) { const r = OP_RULE_IDS[rd.u8()]; if (!r) return null; config.rule = r; }
     config.seed = rd.u32() | 0;
     const claim = { tick: rd.varint(), score: rd.varint(), rngState: rd.u32() | 0 };
     const n = rd.varint(MAX_COMMANDS);
@@ -300,6 +307,30 @@ export function checkDaily(c: ReplayConfig, now: number): DailyCheck {
     (a ?? []).length === (b ?? []).length && (a ?? []).every((x, i) => x === (b ?? [])[i]);
   const ok = c.seed === want.seed && c.map === want.map && c.mapSeed === want.mapSeed && c.length === want.length && c.difficulty === want.difficulty
     && same(c.mutators, want.mutators) && (c.perks ?? []).length === 0 && c.opening === undefined;
+  return ok ? 'ok' : 'mismatch';
+}
+
+// ---------- operation binding ----------
+
+/**
+ * A replay that claims a Weekly Operation (`config.operation` / `config.rule`) must BE that week's operation: seed,
+ * map (and generator seed), length, mutators and rule exactly as rotation.weeklyOperation(week) derives them, the
+ * card's difficulty (Veteran or Scorched), no perks, no first-run opening, no daily, and a week no later than the
+ * current one (UTC). A rule without an operation is never valid. 'none' = not an operation replay.
+ */
+export type OperationCheck = 'none' | 'ok' | 'mismatch' | 'future';
+
+export function checkOperation(c: ReplayConfig, now: number): OperationCheck {
+  if (c.operation === undefined && c.rule === undefined) return 'none';
+  if (c.operation === undefined) return 'mismatch';
+  if (c.operation > weekIndexOfDay(todayUTC(now))) return 'future';
+  const want = weeklyOperation(weekOfIndex(c.operation));
+  const mutators = c.mutators ?? [];
+  const ok = want.operation === c.operation && c.seed === want.seed && c.map === want.map && c.mapSeed === want.mapSeed
+    && c.length === want.length && c.rule === want.rule
+    && mutators.length === want.mutators!.length && mutators.every((m, i) => m === want.mutators![i])
+    && (c.difficulty === 'veteran' || c.difficulty === 'scorched')
+    && (c.perks ?? []).length === 0 && c.opening === undefined && c.daily === undefined;
   return ok ? 'ok' : 'mismatch';
 }
 

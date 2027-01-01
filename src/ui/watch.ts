@@ -12,7 +12,7 @@ import './css/watch.css';
 const STATUS = {
   reading: 'replay.reading', verifying: 'replay.verifying', verified: 'replay.verified', mismatch: 'replay.mismatch',
   older: 'replay.older', newer: 'replay.newer', unreadable: 'replay.unreadable', unsupported: 'replay.unsupported',
-  daily: 'replay.notDaily',
+  daily: 'replay.notDaily', operation: 'replay.notOperation',
 } as const satisfies Record<string, MsgId>;
 
 export type ReplayStatus = keyof typeof STATUS;
@@ -28,6 +28,8 @@ export interface ReplayView {
   perks: readonly PerkId[];
   score: number;
   daily?: number;
+  /** Weekly Operation week label ('2027-W03'), only once the replay is bound to that week's operation. */
+  operation?: string;
 }
 
 export class ReplayPanel {
@@ -64,7 +66,9 @@ export class ReplayPanel {
 
   setInfo(v: ReplayView): void {
     this.title.set(`${t('replay.head')} · ${formatScore(v.score)}`);
-    const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 }) : mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined);
+    const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 })
+      : v.operation !== undefined ? `${t('replay.operation', { week: v.operation })} · ${mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined)}`
+      : mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined);
     this.meta.set(`${where} · ${runLabel(v.length, v.difficulty, v.mutators, v.perks)}`);
   }
 

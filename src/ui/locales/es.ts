@@ -235,6 +235,8 @@ export const es: Catalog = {
   'replay.unreadable': 'NO VERIFICADA · ENLACE ILEGIBLE', // review
   'replay.unsupported': 'NO VERIFICADA · NO COMPATIBLE', // review
   'replay.notDaily': 'NO VERIFICADA · NO ES EL DIARIO DE ESE DÍA', // review
+  'replay.operation': 'OPERACIÓN {week}', // review
+  'replay.notOperation': 'NO VERIFICADA · NO ES LA OPERACIÓN DE ESA SEMANA', // review
   'replay.added': 'AÑADIDA A RIVALES', // review
   'score.score': 'PUNTOS', // review
   'score.grade': 'NOTA', // review

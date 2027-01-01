@@ -235,6 +235,8 @@ export const uk: Catalog = {
   'replay.unreadable': 'НЕ ПЕРЕВІРЕНО · ПОШКОДЖЕНЕ ПОСИЛАННЯ', // review
   'replay.unsupported': 'НЕ ПЕРЕВІРЕНО · НЕ ПІДТРИМУЄТЬСЯ', // review
   'replay.notDaily': 'НЕ ПЕРЕВІРЕНО · НЕ УДАР ТОГО ДНЯ', // review
+  'replay.operation': 'ОПЕРАЦІЯ {week}', // review
+  'replay.notOperation': 'НЕ ПЕРЕВІРЕНО · НЕ ОПЕРАЦІЯ ТОГО ТИЖНЯ', // review
   'replay.added': 'ДОДАНО ДО СУПЕРНИКІВ', // review
   'score.score': 'РАХУНОК', // review
   'score.grade': 'ОЦІНКА', // review

@@ -226,13 +226,14 @@ rejection; e2e open a link in a fresh context → VERIFIED → WATCH reaches gam
   (seed, map, length, difficulty, mutators), with no perks, no `opening`, and a day ≤ today (UTC)
   (`replayCode.checkDaily`). Otherwise the card shows `UNVERIFIED · NOT THAT DAY'S DAILY`, drops the daily label, and
   stores nothing. Non-daily runs show their perks in the card and in the Rivals row.
-- **TODO (P4-D, after rebasing on C):** add `operation` and `rule` to `REPLAY_CONFIG_KEYS` / `validateConfig`
-  (`sim/replay.ts`), give them codec fields (`replayCode.ts`: the `flags` byte has bits 2+ free; add a varint after
-  `daily`, and bump `FORMAT` only if the layout changes for existing fields), and add a `checkOperation` next to
-  `checkDaily`: `operation` must be a week ≤ the current ISO week, and map / length / mutators / seed / rule must equal
-  `weeklyOperation(week)` with the card's difficulty limited to Veteran / Scorched and no perks. Until then,
-  `isRecordableConfig` rejects configs with unknown keys, so operation runs share the plain link (no `#r=`). That is
-  safe, not spoofable.
+- **Done at integration (was TODO P4-D):** `operation` and `rule` are in `REPLAY_CONFIG_KEYS` / `validateConfig`
+  (shape: week index 0–100 000, rule in `OP_RULE_IDS`); codec flags bit 3 (`operation` varint) and bit 4 (rule index
+  u8) after `mapSeed`, `FORMAT` unchanged (old links never set them). `replayCode.checkOperation` mirrors `checkDaily`:
+  a week ≤ the current ISO week (UTC) and seed / map / `mapSeed` / length / mutators / rule equal to
+  `weeklyOperation(week)`, difficulty Veteran or Scorched, no perks / opening / daily; a rule without an operation is
+  a mismatch. Otherwise the card shows `UNVERIFIED · NOT THAT WEEK'S OPERATION`, no operation label, nothing stored.
+  A bound replay is labelled `OPERATION <week>`, lands in Rivals under `op:<weekIndex>`, and BEAT IT (card or board)
+  plays that week's operation itself. Operation shares are the bare page URL plus `#r=` (`share.pageUrl`), never `?c=`.
 - Playback guard also added to `features/telemetry.ts` (play-time counter), which is not in the list above.
 - The fixture `tests/e2e/fixtures/replay-scar.json` was recorded in Node (V8, the same engine as Chromium). A unit test
   re-verifies it, so a sim change without a `SIM_VERSION` bump fails fast.

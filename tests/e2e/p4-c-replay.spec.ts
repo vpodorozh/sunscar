@@ -4,7 +4,8 @@ import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bootUrl, waitReady } from './helpers';
 import { encodeReplay } from '../../src/app/replayCode';
-import { dailyConfig } from '../../src/app/rotation';
+import { dailyConfig, weeklyOperation } from '../../src/app/rotation';
+import { OP_RULE_IDS } from '../../src/sim/data/operations';
 import { SIM_VERSION, replayConfigOf } from '../../src/sim/replay';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/replay-scar.json', import.meta.url), 'utf8')) as {
@@ -94,6 +95,17 @@ test.describe('hostile links', () => {
     expect(entries).toEqual([]);
   });
 
+  test('a replay labelled as an operation it is not (other rule): UNVERIFIED, no operation label, nothing stored', async ({ page }) => {
+    const real = replayConfigOf(weeklyOperation('2026-W53'));
+    const rule = OP_RULE_IDS.find((r) => r !== real.rule)!;
+    const hash = await encodeReplay({ simVersion: SIM_VERSION, config: { ...real, rule }, log: [], claim: { tick: 0, score: 999_999, rngState: real.seed } });
+    await open(page, replayUrl(hash!, 4));
+    await expect(page.getByTestId('replay-status')).toHaveText('UNVERIFIED · NOT THAT WEEK\u2019S OPERATION');
+    await expect(page.getByTestId('replay-panel')).not.toContainText('OPERATION 2026');
+    const entries = await page.evaluate(() => ((window.__game.profile() as { slices: Record<string, { d: { entries: unknown[] } }> }).slices.rivals?.d.entries ?? []));
+    expect(entries).toEqual([]);
+  });
+
   test('tampered claim → UNVERIFIED (never "fake"), nothing stored; garbage → unreadable; no errors', async ({ page }) => {
     // flip one character inside the compressed body: either unreadable or a mismatch, never verified
     const i = Math.floor(fixture.hash.length / 2);
@@ -162,6 +174,51 @@ test.describe('live recording', () => {
     await expect(fresh.getByTestId('watch-bar')).toBeHidden();
     await expect.poll(() => fresh.evaluate(() => window.__game.getState().phase)).toBe('countdown');
     expect((await fresh.evaluate(() => window.__game.getState())).seed).toBe(77);
+    expect(errs).toEqual([]);
+    await ctx.close();
+  });
+
+  test('an operation run shares a bare page link with #r= that verifies as that week\'s operation', async ({ page, browser, browserName }) => {
+    test.skip(browserName !== 'chromium', 'clipboard permissions: chromium only');
+    await page.clock.setFixedTime(new Date('2027-01-06T12:00:00Z')); // 2027-W01
+    await page.addInitScript(() => Object.defineProperty(navigator, 'share', { value: undefined }));
+    await open(page, bootUrl('n=op'));
+    await expect(page.getByTestId('op-start')).toHaveAttribute('data-week', '2027-W01');
+    await page.getByTestId('op-start').click();
+    await page.evaluate(() => {
+      const g = window.__game;
+      g.placeTurret(0, 'pulse');
+      g.placeTurret(3, 'mortar');
+      for (let i = 0; i < 30; i++) { g.advance(2.1); g.fireCannon(18.3 - i * 0.5, -2.2 + i * 0.3); }
+      g.advance(900);
+    });
+    await expect(page.getByTestId('gameover')).toBeVisible();
+    const live = await page.evaluate(() => window.__game.getState());
+    await expect.poll(async () => {
+      await page.getByTestId('share-button').click();
+      return page.evaluate(() => navigator.clipboard.readText());
+    }).toContain('#r=');
+    const text = await page.evaluate(() => navigator.clipboard.readText());
+    expect(text).toContain('OPERATION 2027-W01');
+    const link = new URL(text.split('\n').at(-1)!);
+    expect(link.search).toBe(''); // never a ?c= code: run code v1 drops the rule
+
+    const origin = new URL(page.url()).origin;
+    await page.close();
+    const ctx = await browser.newContext({ baseURL: origin });
+    const fresh = await ctx.newPage();
+    await fresh.clock.setFixedTime(new Date('2027-01-06T12:00:00Z'));
+    const errs = await open(fresh, `${bootUrl('n=op2')}${link.hash}`);
+    await expect(fresh.getByTestId('replay-status')).toHaveText(/^VERIFIED/, { timeout: 30_000 });
+    await expect(fresh.getByTestId('replay-panel')).toContainText('OPERATION 2027-W01');
+    await fresh.getByTestId('rivals-open').click();
+    await expect(fresh.getByTestId('rivals-group-op-1')).toContainText('OPERATION 2027-W01');
+    await fresh.keyboard.press('Escape');
+    await fresh.getByTestId('replay-watch').click();
+    await fresh.evaluate((t) => window.__game.advance(t / 60 + 30), live.tick);
+    const s = await fresh.evaluate(() => window.__game.getState());
+    expect(s.score).toBe(live.score);
+    expect(s.tick).toBe(live.tick);
     expect(errs).toEqual([]);
     await ctx.close();
   });

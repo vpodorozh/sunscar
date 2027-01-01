@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest';
-import { deliver, shareText, shareUrl, waveGrid } from '../../src/app/share';
+import { deliver, pageUrl, shareText, shareUrl, waveGrid } from '../../src/app/share';
 import { WAVE_BOSS, WAVE_CLEAN, WAVE_FELL, WAVE_LEAKED } from '../../src/sim/waveLog';
 
 const log = [WAVE_CLEAN, WAVE_LEAKED, WAVE_BOSS, WAVE_FELL];
@@ -34,5 +34,14 @@ describe('deliver', () => {
     let got = '';
     await deliver({ writeText: async (t) => { got = t; } }, 't', 'u');
     expect(got).toBe('t\nu');
+  });
+});
+
+describe('pageUrl (operation shares)', () => {
+  it('bare page with an optional replay hash, within REPLAY_CAP', () => {
+    expect(pageUrl('https://x.dev/game/?test&c=zz#r=old')).toBe('https://x.dev/game/');
+    expect(pageUrl('https://x.dev/game/?test', 'DAbc_-')).toBe('https://x.dev/game/#r=DAbc_-');
+    expect(pageUrl('https://x.dev/game/', 'D<script>')).toBe('https://x.dev/game/');
+    expect(pageUrl('https://x.dev/game/', `D${'a'.repeat(3000)}`)).toBe('https://x.dev/game/');
   });
 });

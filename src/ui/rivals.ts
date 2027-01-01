@@ -6,6 +6,7 @@ import { mapName, runLabel } from './names';
 import type { RivalEntry, RivalsData } from '../app/slices/rivals';
 import { groupRivals } from '../app/slices/rivals';
 import { MAP_IDS, type MapId } from '../sim/ids';
+import { weekOfIndex } from '../app/rotation';
 import { el } from './dom';
 import { formatScore } from './scoreCard';
 import './css/rivals.css';
@@ -17,6 +18,7 @@ export interface RivalsBoardDeps {
 
 function groupTitle(key: string): string {
   if (key.startsWith('daily:')) return t('replay.daily', { n: Number(key.slice(6)) + 1 });
+  if (key.startsWith('op:')) return t('replay.operation', { week: weekOfIndex(Number(key.slice(3))) });
   const map = key.slice(4);
   if (map === 'gen') return mapName('gen'); // P4-F: every generated map shares one group
   return (MAP_IDS as readonly string[]).includes(map) ? mapName(map as MapId) : map.toUpperCase();

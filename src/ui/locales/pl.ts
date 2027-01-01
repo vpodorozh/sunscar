@@ -235,6 +235,8 @@ export const pl: Catalog = {
   'replay.unreadable': 'NIEZWERYF. · BŁĘDNY LINK', // review
   'replay.unsupported': 'NIEZWERYF. · BRAK OBSŁUGI', // review
   'replay.notDaily': 'NIEZWERYF. · TO NIE ATAK TEGO DNIA', // review
+  'replay.operation': 'OPERACJA {week}', // review
+  'replay.notOperation': 'NIEZWERYF. · TO NIE OPERACJA TEGO TYGODNIA', // review
   'replay.added': 'DODANO DO RYWALI', // review
   'score.score': 'WYNIK', // review
   'score.grade': 'OCENA', // review

@@ -235,6 +235,8 @@ export const ja: Catalog = {
   'replay.unreadable': '未検証 · リンク読込不可', // review
   'replay.unsupported': '未検証 · 非対応', // review
   'replay.notDaily': '未検証 · その日のデイリーではない', // review
+  'replay.operation': '作戦 {week}', // review
+  'replay.notOperation': '未検証 · その週の作戦ではない', // review
   'replay.added': 'ライバルに追加', // review
   'score.score': 'スコア', // review
   'score.grade': '評価', // review
