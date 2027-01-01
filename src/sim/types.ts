@@ -119,6 +119,8 @@ export interface Snapshot {
   phase: Phase; paused: boolean; speed: number; seed: number; time: number; tick: number;
   wave: number; countdown: number; storm: boolean; endless: boolean;
   money: number; coreHp: number; enemiesAlive: number;
+  /** computeScore(s).score (P1-A). */
+  score: number;
   stats: GameStats;
   combo: { count: number; best: number };
   turrets: { id: number; padId: number; type: TurretType; level: number; branch: Branch | null; mode: TargetMode; stunned: boolean }[];

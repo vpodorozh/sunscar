@@ -1,0 +1,87 @@
+/* Score card (ui/scoreCard.ts, over `score` slot) and the CONTINUE run button (features/resume.ts, start `resume` slot).
+   Brutalist: square corners, 1px rules, one orange accent, heavy tabular numerals. */
+
+/* ---------- score card ---------- */
+.scorecard { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-areas: "grade main" "parts parts";
+  width: min(560px, 92vw); background: rgba(14, 10, 7, 0.92); border: 1px solid var(--faint); border-left: 3px solid var(--orange);
+  position: relative; text-align: left; }
+.scorecard:empty { display: none; }
+.sc-grade { grid-area: grade; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 2px;
+  min-width: 96px; padding: 10px 14px; border-right: 1px solid var(--faint); color: var(--text); }
+.sc-grade b { font-size: 64px; font-weight: 900; line-height: 0.8; letter-spacing: -0.06em; }
+.sc-main { grid-area: main; display: flex; flex-direction: column; justify-content: center; gap: 2px; padding: 10px 16px; min-width: 0; }
+.sc-value { font-size: 52px; font-weight: 900; letter-spacing: -0.05em; line-height: 0.9; color: var(--orange-hi);
+  text-shadow: 0 0 22px rgba(255, 138, 31, 0.45); white-space: nowrap; }
+.sc-line { display: flex; align-items: center; gap: 10px; min-height: 18px; flex-wrap: wrap; }
+.sc-line:empty { display: none; }
+.sc-best { color: var(--dim); }
+.sc-delta { font-weight: 700; letter-spacing: 0.06em; }
+.sc-delta.up { color: var(--good); }
+.sc-delta.down { color: var(--dim); }
+.sc-stamp { display: inline-block; padding: 3px 8px; font-weight: 900; letter-spacing: 0.22em; color: #140c07; background: var(--orange);
+  box-shadow: 0 0 18px rgba(255, 138, 31, 0.65); visibility: hidden; }
+.sc-parts { grid-area: parts; display: flex; flex-wrap: wrap; gap: 2px 14px; padding: 6px 16px; border-top: 1px solid var(--faint); }
+.sc-parts:empty { display: none; }
+.sc-parts b { color: var(--text); font-weight: 700; }
+
+/* grade colours: S blazes, D smoulders */
+.scorecard[data-grade="S"] .sc-grade { color: var(--orange-hi); background: linear-gradient(180deg, rgba(255, 138, 31, 0.28), rgba(255, 138, 31, 0.06)); }
+.scorecard[data-grade="S"] .sc-grade b { text-shadow: 0 0 24px rgba(255, 176, 87, 0.9), 0 0 60px rgba(255, 138, 31, 0.5); }
+.scorecard[data-grade="A"] .sc-grade { color: var(--orange); }
+.scorecard[data-grade="A"] .sc-grade b { text-shadow: 0 0 18px rgba(255, 138, 31, 0.55); }
+.scorecard[data-grade="B"] .sc-grade { color: var(--text); }
+.scorecard[data-grade="C"] .sc-grade { color: var(--dim); }
+.scorecard[data-grade="D"] .sc-grade { color: rgba(255, 59, 48, 0.75); }
+.scorecard.new-best { border-color: rgba(255, 138, 31, 0.55); border-left-color: var(--orange-hi); }
+
+/* landing: grade slams down, stamp punches in, card flashes once */
+.sc-grade b { display: inline-block; opacity: 0.18; }
+.scorecard.landed .sc-grade b { opacity: 1; animation: sc-slam 260ms cubic-bezier(0.2, 0.9, 0.3, 1.2); }
+.scorecard.landed .sc-stamp { visibility: visible; animation: sc-stamp 320ms cubic-bezier(0.2, 0.9, 0.3, 1.3) both; }
+.scorecard.landed.new-best { animation: sc-flash 700ms ease-out; }
+.scorecard.landed.new-best .sc-value { animation: sc-pulse 900ms ease-out; }
+@keyframes sc-slam { 0% { transform: scale(2.2); opacity: 0; } 60% { transform: scale(0.92); opacity: 1; } 100% { transform: scale(1); } }
+@keyframes sc-stamp { 0% { transform: scale(2) rotate(-10deg); opacity: 0; } 70% { transform: scale(0.94) rotate(-4deg); opacity: 1; }
+  100% { transform: scale(1) rotate(-4deg); } }
+@keyframes sc-flash { 0% { box-shadow: 0 0 0 0 rgba(255, 138, 31, 0.75); } 100% { box-shadow: 0 0 0 18px rgba(255, 138, 31, 0); } }
+@keyframes sc-pulse { 0% { text-shadow: 0 0 40px rgba(255, 176, 87, 1); } 100% { text-shadow: 0 0 22px rgba(255, 138, 31, 0.45); } }
+
+/* stats grid sits flush under the card (over.ts adds .with-score) */
+.statgrid.with-score { width: min(560px, 92vw); grid-template-columns: repeat(3, minmax(0, 1fr)); margin-top: -18px; border-top: 0; }
+.screen.over .slot[data-slot="score"] { align-self: center; }
+
+/* short screens (640×360 portal frames, phone landscape): one-row stats, smaller type */
+@media (max-height: 520px) {
+  .screen.over { gap: 8px; }
+  .screen.over h2 { font-size: clamp(32px, 11vh, 60px); }
+  .screen.over .big { padding: 10px 28px; font-size: 17px; }
+  .sc-grade { min-width: 64px; padding: 4px 10px; }
+  .sc-grade b { font-size: 40px; }
+  .sc-main { padding: 4px 12px; }
+  .sc-value { font-size: 34px; }
+  .sc-parts { display: none; }
+  .statgrid.with-score { grid-template-columns: repeat(6, minmax(0, 1fr)); margin-top: -8px; }
+  .statgrid.with-score div { padding: 3px 8px; }
+  .statgrid.with-score dt { font-size: 8.5px; letter-spacing: 0.08em; white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
+  .statgrid.with-score dd { font-size: 16px; }
+}
+/* phone portrait: stack the grade above nothing — keep the row, shrink type */
+@media (max-width: 520px) and (orientation: portrait) {
+  .sc-grade { min-width: 72px; padding: 8px 10px; }
+  .sc-grade b { font-size: 46px; }
+  .sc-value { font-size: clamp(32px, 10vw, 44px); }
+  .statgrid.with-score { grid-template-columns: repeat(2, minmax(0, 1fr)); }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .scorecard.landed .sc-grade b, .scorecard.landed .sc-stamp, .scorecard.landed.new-best, .scorecard.landed.new-best .sc-value { animation: none; }
+}
+
+/* ---------- CONTINUE run (start `resume` slot) ---------- */
+.resume-run { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.resume-run .big { min-width: 280px; justify-content: center; }
+.resume-run .micro { color: var(--dim); }
+/* with a save present, START steps back to a secondary button (still the Space action) */
+.screen.start.has-resume .big[data-testid="start-button"] { background: transparent; color: var(--orange-hi); font-size: 16px; padding: 10px 28px; }
+@media (hover: hover) { .screen.start.has-resume .big[data-testid="start-button"]:hover:not(:disabled) { background: rgba(255, 138, 31, 0.14); } }
+.screen.start.has-resume .big[data-testid="start-button"] kbd { color: var(--dim); border-color: var(--faint); }
