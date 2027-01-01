@@ -1,0 +1,101 @@
+// Enemy spawning, statuses, shield regen, movement and leaks.
+import { AIR_OFFSET, BOSS_SLOW_FACTOR, GROUND_OFFSET, SHIELD_REGEN_DELAY, SHIELD_REGEN_RATE } from './constants';
+import { BOSS, ENEMIES, hpMult } from './data/enemies';
+import { LANES } from './data/map';
+import { emit } from './events';
+import { normalAt, pointAt } from './path';
+import { randRange } from './rng';
+import type { Enemy, EnemyType, GameState, LaneId, Vec2 } from './types';
+
+const tmpP: Vec2 = { x: 0, z: 0 };
+const tmpN: Vec2 = { x: 0, z: 0 };
+
+export function updateEnemyPosition(e: Enemy): void {
+  const lane = LANES[e.lane];
+  pointAt(lane, e.dist, tmpP);
+  normalAt(lane, e.dist, tmpN);
+  e.x = tmpP.x + tmpN.x * e.offset;
+  e.z = tmpP.z + tmpN.z * e.offset;
+}
+
+/** Create an enemy at the start of its lane. Counts it in waveRemaining and stats. */
+export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: number, hpScale = 1): Enemy {
+  const def = ENEMIES[type];
+  const m = hpMult(wave) * hpScale;
+  const off = def.boss ? 0 : def.flying ? AIR_OFFSET : GROUND_OFFSET;
+  const e: Enemy = {
+    id: s.nextId++, type, wave, lane,
+    dist: 0, offset: off > 0 ? randRange(s, -off, off) : 0, x: 0, z: 0,
+    hp: def.hp * m, maxHp: def.hp * m, shield: def.shield * m, maxShield: def.shield * m,
+    slow: 0, stunT: 0, resonance: false, sinceHit: 0,
+    burrowed: def.boss, cycleT: 0,
+    lastHitBy: -1, killSrc: '', overkill: false, overloadMark: false,
+  };
+  updateEnemyPosition(e);
+  s.enemies.push(e);
+  s.waveRemaining[wave] = (s.waveRemaining[wave] ?? 0) + 1;
+  s.stats.spawned++;
+  emit(s, { t: 'spawn', id: e.id, type, lane });
+  return e;
+}
+
+/** Current movement speed including burrow state, slow and stun. */
+export function enemySpeed(e: Enemy): number {
+  const def = ENEMIES[e.type];
+  if (def.boss && e.burrowed) return BOSS.burrowedSpeed;
+  if (e.stunT > 0) return 0;
+  const slow = def.boss ? e.slow * BOSS_SLOW_FACTOR : e.slow;
+  return (def.boss ? BOSS.surfacedSpeed : def.speed) * (1 - slow);
+}
+
+/** Step 5: statuses, shield regen, movement, leaks. */
+export function moveEnemies(s: GameState, dt: number): void {
+  const list = s.enemies;
+  for (let i = list.length - 1; i >= 0; i--) {
+    const e = list[i]!;
+    if (e.hp <= 0) continue; // dead, handled in the deaths phase
+    const v = enemySpeed(e);
+    if (e.stunT > 0) e.stunT = Math.max(0, e.stunT - dt);
+    e.sinceHit += dt;
+    if (e.maxShield > 0 && e.shield < e.maxShield && e.sinceHit >= SHIELD_REGEN_DELAY) {
+      e.shield = Math.min(e.maxShield, e.shield + e.maxShield * SHIELD_REGEN_RATE * dt);
+    }
+    e.dist += v * dt;
+    const len = LANES[e.lane].length;
+    if (e.dist >= len) {
+      e.dist = len;
+      updateEnemyPosition(e);
+      leakEnemy(s, i);
+      continue;
+    }
+    updateEnemyPosition(e);
+  }
+}
+
+function leakEnemy(s: GameState, index: number): void {
+  const e = s.enemies[index]!;
+  const def = ENEMIES[e.type];
+  if (!s.config.god) s.coreHp = Math.max(0, s.coreHp - def.leak);
+  s.stats.leaks++;
+  s.waveRemaining[e.wave] = (s.waveRemaining[e.wave] ?? 1) - 1;
+  emit(s, { t: 'leak', id: e.id, type: e.type, dmg: def.leak, coreHp: s.coreHp });
+  removeEnemyAt(s, index);
+}
+
+export function removeEnemyAt(s: GameState, index: number): void {
+  const list = s.enemies;
+  const last = list.pop()!;
+  if (index < list.length) list[index] = last;
+}
+
+export function findEnemy(s: GameState, id: number): Enemy | undefined {
+  const list = s.enemies;
+  for (let i = 0; i < list.length; i++) if (list[i]!.id === id) return list[i];
+  return undefined;
+}
+
+export function aliveCount(s: GameState): number {
+  let n = 0;
+  for (const e of s.enemies) if (e.hp > 0) n++;
+  return n;
+}

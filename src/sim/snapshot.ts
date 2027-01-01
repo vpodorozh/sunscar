@@ -1,0 +1,22 @@
+// JSON-safe summary for the debug hook and HUD.
+import { aliveCount } from './enemies';
+import type { GameState, Snapshot } from './types';
+
+const r3 = (n: number) => Math.round(n * 1000) / 1000;
+
+export function toSnapshot(s: GameState, loop: { paused: boolean; speed: number } = { paused: false, speed: 1 }): Snapshot {
+  return {
+    phase: s.phase, paused: loop.paused, speed: loop.speed, seed: s.seed, time: r3(s.time), tick: s.tick,
+    wave: s.wave, countdown: r3(s.countdown), storm: s.storm, endless: s.endless,
+    money: s.money, coreHp: s.coreHp, enemiesAlive: aliveCount(s),
+    stats: { ...s.stats, damageDealt: Math.round(s.stats.damageDealt) },
+    combo: { count: s.combo.count, best: s.combo.best },
+    turrets: s.turrets.map((t) => ({ id: t.id, padId: t.padId, type: t.type, level: t.level, branch: t.branch, mode: t.mode, stunned: t.stunT > 0 })),
+    pads: s.pads.map((p) => ({ id: p.id, x: p.x, z: p.z, turretId: p.turretId })),
+    abilities: {
+      cannon: { level: s.abilities.cannon.level, cd: r3(s.abilities.cannon.cd) },
+      orbital: { cd: r3(s.abilities.orbital.cd) },
+      overcharge: { cd: r3(s.abilities.overcharge.cd), active: s.abilities.overcharge.activeT > 0 },
+    },
+  };
+}

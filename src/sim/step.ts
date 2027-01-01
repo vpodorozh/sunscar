@@ -1,0 +1,92 @@
+// step(state, dt) — runs all systems in a fixed order:
+//  1 timers/countdown -> wave start   2 spawners   3 boss cycle
+//  4 clear per-step aura flags, apply stasis auras   5 enemy movement + leaks
+//  6 turret targeting + firing   7 projectiles   8 abilities (orbital pending, overcharge timer)
+//  9 deaths (bounty, combo, overload chain, wave-clear check)   10 win/lose check   11 time += dt; tick++
+import { FINAL_WAVE } from './constants';
+import { ENEMIES } from './data/enemies';
+import { TURRETS } from './data/turrets';
+import { updateAbilities } from './abilities';
+import { updateBosses } from './boss';
+import { comboBonus, registerKill, updateCombo } from './combo';
+import { applySplash } from './damage';
+import { addMoney } from './economy';
+import { moveEnemies, removeEnemyAt } from './enemies';
+import { emit } from './events';
+import { updateProjectiles } from './projectiles';
+import { applyAuras, updateTurrets } from './turrets';
+import { allWavesCleared, checkWaveClears, startNextWave, updateSpawners } from './waves';
+import type { GameState } from './types';
+
+const OVERLOAD = TURRETS.arc.branches.B.overload!;
+
+export function step(s: GameState, dt: number): void {
+  if (s.phase !== 'countdown' && s.phase !== 'playing') return;
+
+  // 1 timers / countdown
+  updateCombo(s, dt);
+  for (const t of s.turrets) if (t.stunT > 0) t.stunT = Math.max(0, t.stunT - dt);
+  if (s.countdown >= 0) {
+    s.countdown -= dt;
+    if (s.countdown <= 0) startNextWave(s);
+  }
+  // 2 spawners
+  updateSpawners(s, dt);
+  // 3 boss cycle
+  updateBosses(s, dt);
+  // 4 auras
+  applyAuras(s, dt);
+  // 5 movement + leaks
+  moveEnemies(s, dt);
+  // 6 turrets
+  updateTurrets(s, dt);
+  // 7 projectiles
+  updateProjectiles(s, dt);
+  // 8 abilities
+  updateAbilities(s, dt);
+  // 9 deaths + wave clears
+  processDeaths(s);
+  checkWaveClears(s);
+  // 10 win / lose
+  if (s.coreHp <= 0 && !s.config.god) {
+    s.phase = 'lost';
+    if (!s.gameOverEmitted) { s.gameOverEmitted = true; emit(s, { t: 'gameOver', won: false }); }
+  } else if (!s.endless && s.wave >= FINAL_WAVE && allWavesCleared(s)) {
+    s.phase = 'won';
+    if (!s.gameOverEmitted) { s.gameOverEmitted = true; emit(s, { t: 'gameOver', won: true }); }
+  }
+  // 11 clock
+  s.time += dt;
+  s.tick++;
+}
+
+/** Pay bounties, advance combo, trigger overload chains, remove dead enemies. */
+export function processDeaths(s: GameState): void {
+  let found = true;
+  while (found) {
+    found = false;
+    for (let i = s.enemies.length - 1; i >= 0; i--) {
+      const e = s.enemies[i];
+      if (!e || e.hp > 0) continue;
+      found = true;
+      const def = ENEMIES[e.type];
+      const tier = registerKill(s);
+      const bounty = def.bounty + comboBonus(def.bounty, tier);
+      s.stats.kills++;
+      s.waveRemaining[e.wave] = (s.waveRemaining[e.wave] ?? 1) - 1;
+      addMoney(s, bounty, true);
+      emit(s, {
+        t: 'death', id: e.id, type: e.type, x: e.x, z: e.z, flying: def.flying, overkill: e.overkill,
+        bounty, combo: s.combo.count, src: e.killSrc,
+      });
+      removeEnemyAt(s, i);
+      if (e.overloadMark) {
+        const dmg = Math.min(OVERLOAD.pct * e.maxHp, OVERLOAD.cap);
+        const kills = applySplash(s, e.x, e.z, OVERLOAD.radius, dmg, {
+          src: 'overload', turretId: e.lastHitBy, hitAir: true, hitGround: true, overload: true,
+        });
+        emit(s, { t: 'explode', x: e.x, z: e.z, r: OVERLOAD.radius, kind: 'overload', kills });
+      }
+    }
+  }
+}

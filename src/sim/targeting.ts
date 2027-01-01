@@ -1,0 +1,76 @@
+// Target candidate filtering and target modes (DESIGN §4.2).
+import { ENEMIES } from './data/enemies';
+import { LANES } from './data/map';
+import { TURRETS } from './data/turrets';
+import { dist2 } from './math';
+import type { Enemy, GameState, TargetMode, Turret, TurretLevelStats } from './types';
+
+export function isTargetable(e: Enemy): boolean {
+  return e.hp > 0 && !e.burrowed;
+}
+
+/** Lower is better. */
+export function modeKey(e: Enemy, mode: TargetMode, tx: number, tz: number): number {
+  switch (mode) {
+    case 'first': return LANES[e.lane].length - e.dist;
+    case 'last': return -(LANES[e.lane].length - e.dist);
+    case 'strongest': return -(e.hp + e.shield);
+    case 'weakest': return e.hp + e.shield;
+    case 'closest': return dist2(tx, tz, e.x, e.z);
+  }
+}
+
+export function inRange(t: { x: number; z: number }, e: Enemy, range: number, minRange = 0): boolean {
+  const d2 = dist2(t.x, t.z, e.x, e.z);
+  return d2 <= range * range && d2 >= minRange * minRange;
+}
+
+function better(a: Enemy, ka: number, b: Enemy | null, kb: number): boolean {
+  if (!b) return true;
+  return ka < kb || (ka === kb && a.id < b.id);
+}
+
+/**
+ * Pick one target for turret t with the given stats and effective range.
+ * Applies air/ground filters, air-first preference, min range, burrowed exclusion.
+ */
+export function findTarget(s: GameState, t: Turret, stats: TurretLevelStats, range: number, mode: TargetMode = t.mode): Enemy | null {
+  const def = TURRETS[t.type];
+  let bestAir: Enemy | null = null;
+  let bestAirK = 0;
+  let best: Enemy | null = null;
+  let bestK = 0;
+  const minR = stats.minRange ?? 0;
+  const list = s.enemies;
+  for (let i = 0; i < list.length; i++) {
+    const e = list[i]!;
+    if (!isTargetable(e)) continue;
+    const flying = ENEMIES[e.type].flying;
+    if (flying ? !def.canHitAir : !def.canHitGround) continue;
+    if (!inRange(t, e, range, minR)) continue;
+    const k = modeKey(e, mode, t.x, t.z);
+    if (def.airFirst && flying) {
+      if (better(e, k, bestAir, bestAirK)) { bestAir = e; bestAirK = k; }
+    } else if (better(e, k, best, bestK)) {
+      best = e; bestK = k;
+    }
+  }
+  // air-first turrets keep flyers separate; everything else competes in `best`
+  return bestAir ?? best;
+}
+
+/** Up to `max` distinct targets ordered by the turret's mode (air first if the turret prefers air). */
+export function findTargets(s: GameState, t: Turret, stats: TurretLevelStats, range: number, max: number): Enemy[] {
+  const def = TURRETS[t.type];
+  const minR = stats.minRange ?? 0;
+  const cands: { e: Enemy; k: number; air: number }[] = [];
+  for (const e of s.enemies) {
+    if (!isTargetable(e)) continue;
+    const flying = ENEMIES[e.type].flying;
+    if (flying ? !def.canHitAir : !def.canHitGround) continue;
+    if (!inRange(t, e, range, minR)) continue;
+    cands.push({ e, k: modeKey(e, t.mode, t.x, t.z), air: def.airFirst && flying ? 0 : 1 });
+  }
+  cands.sort((a, b) => a.air - b.air || a.k - b.k || a.e.id - b.e.id);
+  return cands.slice(0, max).map((c) => c.e);
+}
