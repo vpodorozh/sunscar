@@ -549,6 +549,12 @@ export const en = {
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  'settings.uiScale': 'UI SCALE',
+  'settings.renderScale': 'RENDER SCALE',
+  'settings.padDeadzone': 'STICK DEAD ZONE',
+  'settings.padSpeed': 'CURSOR SPEED',
+  'settings.padInvertY': 'INVERT CAMERA Y',
+  'settings.padVibration': 'VIBRATION',
   // ── end ST-C ──
 };
 

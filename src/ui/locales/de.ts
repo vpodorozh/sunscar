@@ -551,5 +551,11 @@ export const de: Catalog = {
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  'settings.uiScale': 'UI-GRÖSSE', // review
+  'settings.renderScale': 'RENDERSKALA', // review
+  'settings.padDeadzone': 'TOTZONE', // review
+  'settings.padSpeed': 'CURSORTEMPO', // review
+  'settings.padInvertY': 'Y UMKEHREN', // review
+  'settings.padVibration': 'VIBRATION', // review
   // ── end ST-C ──
 };

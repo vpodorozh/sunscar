@@ -551,5 +551,11 @@ export const ja: Catalog = {
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  'settings.uiScale': 'UIの大きさ', // review
+  'settings.renderScale': '描画スケール', // review
+  'settings.padDeadzone': 'スティックの遊び', // review
+  'settings.padSpeed': 'カーソル速度', // review
+  'settings.padInvertY': 'カメラY反転', // review
+  'settings.padVibration': '振動', // review
   // ── end ST-C ──
 };

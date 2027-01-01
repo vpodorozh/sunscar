@@ -551,5 +551,11 @@ export const tr: Catalog = {
   // ── end ST-B ──
 
   // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  'settings.uiScale': 'ARAYÜZ ÖLÇEĞİ', // review
+  'settings.renderScale': 'ÇİZİM ÖLÇEĞİ', // review
+  'settings.padDeadzone': 'ÖLÜ BÖLGE', // review
+  'settings.padSpeed': 'İMLEÇ HIZI', // review
+  'settings.padInvertY': 'Y EKSENİNİ ÇEVİR', // review
+  'settings.padVibration': 'TİTREŞİM', // review
   // ── end ST-C ──
 };

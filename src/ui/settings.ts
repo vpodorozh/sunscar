@@ -1,7 +1,7 @@
 // Settings panel (roadmap 1.3): an overlay layer over the start or pause screen. Native controls only (range,
 // checkbox switch, radio group) so keyboard and assistive tech work without extra code.
 import { LOCALE_NAMES, LOCALES, t, type Locale, type MsgId } from './i18n';
-import type { Settings, SettingsStore } from '../app/settings';
+import { UI_SCALES, type Settings, type SettingsStore } from '../app/settings';
 import { el } from './dom';
 import './css/settings.css';
 
@@ -16,22 +16,28 @@ export interface SettingsPanel {
   slots: { display: HTMLElement };
 }
 
-type SliderKey = 'master' | 'music' | 'sfx' | 'shake';
-type Choice<K extends 'quality' | 'speed'> = [label: string, value: Settings[K]];
+type SliderKey = 'master' | 'music' | 'sfx' | 'shake' | 'renderScale' | 'padDeadzone' | 'padCursorSpeed';
+type SegKey = 'quality' | 'speed' | 'uiScale';
+type Choice<K extends SegKey> = [label: string, value: Settings[K]];
 
 const SLIDERS: [SliderKey, MsgId, string][] = [
   ['master', 'settings.master', 'set-master'], ['music', 'settings.music', 'set-music'], ['sfx', 'settings.sfx', 'set-sfx'], ['shake', 'settings.shake', 'set-shake'],
 ];
 const QUALITY: [MsgId, Settings['quality']][] = [['settings.auto', 'auto'], ['settings.high', 'desktop'], ['settings.medium', 'mobile-high'], ['settings.low', 'mobile-low']];
 const SPEED: Choice<'speed'>[] = [['1×', 1], ['2×', 2]];
+/** Percent ranges for the sliders that are not 0–100 in steps of 5. */
+const RANGES: Partial<Record<SliderKey, [min: number, max: number, step: number]>> = {
+  renderScale: [50, 100, 10], padDeadzone: [5, 40, 1], padCursorSpeed: [50, 200, 10],
+};
 
 export function createSettingsPanel(store: SettingsStore, onClose: () => void, lang: LanguageControl): SettingsPanel {
   const syncs: ((s: Readonly<Settings>) => void)[] = [];
 
   const slider = (key: SliderKey, label: string, testid: string) => {
-    const input = el('input', { type: 'range', min: '0', max: '100', step: '5', 'data-testid': testid, 'aria-label': label });
+    const [min, max, step] = RANGES[key] ?? [0, 100, 5];
+    const input = el('input', { type: 'range', min: String(min), max: String(max), step: String(step), 'data-testid': testid, 'aria-label': label });
     const out = el('output', { class: 'num', 'aria-hidden': 'true' });
-    const show = () => { out.textContent = `${input.value}%`; input.style.setProperty('--fill', `${input.value}%`); };
+    const show = () => { out.textContent = `${input.value}%`; input.style.setProperty('--fill', `${((Number(input.value) - min) / (max - min)) * 100}%`); };
     input.addEventListener('input', () => { show(); store.set(key, Number(input.value) / 100); });
     syncs.push((s) => { input.value = String(Math.round(s[key] * 100)); show(); });
     const row = el('label', { class: 'set-row' });
@@ -50,7 +56,7 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void, l
     return row;
   };
 
-  const segmented = <K extends 'quality' | 'speed'>(key: K, label: string, testid: string, choices: Choice<K>[], note?: string) => {
+  const segmented = <K extends SegKey>(key: K, label: string, testid: string, choices: Choice<K>[], note?: string) => {
     const group = el('div', { class: 'set-row set-seg', role: 'radiogroup', 'aria-label': label, 'data-testid': testid });
     const opts = el('div', { class: 'set-opts' });
     for (const [text, value] of choices) {
@@ -85,6 +91,8 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void, l
 
   const panel = el('div', { class: 'settings-panel', 'data-testid': 'settings-panel', role: 'dialog', 'aria-modal': 'true', 'aria-labelledby': 'settings-title' });
   const grid = el('div', { class: 'set-grid' });
+  /** Phones: the panel fits one screen, so the scale rows are not offered and pad rows appear once a pad is used. */
+  const marked = (row: HTMLElement, cls: 'set-no-phone' | 'set-pad') => { row.classList.add(cls); return row; };
   grid.append(
     ...SLIDERS.map(([k, l, id]) => slider(k, t(l), id)),
     toggle(t('settings.flash'), 'set-flash', (s) => s.flash === 'reduced', (on) => store.set('flash', on ? 'reduced' : 'full')),
@@ -92,6 +100,14 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void, l
     toggle(t('settings.numbers'), 'set-numbers', (s) => s.damageNumbers, (on) => store.set('damageNumbers', on)),
     segmented('speed', t('settings.speed'), 'set-speed', SPEED),
     segmented('quality', t('settings.quality'), 'set-quality', QUALITY.map(([id, v]): Choice<'quality'> => [t(id), v]), t('settings.reload')),
+    marked(segmented('uiScale', t('settings.uiScale'), 'set-uiscale', UI_SCALES.map((v): Choice<'uiScale'> => [v === 'auto' ? t('settings.auto') : `${v}%`, v])), 'set-no-phone'),
+    marked(slider('renderScale', t('settings.renderScale'), 'set-renderscale'), 'set-no-phone'),
+    ...[
+      slider('padDeadzone', t('settings.padDeadzone'), 'set-pad-deadzone'),
+      slider('padCursorSpeed', t('settings.padSpeed'), 'set-pad-speed'),
+      toggle(t('settings.padInvertY'), 'set-pad-invert', (s) => s.padInvertY, (on) => store.set('padInvertY', on)),
+      toggle(t('settings.padVibration'), 'set-pad-vibration', (s) => s.padVibration, (on) => store.set('padVibration', on)),
+    ].map((row) => marked(row, 'set-pad')),
     language(),
   );
   // ST-0 slot (collapses while empty): the desktop shell's Display rows (STEAM.md §4), mounted by ST-A
