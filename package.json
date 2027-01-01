@@ -6,6 +6,9 @@
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/size-report.mjs",
+    "build:crazygames": "tsc --noEmit && vite build --mode crazygames && node scripts/size-report.mjs dist-crazygames",
+    "build:poki": "tsc --noEmit && vite build --mode poki && node scripts/size-report.mjs dist-poki",
+    "package:portals": "bash scripts/package-portal.sh",
     "size": "node scripts/size-report.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
