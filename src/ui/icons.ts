@@ -24,6 +24,7 @@ export const ENEMY_ICON: Record<EnemyType, string> = {
 };
 
 export const GLYPH = {
+  recenter: '<svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2"><circle cx="12" cy="12" r="6"/><circle cx="12" cy="12" r="1.5" fill="currentColor"/><path d="M12 2v5M12 17v5M2 12h5M17 12h5"/></svg>',
   storm: svg('<rect x="3" y="8" width="20" height="2.4"/><rect x="8" y="14" width="21" height="2.4"/><rect x="2" y="20" width="16" height="2.4"/><rect x="12" y="26" width="14" height="2.4"/>'),
   orbital: svg('<circle cx="16" cy="20" r="9" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="14.6" y="1" width="2.8" height="19"/><circle cx="16" cy="20" r="2.6"/>'),
   overcharge: svg('<polygon points="18,2 6,18 14,18 12,30 26,12 17,12"/>'),

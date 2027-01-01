@@ -8,6 +8,9 @@ import { el } from './dom';
 import { TURRET_ICON } from './icons';
 
 const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+/** Must match the phone breakpoints in styles.css. */
+export const PHONE_QUERY = '(pointer: coarse) and (orientation: landscape) and (max-height: 520px), (pointer: coarse) and (orientation: portrait) and (max-width: 520px)';
+
 const MODES: TargetMode[] = ['first', 'last', 'strongest', 'weakest', 'closest'];
 
 function dps(st: TurretLevelStats, type: Turret['type']): number {
@@ -25,6 +28,12 @@ function dps(st: TurretLevelStats, type: Turret['type']): number {
 export class TurretPanel {
   readonly root: HTMLElement;
   private key = '';
+  private readonly phone = window.matchMedia(PHONE_QUERY);
+
+  /** True while the panel is shown docked as a phone sheet. */
+  get isSheet(): boolean {
+    return this.phone.matches && !this.root.classList.contains('hidden');
+  }
 
   constructor(private readonly game: Game, private readonly hooks: {
     turretScreen(padId: number): { x: number; y: number };
@@ -106,7 +115,9 @@ export class TurretPanel {
   update(): void {
     const t = this.game.selectedTurret();
     if (!t) {
-      if (this.key !== '') { this.root.classList.add('hidden'); this.key = ''; }
+      // the DOM class, not the key: a click handler resets the key before calling update()
+      this.root.classList.add('hidden');
+      this.key = '';
       return;
     }
     const s = this.game.state;
@@ -160,6 +171,10 @@ export class TurretPanel {
         </div>`;
       this.root.classList.remove('hidden');
       if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }
+    }
+    if (this.phone.matches) {
+      if (this.root.style.transform) this.root.style.transform = '';
+      return;
     }
     const p = this.hooks.turretScreen(t.padId);
     const w = 272;

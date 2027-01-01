@@ -12,6 +12,27 @@ function controlRow(): string {
   return CONTROLS.map(([k, v]) => `<span><kbd>${k}</kbd>${v}</span>`).join('');
 }
 
+function legends(): HTMLElement[] {
+  return [
+    el('div', { class: 'glyphs keys' }, controlRow()),
+    el('div', { class: 'glyphs touch' }, '<span>Tap a pad to build</span><span>Hold ground to fire</span><span>Drag · pinch · twist camera</span>'),
+  ];
+}
+
+/** Portrait-only nudge on the start screen; dismissal is remembered. */
+function rotateHint(): HTMLElement {
+  const KEY = 'sunscar.rotate-hint';
+  const chip = el('button', { class: 'rotate-hint', 'data-testid': 'rotate-hint' }, 'ROTATE FOR A WIDER VIEW <b aria-label="Dismiss">✕</b>');
+  let seen = false;
+  try { seen = localStorage.getItem(KEY) === '1'; } catch { /* storage blocked */ }
+  if (seen) chip.classList.add('hidden');
+  chip.addEventListener('click', () => {
+    chip.classList.add('hidden');
+    try { localStorage.setItem(KEY, '1'); } catch { /* storage blocked */ }
+  });
+  return chip;
+}
+
 export class Menus {
   private start: HTMLElement;
   private pause: HTMLElement;
@@ -33,7 +54,8 @@ export class Menus {
       el('h1', {}, 'SUNSCAR'),
       el('div', { class: 'rule' }),
       startBtn,
-      el('div', { class: 'glyphs' }, controlRow()),
+      ...legends(),
+      rotateHint(),
     );
 
     this.pause = el('div', { class: 'screen pause hidden' });
@@ -45,7 +67,7 @@ export class Menus {
     this.seedTxt = new Text(seed);
     const btns = el('div', { class: 'btns' });
     btns.append(resume, restart);
-    this.pause.append(el('h2', {}, 'PAUSED'), el('div', { class: 'rule' }), btns, el('div', { class: 'glyphs' }, controlRow()), seed);
+    this.pause.append(el('h2', {}, 'PAUSED'), el('div', { class: 'rule' }), btns, ...legends(), seed);
 
     this.over = el('div', { class: 'screen over hidden', 'data-testid': 'gameover' });
     const kicker = el('div', { class: 'kicker micro' });

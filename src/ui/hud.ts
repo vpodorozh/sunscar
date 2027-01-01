@@ -62,6 +62,10 @@ export class Hud {
   private calloutT = 0;
   private hint: HTMLElement;
   private hintTxt: Text;
+  private readonly coarse = window.matchMedia('(pointer: coarse)');
+  private readonly root: HTMLElement;
+  private sheetOpen = false;
+  private sheetH = 0;
   private bossFrame: Flag;
   private dmgFrame: HTMLElement;
   private panel: TurretPanel;
@@ -129,7 +133,10 @@ export class Hud {
     this.pauseFlag = new Flag(pauseBtn, 'on');
     this.muteBtn = el('button', { class: 'sq', 'data-testid': 'mute-button', title: 'Mute (M)' });
     this.muteBtn.addEventListener('click', () => this.hooks.toggleMute());
-    tr.append(speedBtn, pauseBtn, this.muteBtn);
+    // recenter: touch only (CSS); desktop has Home
+    const recenter = el('button', { class: 'sq recenter', 'data-testid': 'camera-reset', title: 'Reset camera', 'aria-label': 'Reset camera' }, GLYPH.recenter);
+    recenter.addEventListener('click', () => { window.dispatchEvent(new CustomEvent('sunscar:camera-reset')); this.hooks.ui('click'); });
+    tr.append(speedBtn, pauseBtn, this.muteBtn, recenter);
 
     // ---- bottom-center: build bar ----
     const bar = el('div', { class: 'blk build' });
@@ -171,7 +178,11 @@ export class Hud {
     this.callout = el('div', { class: 'callout' });
     this.calloutTxt = new Text(this.callout);
     this.hint = el('div', { class: 'hint hidden' });
-    this.hintTxt = new Text(this.hint);
+    const hintLabel = el('span');
+    this.hintTxt = new Text(hintLabel);
+    const cancel = el('button', { class: 'hint-x', 'data-testid': 'hint-cancel', 'aria-label': 'Cancel' }, '✕');
+    cancel.addEventListener('click', () => { this.game.ui.armed = null; this.game.ui.targeting = null; this.hooks.ui('click'); });
+    this.hint.append(hintLabel, cancel);
     const bossFrame = el('div', { class: 'frame boss' });
     this.bossFrame = new Flag(bossFrame, 'on');
     this.dmgFrame = el('div', { class: 'frame dmg' });
@@ -179,8 +190,10 @@ export class Hud {
     this.panel = new TurretPanel(game, { turretScreen: hooks.turretScreen, ui: hooks.ui });
 
     const passive = el('div', { class: 'passive' });
-    passive.append(this.preview.holoLayer, bossFrame, this.dmgFrame, this.comboEl, this.callout, this.hint);
-    hud.append(passive, tl, tc, tr, bar, ab, this.panel.root);
+    passive.append(this.preview.holoLayer, bossFrame, this.dmgFrame, this.comboEl, this.callout);
+    hud.append(passive, tl, tc, tr, bar, ab, this.hint, this.panel.root);
+    this.root = hud;
+    window.addEventListener('orientationchange', () => window.dispatchEvent(new CustomEvent('sunscar:layout')));
     this.flyers = new Flyers(passive);
 
     this.menus = new Menus(overlay, game, hooks.start);
@@ -351,8 +364,10 @@ export class Hud {
       this.calloutT -= dt;
       if (this.calloutT <= 0) this.callout.classList.remove('show');
     }
-    const hint = ui.targeting === 'orbital' ? 'ORBITAL LANCE — CLICK GROUND · RMB CANCEL'
-      : ui.armed ? `BUILD ${TURRETS[ui.armed].name.toUpperCase()} — CLICK A PAD · SHIFT KEEPS` : '';
+    const input = document.documentElement.dataset.input;
+    const touch = input ? input === 'touch' : this.coarse.matches;
+    const hint = ui.targeting === 'orbital' ? (touch ? 'DRAG TO AIM · RELEASE TO FIRE' : 'ORBITAL LANCE — CLICK GROUND · RMB CANCEL')
+      : ui.armed ? (touch ? 'TAP A PAD TO BUILD' : `BUILD ${TURRETS[ui.armed].name.toUpperCase()} — CLICK A PAD · SHIFT KEEPS`) : '';
     this.hint.classList.toggle('hidden', !hint);
     this.hintTxt.set(hint);
 
@@ -361,11 +376,25 @@ export class Hud {
 
     this.preview.update(s);
     this.panel.update();
+    this.syncSheet();
     this.menus.update();
     const anchor = this.moneyAnchor();
     this.flyers.setTarget(anchor.x, anchor.y);
     this.flyers.update(dt);
     if (this.debugBox && debugText !== undefined) this.debugBox.textContent = debugText;
+  }
+
+  /** Phone layouts dock the turret panel as a sheet; CSS and the camera need to know. */
+  private syncSheet(): void {
+    const open = this.panel.isSheet;
+    if (open) {
+      const h = this.panel.root.offsetHeight;
+      if (h !== this.sheetH) { this.sheetH = h; this.root.style.setProperty('--sheet-h', `${h}px`); }
+    }
+    if (open === this.sheetOpen) return;
+    this.sheetOpen = open;
+    this.root.classList.toggle('has-sheet', open);
+    window.dispatchEvent(new CustomEvent('sunscar:layout'));
   }
 
   private ability(o: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number }, cd: number, max: number, active: boolean): void {
