@@ -517,6 +517,25 @@ export const es: Catalog = {
   'feat.daily.desc': 'Termina un Golpe diario', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'SALIR AL ESCRITORIO', // review
+  'desk.quitKept': '¿Salir ahora? La partida seguirá desde la última oleada superada.', // review
+  'desk.quitYes': 'SALIR', // review
+  'desk.quitNo': 'SEGUIR JUGANDO', // review
+  'desk.display': 'PANTALLA', // review
+  'desk.toggleHint': 'Alt+Enter o F11', // review
+  'desk.fullscreen': 'PANTALLA COMPLETA', // review
+  'desk.windowed': 'VENTANA', // review
+  'desk.size': 'TAMAÑO DE VENTANA', // review
+  'desk.native': '{w} × {h} (nativa)', // review
+  'desk.copyCode': 'COPIAR CÓDIGO', // review
+  'desk.pasteCode': 'PEGAR DEL PORTAPAPELES', // review
+  'desk.clipEmpty': 'El portapapeles está vacío', // review
+  'desk.clipBlocked': 'Portapapeles no disponible', // review
+  'desk.err.webglTitle': 'GRÁFICOS NO DISPONIBLES', // review
+  'desk.err.webglBody': 'SUNSCAR necesita una GPU compatible con WebGL 2 y controladores gráficos actualizados. Actualiza los controladores y vuelve a iniciar el juego.', // review
+  'desk.err.crashTitle': 'EL JUEGO SE DETUVO', // review
+  'desk.err.crashBody': 'El juego se cerró inesperadamente dos veces. Tu progreso hasta la última oleada superada está guardado. Vuelve a iniciar el juego; si sigue pasando, actualiza los controladores gráficos.', // review
+  'desk.err.quit': 'SALIR', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

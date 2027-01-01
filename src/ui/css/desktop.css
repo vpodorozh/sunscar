@@ -1,0 +1,9 @@
+/* Desktop shell UI (ST-A, src/ui/desktop.ts): QUIT TO DESKTOP in the start / pause footer, Display rows in settings. */
+.desk-quit { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.desk-quit-ask { display: flex; flex-direction: column; align-items: center; gap: 8px; max-width: min(420px, 86vw); }
+.desk-quit-msg { margin: 0; text-align: center; color: var(--text); }
+.desk-quit-row { display: flex; gap: 8px; flex-wrap: wrap; justify-content: center; }
+.screen .desk-quit-yes { border-color: var(--danger); color: var(--danger); }
+
+/* rows join the settings grid as its own cells */
+.desk-display { display: contents; }

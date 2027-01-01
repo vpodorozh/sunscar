@@ -517,6 +517,25 @@ export const ja: Catalog = {
   'feat.daily.desc': 'デイリーを完了', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'デスクトップに戻る', // review
+  'desk.quitKept': '今すぐ終了しますか？ 最後にクリアしたウェーブから再開できます。', // review
+  'desk.quitYes': '終了', // review
+  'desk.quitNo': 'プレイを続ける', // review
+  'desk.display': '画面', // review
+  'desk.toggleHint': 'Alt+Enter または F11', // review
+  'desk.fullscreen': 'フルスクリーン', // review
+  'desk.windowed': 'ウィンドウ', // review
+  'desk.size': 'ウィンドウサイズ', // review
+  'desk.native': '{w} × {h}（ネイティブ）', // review
+  'desk.copyCode': 'コードをコピー', // review
+  'desk.pasteCode': 'クリップボードから貼り付け', // review
+  'desk.clipEmpty': 'クリップボードが空です', // review
+  'desk.clipBlocked': 'クリップボードを使用できません', // review
+  'desk.err.webglTitle': 'グラフィックを利用できません', // review
+  'desk.err.webglBody': 'SUNSCAR には WebGL 2 対応の GPU と最新のグラフィックドライバーが必要です。ドライバーを更新してから、ゲームを再起動してください。', // review
+  'desk.err.crashTitle': 'ゲームが停止しました', // review
+  'desk.err.crashBody': 'ゲームが2回クラッシュしました。最後にクリアしたウェーブまでの進行状況は保存されています。ゲームを再起動してください。繰り返す場合はグラフィックドライバーを更新してください。', // review
+  'desk.err.quit': '終了', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

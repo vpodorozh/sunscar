@@ -517,6 +517,25 @@ export const pt: Catalog = {
   'feat.daily.desc': 'Termine um Ataque diário', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'SAIR PARA A ÁREA DE TRABALHO', // review
+  'desk.quitKept': 'Sair agora? A partida continua a partir da última onda concluída.', // review
+  'desk.quitYes': 'SAIR', // review
+  'desk.quitNo': 'CONTINUAR JOGANDO', // review
+  'desk.display': 'TELA', // review
+  'desk.toggleHint': 'Alt+Enter ou F11', // review
+  'desk.fullscreen': 'TELA CHEIA', // review
+  'desk.windowed': 'JANELA', // review
+  'desk.size': 'TAMANHO DA JANELA', // review
+  'desk.native': '{w} × {h} (nativa)', // review
+  'desk.copyCode': 'COPIAR CÓDIGO', // review
+  'desk.pasteCode': 'COLAR DA ÁREA DE TRANSFERÊNCIA', // review
+  'desk.clipEmpty': 'A área de transferência está vazia', // review
+  'desk.clipBlocked': 'Área de transferência indisponível', // review
+  'desk.err.webglTitle': 'GRÁFICOS INDISPONÍVEIS', // review
+  'desk.err.webglBody': 'SUNSCAR precisa de uma GPU com suporte a WebGL 2 e drivers de vídeo atualizados. Atualize os drivers e inicie o jogo novamente.', // review
+  'desk.err.crashTitle': 'O JOGO PAROU', // review
+  'desk.err.crashBody': 'O jogo travou duas vezes. Seu progresso até a última onda concluída está salvo. Inicie o jogo novamente; se continuar acontecendo, atualize os drivers de vídeo.', // review
+  'desk.err.quit': 'SAIR', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

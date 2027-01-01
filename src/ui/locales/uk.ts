@@ -517,6 +517,25 @@ export const uk: Catalog = {
   'feat.daily.desc': 'Завершіть удар дня', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'ВИЙТИ НА РОБОЧИЙ СТІЛ', // review
+  'desk.quitKept': 'Вийти зараз? Забіг продовжиться з останньої пройденої хвилі.', // review
+  'desk.quitYes': 'ВИЙТИ', // review
+  'desk.quitNo': 'ГРАТИ ДАЛІ', // review
+  'desk.display': 'ЕКРАН', // review
+  'desk.toggleHint': 'Alt+Enter або F11', // review
+  'desk.fullscreen': 'ПОВНИЙ ЕКРАН', // review
+  'desk.windowed': 'ВІКНО', // review
+  'desk.size': 'РОЗМІР ВІКНА', // review
+  'desk.native': '{w} × {h} (рідна)', // review
+  'desk.copyCode': 'КОПІЮВАТИ КОД', // review
+  'desk.pasteCode': 'ВСТАВИТИ З БУФЕРА', // review
+  'desk.clipEmpty': 'Буфер обміну порожній', // review
+  'desk.clipBlocked': 'Буфер обміну недоступний', // review
+  'desk.err.webglTitle': 'ГРАФІКА НЕДОСТУПНА', // review
+  'desk.err.webglBody': 'SUNSCAR потрібен GPU з підтримкою WebGL 2 та актуальні графічні драйвери. Оновіть драйвери й запустіть гру знову.', // review
+  'desk.err.crashTitle': 'ГРУ ЗУПИНЕНО', // review
+  'desk.err.crashBody': 'Гра двічі аварійно завершилася. Прогрес до останньої пройденої хвилі збережено. Запустіть гру знову; якщо це повторюється, оновіть графічні драйвери.', // review
+  'desk.err.quit': 'ВИЙТИ', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
