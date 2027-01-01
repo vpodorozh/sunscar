@@ -1,13 +1,34 @@
 // Tiny DOM helpers: element factory and change-only text setters (no layout thrash).
 
-export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, html?: string): HTMLElementTagNameMap[K] {
+function make<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string>): HTMLElementTagNameMap[K] {
   const e = document.createElement(tag);
   for (const [k, v] of Object.entries(attrs)) {
     if (k === 'class') e.className = v;
     else e.setAttribute(k, v);
   }
-  if (html !== undefined) e.innerHTML = html;
   return e;
+}
+
+/** Element factory. The third argument is plain TEXT (textContent): safe for any data, including profile/URL values. */
+export function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] {
+  const e = make(tag, attrs);
+  if (text !== undefined) e.textContent = text;
+  return e;
+}
+
+/**
+ * Element factory with TRUSTED markup. Only for static constants (icons, glyphs, kbd hints) and sim-derived numbers.
+ * Never pass profile, import-code, URL or other user-controlled strings here — use `el()` or `esc()`.
+ */
+export function elHtml<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string>, trustedHtml: string): HTMLElementTagNameMap[K] {
+  const e = make(tag, attrs);
+  e.innerHTML = trustedHtml;
+  return e;
+}
+
+/** HTML-escape a value for interpolation into trusted markup. */
+export function esc(v: unknown): string {
+  return String(v).replace(/[&<>"']/g, (c) => `&#${c.charCodeAt(0)};`);
 }
 
 /** Sets textContent only when it changed. */

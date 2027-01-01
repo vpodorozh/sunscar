@@ -3,6 +3,7 @@
 import type { Medal, MedalCell } from '../bus';
 import type { GameConfig } from '../../sim/types';
 import { sharedSlice } from './define';
+import { sanitizeMedals } from './sanitize';
 
 export interface MedalsData {
   /** Best medal per `${map}:${length}:${difficulty}` cell; absent = none. 'flawless' > 'win'. */
@@ -15,6 +16,7 @@ export const medalsSlice = sharedSlice<MedalsData>({
   key: 'medals',
   version: MEDALS_VERSION,
   defaults: () => ({ cells: {} }),
+  sanitize: (v) => sanitizeMedals(v),
 });
 
 export function medalCell(map: string, length: string, difficulty: string): MedalCell {

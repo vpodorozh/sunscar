@@ -1,6 +1,6 @@
 // Pause screen. Slots (top to bottom): settings (below RESUME/RESTART), footer (last).
 import type { Game } from '../../app/game';
-import { el, Text } from '../dom';
+import { el, elHtml, Text } from '../dom';
 import { legends } from './legend';
 import { SlotMap, type ScreenHandle } from './slots';
 
@@ -14,7 +14,7 @@ export class PauseScreen implements ScreenHandle<PauseSlot> {
 
   constructor(private readonly game: Game) {
     this.root = el('div', { class: 'screen pause hidden' });
-    const resume = el('button', { class: 'big', 'data-testid': 'resume-button' }, 'RESUME <kbd>P</kbd>');
+    const resume = elHtml('button', { class: 'big', 'data-testid': 'resume-button' }, 'RESUME <kbd>P</kbd>');
     resume.addEventListener('click', () => this.game.pause(false));
     const restart = el('button', { class: 'ghost', 'data-testid': 'restart-button' }, 'RESTART');
     restart.addEventListener('click', () => this.game.restart());

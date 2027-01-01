@@ -10,7 +10,7 @@ import { pregameCountdown } from '../sim/state';
 import { nextWaveTimer } from '../sim/waves';
 import type { GameEvent, Result, TurretType } from '../sim/types';
 import type { Game } from '../app/game';
-import { el, Flag, retrigger, Text } from './dom';
+import { el, elHtml, Flag, retrigger, Text } from './dom';
 import { Flyers } from './flyers';
 import { GLYPH, TURRET_ICON } from './icons';
 import { Screens } from './screens';
@@ -121,7 +121,7 @@ export class Hud {
     this.callBtn.addEventListener('click', () => { if (this.game.state.phase === 'menu') this.hooks.start(); else this.game.callNextWave(); });
     this.callTxt = new Text(callTxt);
     this.callFlag = new Flag(this.callBtn, 'live');
-    const storm = el('span', { class: 'storm-tag' }, `${GLYPH.storm}<span class="micro">STORM</span>`);
+    const storm = elHtml('span', { class: 'storm-tag' }, `${GLYPH.storm}<span class="micro">STORM</span>`);
     this.stormFlag = new Flag(storm, 'on');
     this.preview = new WavePreview(hooks.project);
     const tcMain = el('div', { class: 'tc-main' });
@@ -135,13 +135,13 @@ export class Hud {
     speedBtn.append(sp, el('kbd', {}, 'F'));
     speedBtn.addEventListener('click', () => this.game.setSpeed(this.game.loop.speed === 1 ? 2 : 1));
     this.speedTxt = new Text(sp);
-    const pauseBtn = el('button', { class: 'sq', 'data-testid': 'pause-button', title: 'Pause (P)' }, `${GLYPH.pause}<kbd>P</kbd>`);
+    const pauseBtn = elHtml('button', { class: 'sq', 'data-testid': 'pause-button', title: 'Pause (P)' }, `${GLYPH.pause}<kbd>P</kbd>`);
     pauseBtn.addEventListener('click', () => this.game.pause(!this.game.loop.paused));
     this.pauseFlag = new Flag(pauseBtn, 'on');
     this.muteBtn = el('button', { class: 'sq', 'data-testid': 'mute-button', title: 'Mute (M)' });
     this.muteBtn.addEventListener('click', () => this.hooks.toggleMute());
     // recenter: touch only (CSS); desktop has Home
-    const recenter = el('button', { class: 'sq recenter', 'data-testid': 'camera-reset', title: 'Reset camera', 'aria-label': 'Reset camera' }, GLYPH.recenter);
+    const recenter = elHtml('button', { class: 'sq recenter', 'data-testid': 'camera-reset', title: 'Reset camera', 'aria-label': 'Reset camera' }, GLYPH.recenter);
     recenter.addEventListener('click', () => { window.dispatchEvent(new CustomEvent('sunscar:camera-reset')); this.hooks.ui('click'); });
     tr.append(speedBtn, pauseBtn, this.muteBtn, recenter);
 
@@ -162,7 +162,7 @@ export class Hud {
       const btn = el('button', { class: 'ab', 'data-testid': id, title });
       const sweep = el('span', { class: 'sweep' });
       const txt = el('span', { class: 'cdt num' });
-      btn.append(el('span', { class: 'ico' }, icon), sweep, txt, el('kbd', {}, key), el('span', { class: 'nm' }, name));
+      btn.append(elHtml('span', { class: 'ico' }, icon), sweep, txt, el('kbd', {}, key), el('span', { class: 'nm' }, name));
       return { btn, sweep, txt: new Text(txt), ready: new Flag(btn, 'ready'), active: new Flag(btn, 'active'), last: -1 };
     };
     this.orb = mkAbility('ability-orbital', 'Q', 'ORBITAL', GLYPH.orbital, 'Orbital Lance (Q, then click)');
@@ -172,7 +172,7 @@ export class Hud {
     this.cannonBtn = el('button', { class: 'cannon', 'data-testid': 'cannon-upgrade', title: 'Upgrade Bastion Cannon' });
     this.cannonPips = el('span', { class: 'cpips' });
     const cTxt = el('span', { class: 'ct num' });
-    this.cannonBtn.append(el('span', { class: 'ico' }, GLYPH.cannon), el('span', { class: 'nm' }, 'BASTION'), this.cannonPips, cTxt);
+    this.cannonBtn.append(elHtml('span', { class: 'ico' }, GLYPH.cannon), el('span', { class: 'nm' }, 'BASTION'), this.cannonPips, cTxt);
     this.cannonBtn.addEventListener('click', () => this.game.upgradeCannon());
     this.cannonTxt = new Text(cTxt);
     ab.append(this.orb.btn, this.over.btn, this.cannonBtn);

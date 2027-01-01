@@ -1,6 +1,7 @@
 // `lastRun` slice (OVERVIEW C-3) — OWNER P2-B (remembered select strip). Readers: P2-D (challenge chip text).
 import type { DifficultyId, LengthId, MapId, MutatorId } from '../../sim/types';
 import { sharedSlice } from './define';
+import { sanitizeLastRun } from './sanitize';
 
 export interface LastRunData {
   map: MapId;
@@ -18,4 +19,5 @@ export const lastRunSlice = sharedSlice<LastRunData>({
   key: 'lastRun',
   version: LAST_RUN_VERSION,
   defaults: () => ({ ...DEFAULT_LAST_RUN, mutators: [] }),
+  sanitize: (v) => sanitizeLastRun(v),
 });

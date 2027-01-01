@@ -7,6 +7,7 @@ import type { GameConfig, GameState } from '../../sim/types';
 import { ScoreCard } from '../../ui/scoreCard';
 import type { AppContext, Feature } from '../features';
 import type { Profile, Slice } from '../profile';
+import { int, isGrade } from '../slices/sanitize';
 
 export interface BestEntry { score: number; grade: string; wave: number; at: number }
 /** 'bests' slice v1, keyed by run key. */
@@ -36,10 +37,10 @@ export function sanitizeBests(v: unknown): Bests {
     const r = e as Record<string, unknown>;
     if (typeof r.score !== 'number' || !Number.isFinite(r.score)) continue;
     out[k] = {
-      score: r.score,
-      grade: typeof r.grade === 'string' ? r.grade : 'D',
-      wave: typeof r.wave === 'number' ? r.wave : 0,
-      at: typeof r.at === 'number' ? r.at : 0,
+      score: int(r.score, 0),
+      grade: isGrade(r.grade) ? r.grade : 'D',
+      wave: int(r.wave, 0, 0, 999),
+      at: int(r.at, 0, 0, Number.MAX_SAFE_INTEGER),
     };
   }
   return out;
@@ -54,7 +55,7 @@ const bestsSlices = new WeakMap<Profile, Slice<Bests>>();
 export function defineBests(ctx: Pick<AppContext, 'profile'>): Slice<Bests> {
   const known = bestsSlices.get(ctx.profile);
   if (known) return known;
-  const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old) });
+  const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old), sanitize: sanitizeBests });
   bestsSlices.set(ctx.profile, slice);
   const cur = slice.get();
   const clean = sanitizeBests(cur);

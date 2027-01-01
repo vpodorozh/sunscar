@@ -1,5 +1,6 @@
 // `daily` slice (OVERVIEW C-3) — OWNER P2-D (recording, streak rules, migrations). Readers: P2-C feats (streak feats).
 import { sharedSlice } from './define';
+import { sanitizeDaily } from './sanitize';
 
 export interface DailyEntry {
   score: number;
@@ -27,4 +28,5 @@ export const dailySlice = sharedSlice<DailyData>({
   key: 'daily',
   version: DAILY_VERSION,
   defaults: () => ({ history: {}, streak: 0, best: 0, lastScored: null, graceUsed: null }),
+  sanitize: (v) => sanitizeDaily(v),
 });

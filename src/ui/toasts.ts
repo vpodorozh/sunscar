@@ -54,7 +54,7 @@ export class Toasts {
     body.children[1]!.textContent = t.title;
     if (t.detail) { const d = el('div', { class: 'toast-detail' }); d.textContent = t.detail; body.append(d); }
     node.append(pips, body);
-    if (t.reward) node.append(el('div', { class: 'toast-reward num' }, `${t.reward}<small>${S.cores}</small>`));
+    if (t.reward) { const r = el('div', { class: 'toast-reward num' }, String(t.reward)); r.append(el('small', {}, S.cores)); node.append(r); }
     node.append(el('div', { class: 'toast-shine', 'aria-hidden': 'true' }));
     this.root.append(node);
     this.onShow?.(t);

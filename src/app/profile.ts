@@ -46,6 +46,11 @@ export interface SliceDef<T> {
   defaults: () => T;
   /** Bring a value stored at `from` (< version) up to `version`. Throwing resets the slice to defaults. */
   migrate?: (old: unknown, from: number) => T;
+  /**
+   * Validate a stored value (load and import): return a well-typed copy with bad fields dropped / clamped. Runs on
+   * every value read from storage or an import code, after any migrate. Throwing resets the slice to defaults.
+   */
+  sanitize?: (v: unknown) => T;
 }
 
 export interface Slice<T> {
@@ -149,6 +154,18 @@ export function createProfile(opts: ProfileOptions = {}): Profile {
 
   /** Resolve a slice value from the current doc; returns [value, changed] (changed → must be written back). */
   function resolve(def: SliceDef<unknown>): [unknown, boolean] {
+    const [v, changed] = resolveRaw(def);
+    if (!def.sanitize) return [v, changed];
+    try {
+      const clean = def.sanitize(clone(v));
+      return [clean, changed || JSON.stringify(clean) !== JSON.stringify(v)];
+    } catch (err) {
+      console.warn(`[profile] slice '${def.key}' failed validation; reset`, err);
+      return [def.defaults(), true];
+    }
+  }
+
+  function resolveRaw(def: SliceDef<unknown>): [unknown, boolean] {
     const stored = doc.slices[def.key];
     if (!isObj(stored) || typeof stored.v !== 'number' || !('d' in stored)) return [def.defaults(), true];
     if (stored.v === def.version) return [stored.d, false];

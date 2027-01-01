@@ -3,7 +3,7 @@
 import { dayIndex, dayOfIndex } from '../app/rotation';
 import type { DailyData } from '../app/slices/daily';
 import type { DifficultyId, LengthId, MutatorId } from '../sim/types';
-import { el, Flag, Text } from './dom';
+import { el, elHtml, Flag, Text } from './dom';
 import { formatScore } from './scoreCard';
 import './css/daily.css';
 
@@ -19,7 +19,7 @@ function tags(ids: readonly MutatorId[]): HTMLElement {
   const row = el('span', { class: 'dl-tags micro' });
   for (const id of ids) {
     const [glyph, name] = MUTATOR_TAGS[id];
-    row.append(el('span', { 'data-mutator': id }, `<i aria-hidden="true">${glyph}</i>${name}`));
+    row.append(elHtml('span', { 'data-mutator': id }, `<i aria-hidden="true">${glyph}</i>${name}`)); // static table
   }
   return row;
 }
@@ -57,7 +57,8 @@ export class DailyPanel {
   render(v: DailyView): void {
     const index = dayIndex(v.day);
     const done = v.history[v.day];
-    const title = el('span', { class: 'dl-title' }, `DAILY STRIKE <b class="num">#${index + 1}</b>`);
+    const title = el('span', { class: 'dl-title' }, 'DAILY STRIKE ');
+    title.append(el('b', { class: 'num' }, `#${index + 1}`));
     const status = el('span', { class: 'dl-status micro num' }, done?.scored ? `${formatScore(done.score)} · ${done.grade} · PRACTICE` : '');
     this.button.replaceChildren(title, tags(v.mutators), status);
     this.streak.set(`STREAK ${v.streak}`);

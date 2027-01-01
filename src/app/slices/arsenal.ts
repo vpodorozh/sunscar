@@ -4,6 +4,7 @@ import type { AppBus, CoresReason } from '../bus';
 import type { Profile } from '../profile';
 import type { PerkId } from '../../sim/types';
 import { sharedSlice } from './define';
+import { sanitizeArsenal } from './sanitize';
 
 export interface ArsenalData {
   /** Spendable Cores. */
@@ -28,6 +29,7 @@ export const arsenalSlice = sharedSlice<ArsenalData>({
   key: 'arsenal',
   version: ARSENAL_VERSION,
   defaults: () => ({ cores: 0, earned: 0, perks: [], equipped: [], slots: 1, unlocked: [], palette: 'default' }),
+  sanitize: (v) => sanitizeArsenal(v),
 });
 
 /**

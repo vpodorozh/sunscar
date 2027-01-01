@@ -1,7 +1,7 @@
 // Onboarding ghosts (roadmap 1.4, PHASE1 P1-B): a ground ring that says HOLD/CLICK TO FIRE, a build arrow over a pad,
 // an upgrade chevron over a turret and an orbital reticle over a cluster. Pure view: features/coach.ts decides what
 // shows and where. Everything is pointer-events:none (`.passive`), positioned with transforms only.
-import { el, Text } from './dom';
+import { el, elHtml, Text } from './dom';
 import './css/coach.css';
 
 export type GhostId = 'hold' | 'build' | 'upgrade' | 'orbital';
@@ -15,7 +15,7 @@ class Ghost {
   private lastY = NaN;
 
   constructor(id: GhostId, html: string) {
-    this.node = el('div', { class: `coach-ghost coach-${id} hidden`, 'data-testid': `coach-${id}`, 'aria-hidden': 'true' }, html);
+    this.node = elHtml('div', { class: `coach-ghost coach-${id} hidden`, 'data-testid': `coach-${id}`, 'aria-hidden': 'true' }, html); // static constants
   }
 
   /** Show at a screen point (CSS px), or hide with null. Writes only on change. */

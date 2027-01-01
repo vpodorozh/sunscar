@@ -9,7 +9,7 @@ import { cssHex, FX_PALETTES, PALETTE_IDS, type PaletteId } from '../render/pale
 import type { ArsenalResult } from '../app/arsenal';
 import type { Medal } from '../app/bus';
 import type { ArsenalData } from '../app/slices/arsenal';
-import { el } from './dom';
+import { el, elHtml, esc } from './dom';
 import './css/arsenal.css';
 
 const S = {
@@ -166,7 +166,7 @@ export class ArsenalView {
   }
 
   private card(testId: string, cls: string, html: string, onClick: () => void, label: string): HTMLButtonElement {
-    const b = el('button', { class: `ars-card ${cls}`, 'data-testid': testId, 'aria-label': label }, html);
+    const b = elHtml('button', { class: `ars-card ${cls}`, 'data-testid': testId, 'aria-label': label }, html); // static catalogue + numbers
     b.addEventListener('click', onClick);
     return b;
   }
@@ -188,14 +188,14 @@ export class ArsenalView {
         slots.append(this.card(`slot-${i + 1}`, 'ars-slot filled', `<span class="micro">${S.slot} ${i + 1}</span><b>${PERKS[perk].name}</b><span class="ars-eff">${PERKS[perk].effect}</span>`,
           () => this.act(`perk-${perk}`, () => this.d.toggleEquip(perk), true), `${PERKS[perk].name} equipped, tap to remove`));
       } else if (owned) {
-        const s = el('div', { class: 'ars-card ars-slot empty', 'data-testid': `slot-${i + 1}` }, `<span class="micro">${S.slot} ${i + 1}</span><b>${S.empty}</b>`);
+        const s = elHtml('div', { class: 'ars-card ars-slot empty', 'data-testid': `slot-${i + 1}` }, `<span class="micro">${S.slot} ${i + 1}</span><b>${S.empty}</b>`);
         slots.append(s);
       } else if (i === l.slots) {
         const p = this.d.slotPrices[i]!;
         slots.append(this.card('arsenal-slot-buy', `ars-slot buy ${l.cores >= p ? 'afford' : 'locked'}`, `<span class="micro">${S.slot} ${i + 1}</span><span class="ars-price">${price(p)}</span>`,
           () => this.act('arsenal-slot-buy', () => this.d.buySlot()), `Buy slot ${i + 1} for ${p} Cores`));
       } else {
-        slots.append(el('div', { class: 'ars-card ars-slot locked far' }, `<span class="micro">${S.slot} ${i + 1}</span><span class="ars-price">${price(this.d.slotPrices[i]!)}</span>`));
+        slots.append(elHtml('div', { class: 'ars-card ars-slot locked far' }, `<span class="micro">${S.slot} ${i + 1}</span><span class="ars-price">${price(this.d.slotPrices[i]!)}</span>`));
       }
     }
     const grid = el('div', { class: 'ars-grid' });
@@ -235,8 +235,8 @@ export class ArsenalView {
         const got = this.d.featUnlocked(f.id);
         const prog = got ? null : this.d.featProgress(f);
         const pips = [1, 2, 3].map((i) => `<i class="${i <= f.tier ? 'on' : ''}"></i>`).join('');
-        const bar = prog ? `<span class="ars-bar" style="--p:${Math.round((prog[0] / prog[1]) * 100)}%"><span class="num">${prog[0]} / ${prog[1]}</span></span>` : '';
-        const cell = el('div', { class: `ars-card feat ${got ? 'got' : ''}`, 'data-testid': `feat-${f.id}`, role: 'group', 'aria-label': `${f.name}: ${f.desc}${got ? ', unlocked' : ''}` },
+        const bar = prog ? `<span class="ars-bar" style="--p:${Math.round((prog[0] / prog[1]) * 100)}%"><span class="num">${esc(prog[0])} / ${esc(prog[1])}</span></span>` : '';
+        const cell = elHtml('div', { class: `ars-card feat ${got ? 'got' : ''}`, 'data-testid': `feat-${f.id}`, role: 'group', 'aria-label': `${f.name}: ${f.desc}${got ? ', unlocked' : ''}` },
           `<span class="ars-pips" aria-hidden="true">${pips}</span><b>${f.name}</b><span class="ars-eff">${f.desc}</span>${bar}<span class="ars-reward">+${this.d.featCores(f.id)}${CORE}</span>`);
         grid.append(cell);
       }
@@ -256,8 +256,8 @@ export class ArsenalView {
         table.append(el('div', { class: 'ars-mrow micro', role: 'rowheader' }, S.lengths[len]));
         for (const dif of DIFFICULTY_IDS) {
           const m = this.d.medal(map, len, dif);
-          table.append(el('div', { class: `ars-medal ${m ?? 'none'}`, role: 'cell', 'data-testid': `arsenal-medal-${map}-${len}-${dif}` },
-            m ? `<i aria-hidden="true"></i>${S.medal[m]}` : S.medal.none));
+          table.append(elHtml('div', { class: `ars-medal ${m ?? 'none'}`, role: 'cell', 'data-testid': `arsenal-medal-${map}-${len}-${dif}` },
+            m ? `<i aria-hidden="true"></i>${esc(S.medal[m] ?? '')}` : S.medal.none));
         }
       }
       out.push(table);

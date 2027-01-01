@@ -105,7 +105,8 @@ function init(ctx: AppContext): void {
     totalEl.append(el('i', { class: 'ars-core lg', 'aria-hidden': 'true' }), el('span', {}, '+'), n, el('small', {}, S.total));
     const lines = (Object.keys(S.reasons) as CoresReason[]).filter((r) => (tally[r] ?? 0) > 0)
       .map((r, i) => {
-        const line = el('span', { class: 'rc-line' }, `${S.reasons[r]} <b class="num">+${tally[r]}</b>`);
+        const line = el('span', { class: 'rc-line' }, `${S.reasons[r]} `);
+        line.append(el('b', { class: 'num' }, `+${tally[r]}`));
         line.style.animationDelay = `${120 + i * 110}ms`;
         return line;
       });
