@@ -11,6 +11,9 @@ html[data-input="pad"] .set-opts input:focus + span {
   outline-offset: 2px;
   box-shadow: 0 0 0 4px rgba(255, 138, 31, 0.28), 0 0 18px rgba(255, 138, 31, 0.55);
 }
+/* focusEl() reveals a control with scrollIntoView({ block: 'nearest' }): keep the ring's 4–6 px inside the scroller */
+html[data-input="pad"] :is(button, a[href], select, textarea, input, label, [data-focusable], [tabindex]) { scroll-margin: 8px; }
+html[data-input="pad"] .ars-body { padding: 6px; }
 @media (forced-colors: active) {
   html[data-input="pad"] :focus { outline-color: Highlight; box-shadow: none; }
 }

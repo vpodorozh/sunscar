@@ -28,7 +28,7 @@ const FIXED: Record<string, GlyphDef> = {
   branchA: { key: 'Z', pad: null },
   branchB: { key: 'C', pad: null },
   sell: { key: 'X', pad: null },
-  target: { key: 'T', pad: null },
+  target: { key: 'T', pad: ['y'] },
   orbital: { key: 'Q', pad: ['x'] },
   overcharge: { key: 'E', pad: ['y'] },
   cancel: { key: 'ESC', pad: ['b'] },
@@ -66,7 +66,7 @@ const PS_SHAPE: Record<'a' | 'b' | 'x' | 'y', string> = {
   x: '<rect x="8" y="8" width="8" height="8"/>',
   y: '<path d="M12 7.5l4.8 8.3H7.2z"/>',
 };
-const label = (s: string, size = 8) =>
+const label = (s: string, size = 10) =>
   `<text x="12" y="12" dy="0.35em" text-anchor="middle" font-size="${size}" font-weight="800" fill="currentColor">${s}</text>`;
 const svg = (name: string, body: string) =>
   `<svg class="pg pg-${name}" viewBox="0 0 24 24" aria-hidden="true" focusable="false">${body}</svg>`;
@@ -80,7 +80,7 @@ export function padSvg(g: PadGlyph, fam: PadFamily = family): string {
           + `<g fill="none" stroke="${PS_FACE[g]}" stroke-width="1.8" stroke-linejoin="round">${PS_SHAPE[g]}</g>`);
       }
       return svg(g, `<circle cx="12" cy="12" r="10.5" fill="#15100c" stroke="${XBOX_FACE[g]}" stroke-width="1.4"/>`
-        + `<g style="color:${XBOX_FACE[g]}">${label(g.toUpperCase(), 11)}</g>`);
+        + `<g style="color:${XBOX_FACE[g]}">${label(g.toUpperCase(), 12)}</g>`);
     }
     case 'lb': case 'rb':
       return svg(g, `<rect x="1.5" y="6" width="21" height="12" rx="5" fill="#15100c" stroke="currentColor" stroke-width="1.3"/>`
@@ -93,7 +93,7 @@ export function padSvg(g: PadGlyph, fam: PadFamily = family): string {
       const side = g[0]!.toUpperCase();
       return svg(g, `<circle cx="12" cy="12" r="10.5" fill="#15100c" stroke="currentColor" stroke-width="1.3"/>`
         + `<circle cx="12" cy="12" r="6.5" fill="none" stroke="currentColor" stroke-width="1" opacity="0.55"/>`
-        + label(click ? `${side}3` : `${side}S`, click ? 8 : 7.5));
+        + label(click ? `${side}3` : `${side}S`));
     }
     case 'dpad':
       return svg(g, `<path d="M9 2h6v7h7v6h-7v7H9v-7H2V9h7z" fill="#15100c" stroke="currentColor" stroke-width="1.3" stroke-linejoin="round"/>`

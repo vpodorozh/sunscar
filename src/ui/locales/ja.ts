@@ -34,6 +34,12 @@ export const ja: Catalog = {
   'callout.wave': 'ウェーブ {n}', // review
   'callout.cleared': '撃退 +{n}', // review
   'callout.early': '早期 +{n}', // review
+  'callout.target': 'ターゲット: {mode}', // review
+  'targetMode.first': '先頭', // review
+  'targetMode.last': '最後尾', // review
+  'targetMode.strongest': '最強', // review
+  'targetMode.weakest': '最弱', // review
+  'targetMode.closest': '最寄り', // review
   'callout.colossusDown': '巨像撃破', // review
   'callout.coreExposed': 'コア露出', // review
   'callout.plate': '装甲 {n}/3 破壊', // review
@@ -167,12 +173,6 @@ export const ja: Catalog = {
   'panel.upgrade': '強化', // review
   'panel.stunned': '停止中', // review
   'panel.sell': '売却', // review
-  'panel.target': '標的', // review
-  'mode.first': '先頭', // review
-  'mode.last': '最後', // review
-  'mode.strongest': '最強', // review
-  'mode.weakest': '最弱', // review
-  'mode.closest': '最近', // review
   'branch.spinUp': '加速射撃', // review
   'branch.ap': '徹甲 {n}%', // review
   'branch.bomblets': '子弾×{n}', // review

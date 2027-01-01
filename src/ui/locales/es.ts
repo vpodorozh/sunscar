@@ -34,6 +34,12 @@ export const es: Catalog = {
   'callout.wave': 'OLEADA {n}', // review
   'callout.cleared': 'SUPERADA +{n}', // review
   'callout.early': '+{n} ANTICIPO', // review
+  'callout.target': 'OBJETIVO: {mode}', // review
+  'targetMode.first': 'PRIMERO', // review
+  'targetMode.last': 'ÚLTIMO', // review
+  'targetMode.strongest': 'MÁS FUERTE', // review
+  'targetMode.weakest': 'MÁS DÉBIL', // review
+  'targetMode.closest': 'MÁS CERCANO', // review
   'callout.colossusDown': 'COLOSO CAÍDO', // review
   'callout.coreExposed': 'NÚCLEO EXPUESTO', // review
   'callout.plate': 'PLACA {n}/3 ROTA', // review
@@ -167,12 +173,6 @@ export const es: Catalog = {
   'panel.upgrade': 'MEJORAR', // review
   'panel.stunned': 'ATURDIDA', // review
   'panel.sell': 'VENDER', // review
-  'panel.target': 'objetivo', // review
-  'mode.first': '1.º', // review
-  'mode.last': 'ÚLT', // review
-  'mode.strongest': 'FUER', // review
-  'mode.weakest': 'DÉB', // review
-  'mode.closest': 'CERC', // review
   'branch.spinUp': 'acelera', // review
   'branch.ap': 'PA {n}%', // review
   'branch.bomblets': 'submuniciones: {n}', // review

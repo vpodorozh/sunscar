@@ -31,13 +31,19 @@ the first wave.
 
 **Keyboard and mouse:** `1–6` pick a turret, then click a glowing pad · click a turret to upgrade / branch / sell ·
 `Space` calls the next wave early (bonus) · click or hold on the ground to fire the **Bastion Cannon** · `Q` then click:
-Orbital Lance · `E` Overcharge · `U` upgrade, `Z`/`C` branch, `X` sell, `T` target mode · `F` speed · `P` or `Esc` pause ·
+Orbital Lance · `E` Overcharge · `U` upgrade, `Z`/`C` branch, `X` sell, `T` cycles the selected turret's target mode (shown briefly; no panel row) · `F` speed · `P` or `Esc` pause ·
 `M` mute · `WASD` / drag / wheel moves the camera, `Home` resets it. Keys follow the physical layout (AZERTY `A` pans
 like QWERTY `A`).
 
 **Phone:** tap a glowing pad, then a turret card (or the card first, then the pad) · tap a turret for upgrade / branch /
-target / sell · hold the ground to fire the Bastion Cannon and drag to aim · drag to pan, pinch to zoom, twist to rotate,
+sell (target mode keeps each turret's default) · hold the ground to fire the Bastion Cannon and drag to aim · drag to pan, pinch to zoom, twist to rotate,
 the crosshair button recentres · tap Orbital, then drag and release. Both orientations work; landscape shows more.
+
+**Gamepad** (standard mapping, Xbox or PlayStation glyphs): left stick moves the cursor, d-pad jumps pad to pad, right
+stick pans (with `LT`: rotate / zoom) · `LB` / `RB` pick a turret card, `A` builds or opens the turret panel, `X`
+upgrades there, `Y` cycles the target mode, `B` backs out · `RT` fires the Bastion Cannon · `X` Orbital Lance, `Y`
+Overcharge · `View` calls the next wave, `Menu` pauses, `R3` speed, `L3` recentres. Menus are fully navigable with the
+d-pad, `A` and `B`.
 
 **Settings** (start and pause screens): volumes, screen shake (0 % also stops the cannon kick), reduce flashes,
 hit-stop, damage numbers, start speed, quality. `prefers-reduced-motion` starts with shake off and flashes reduced.

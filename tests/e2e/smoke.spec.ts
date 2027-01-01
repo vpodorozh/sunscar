@@ -64,6 +64,24 @@ test('select, upgrade, branch, sell via panel', async ({ page }) => {
   expect(errs).toEqual([]);
 });
 
+test('target mode: no panel row; T cycles it and the HUD names the new mode', async ({ page }) => {
+  const errs = await boot(page, '?seed=1&autostart&money=2000&god');
+  await page.evaluate(() => window.__game.placeTurret(17, 'pulse'));
+  const p = await page.evaluate(() => window.__game.padScreenPos(17));
+  await page.mouse.click(p.x, p.y);
+  await expect(page.getByTestId('turret-panel')).toBeVisible();
+  await expect(page.locator('#turret-panel .modes, #turret-panel [data-act="mode"]')).toHaveCount(0);
+  const mode = () => page.evaluate(() => window.__game.getState().turrets[0]!.mode);
+  expect(await mode()).toBe('first');
+  await page.keyboard.press('t');
+  await expect.poll(mode).toBe('last');
+  await expect(page.locator('#hud .callout')).toHaveText('TARGET: LAST');
+  await page.keyboard.press('t');
+  await expect.poll(mode).toBe('strongest');
+  await expect(page.locator('#hud .callout')).toHaveText('TARGET: STRONGEST');
+  expect(errs).toEqual([]);
+});
+
 test('autoplay soak reaches wave 6 and renders', async ({ page }) => {
   const errs = await boot(page, '?seed=1&autostart&autoplay&speed=8');
   await expect.poll(() => page.evaluate(() => window.__game.getState().wave), { timeout: 90_000 }).toBeGreaterThanOrEqual(6);

@@ -17,10 +17,24 @@ for (const map of registeredMaps()) {
     page.on('pageerror', (e) => errs.push(String(e)));
     await page.goto(`/?q=low&map=${map}&wave=20&autoplay&speed=1&god&seed=1&mute&test`);
     await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
-    const samples: { fps: number; drawCalls: number; particles: number }[] = [];
+    // Drive the sim, not the wall clock: under machine load SwiftShader frames are slow and the pre-wave countdown
+    // can outlast any fixed wait. Step the (bot-played) sim synchronously until wave 20 is live and its first enemies
+    // are on the field, then sample real frames while nudging the sim forward each second.
+    const reached = await page.evaluate(() => {
+      const g = window.__game;
+      for (let i = 0; i < 240 && g.getState().wave < 20; i++) g.advance(0.25); // ≤ 60 s of sim
+      g.advance(6); // let the first spawn groups walk in
+      return g.getState().wave;
+    });
+    expect(reached).toBeGreaterThanOrEqual(20);
+    const samples: { fps: number; drawCalls: number; particles: number; alive: number }[] = [];
     for (let i = 0; i < SAMPLE_S; i++) {
+      await page.evaluate(() => window.__game.advance(0.5)); // guaranteed sim progress (frames add the rest)
       await page.waitForTimeout(1000);
-      samples.push(await page.evaluate(() => { const p = window.__game.perf(); return { fps: p.fps, drawCalls: p.drawCalls, particles: p.particles }; }));
+      samples.push(await page.evaluate(() => {
+        const g = window.__game; const p = g.perf();
+        return { fps: p.fps, drawCalls: p.drawCalls, particles: p.particles, alive: g.getState().enemiesAlive };
+      }));
     }
     const fps = samples.map((x) => x.fps).sort((a, b) => a - b)[samples.length >> 1]!;
     const maxCalls = Math.max(...samples.map((x) => x.drawCalls));
@@ -29,6 +43,9 @@ for (const map of registeredMaps()) {
     test.info().annotations.push({ type: 'perf', description: `${map}: median fps ${fps.toFixed(1)} (SwiftShader), max draw calls ${maxCalls}, max particles ${maxParticles}, wave ${state.wave}, alive ${state.enemiesAlive}` });
     console.log(`[perf] ${map}: median fps ${fps.toFixed(1)}, max draw calls ${maxCalls}, max particles ${maxParticles}, wave ${state.wave}`);
     expect(state.wave).toBeGreaterThanOrEqual(20);
+    // the budgets only mean something if the scene was busy: enemies on the field and the renderer drawing
+    expect(Math.max(...samples.map((x) => x.alive))).toBeGreaterThan(0);
+    expect(maxCalls).toBeGreaterThan(0);
     expect(maxCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS);
     expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
     expect(errs).toEqual([]);

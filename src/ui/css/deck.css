@@ -55,7 +55,13 @@ html[data-ui-zoom='150'] .set-toggle .set-name { width: auto; }
 
 /* ---------- Deck legibility: nothing under 9.5 px (× 150 % ≥ 14 px). Smaller rules of the other sheets, raised ------ */
 html[data-deck] kbd, html[data-deck] #hud .sq kbd, html[data-deck] #hud .ab .nm, html[data-deck] #hud .cannon .nm,
-html[data-deck] #hud .wlist .wi b, html[data-deck] .tpanel .modes button, html[data-deck] .holo .hl,
+html[data-deck] #hud .wlist .wi b, html[data-deck] .holo .hl,
 html[data-deck] .set-name small, html[data-deck] .toast-reward small, html[data-deck] .sel-seg button small,
 html[data-deck] .sel-note, html[data-deck] .sel-name, html[data-deck] .ars-bar, html[data-deck] .rewards-cores .rc-total small,
 html[data-deck] .statgrid.with-score dt { font-size: 9.5px; }
+
+/* ---------- Deck pad glyphs (ST-I audit after ST-B): glyph labels ≥ 12 screen px (Valve's recommended size) ---------- */
+html[data-deck][data-input="pad"] kbd.glyph svg.pg { width: 24px; height: 24px; }
+html[data-deck][data-input="pad"] .sq kbd.glyph svg.pg { width: 20px; height: 20px; }
+html[data-deck][data-input="pad"] .call kbd.glyph svg.pg { width: 22px; height: 22px; }
+html[data-deck][data-input="pad"] .build > .bar-cap svg.pg { width: 30px; height: 30px; }

@@ -55,7 +55,9 @@ export function readDeviceEnv(gl: WebGLRenderingContext | WebGL2RenderingContext
     deviceMemory: nav.deviceMemory,
     hardwareConcurrency: nav.hardwareConcurrency || undefined,
     gpu,
-    deck: new URLSearchParams(globalThis.location?.search ?? '').has('deck') || desktopBridge()?.boot.isDeck === true,
+    deck: new URLSearchParams(globalThis.location?.search ?? '').has('deck')
+      // the shell bridge is looked up only in the Steam build (web / portal bundles carry no shell code)
+      || (import.meta.env.VITE_PORTAL === 'steam' && desktopBridge()?.boot.isDeck === true),
   };
 }
 

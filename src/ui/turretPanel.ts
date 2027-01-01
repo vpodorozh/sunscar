@@ -1,4 +1,6 @@
-// Contextual turret panel: level pips, stats with next-level deltas, upgrade / branch choice, sell, target mode.
+// Contextual turret panel: level pips, stats with next-level deltas, upgrade / branch choice, sell. Target mode has no
+// row here (ST-I, owner request): `T` on the keyboard and Y on a pad (in the panel) cycle it, and `modeChanged` lets
+// the HUD show the new mode as a brief callout.
 import { formatNumber, t as msg, td, upper } from './i18n';
 import { TURRETS } from '../sim/data/turrets';
 import { branchCost, sellValue, upgradeCost } from '../sim/economy';
@@ -12,8 +14,6 @@ import { glyphHtml } from './glyphs';
 const fmt = (n: number) => formatNumber(Math.round(n * 10) / 10, { useGrouping: false, maximumFractionDigits: 1 });
 /** Must match the phone breakpoints in styles.css. */
 export const PHONE_QUERY = '(pointer: coarse) and (orientation: landscape) and (max-height: 520px), (pointer: coarse) and (orientation: portrait) and (max-width: 520px)';
-
-const MODES: TargetMode[] = ['first', 'last', 'strongest', 'weakest', 'closest'];
 
 function dps(st: TurretLevelStats, type: Turret['type']): number {
   let d = st.damage * st.rate;
@@ -30,6 +30,8 @@ function dps(st: TurretLevelStats, type: Turret['type']): number {
 export class TurretPanel {
   readonly root: HTMLElement;
   private key = '';
+  /** `id:mode` of the selected turret at the last update (a change on the same turret is a mode switch). */
+  private modeKey = '';
   private readonly phone = window.matchMedia(PHONE_QUERY);
 
   /** True while the panel is shown docked as a phone sheet. */
@@ -40,6 +42,8 @@ export class TurretPanel {
   constructor(private readonly game: Game, private readonly hooks: {
     turretScreen(padId: number): { x: number; y: number };
     ui(kind: 'click' | 'deny'): void;
+    /** The selected turret's target mode changed (T / pad Y): show it briefly. */
+    modeChanged?(mode: TargetMode): void;
   }) {
     this.root = el('div', { class: 'tpanel hidden', id: 'turret-panel', 'data-testid': 'turret-panel', 'data-focus-scope': 'turret' });
     this.root.addEventListener('click', (e) => this.onClick(e));
@@ -63,10 +67,6 @@ export class TurretPanel {
       case 'sell':
         this.game.sellTurret(t.id);
         this.game.ui.selectedPad = null;
-        break;
-      case 'mode':
-        this.game.setTargetMode(t.id, btn.dataset.mode as TargetMode);
-        this.hooks.ui('click');
         break;
       case 'close':
         this.game.ui.selectedPad = null;
@@ -137,7 +137,13 @@ export class TurretPanel {
       // the DOM class, not the key: a click handler resets the key before calling update()
       this.root.classList.add('hidden');
       this.key = '';
+      this.modeKey = '';
       return;
+    }
+    const modeKey = `${t.id}:${t.mode}`;
+    if (this.modeKey !== modeKey) {
+      if (this.modeKey.startsWith(`${t.id}:`) && t.type !== 'stasis') this.hooks.modeChanged?.(t.mode);
+      this.modeKey = modeKey;
     }
     const s = this.game.state;
     const ui = this.game.ui;
@@ -146,7 +152,7 @@ export class TurretPanel {
     const afford = cost === null ? true : s.money >= cost;
     const bA = t.level === 3 ? s.money >= branchCost(s, t, 'A') : false;
     const bB = t.level === 3 ? s.money >= branchCost(s, t, 'B') : false;
-    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(s, t)].join('|');
+    const key = [t.id, t.level, t.branch, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(s, t)].join('|');
     if (key !== this.key) {
       const fresh = this.key === '' || !this.key.startsWith(`${t.id}|`);
       this.key = key;
@@ -170,8 +176,6 @@ export class TurretPanel {
       } else {
         actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}>${glyphHtml('upgrade')}${msg('panel.upgrade')}<span class="cost num">${cost}</span></button>`;
       }
-      const modes = t.type === 'stasis' ? '' : `<div class="modes" data-testid="target-mode">${MODES.map((m) =>
-        `<button data-act="mode" data-mode="${m}" class="${m === t.mode ? 'on' : ''}">${msg(`mode.${m}`)}</button>`).join('')}</div>`;
       this.root.innerHTML = `
         <header>
           <span class="ico">${TURRET_ICON[t.type]}</span>
@@ -183,10 +187,8 @@ export class TurretPanel {
         ${t.stunT > 0 ? `<div class="stunned">${msg('panel.stunned')}</div>` : ''}
         <dl class="stats">${this.statRows(t, cur, nxt)}</dl>
         ${actions}
-        ${modes}
         <div class="row">
           <button class="sell" data-act="sell" data-testid="sell-button">${glyphHtml('sell')}${msg('panel.sell')} <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
-          ${t.type === 'stasis' ? '' : `<span class="hint">${glyphHtml('target')}${msg('panel.target')}</span>`}
         </div>`;
       this.root.classList.remove('hidden');
       if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }

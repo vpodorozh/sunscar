@@ -1,5 +1,6 @@
 // ST-C (STEAM.md §5, §8): at the Deck's 1280×800 and at 1280×720 the HUD does not clip or overlap and every visible
-// text is at least 14 screen px (computed font size × CSS zoom). `@shots` writes docs/screenshots/steam/.
+// text is at least 14 screen px (computed font size × CSS zoom; pad glyph labels ≥ 12 px measured on screen). In pad
+// mode (?deck locks glyphs to the pad) the focus ring is drawn unclipped. `@shots` writes docs/screenshots/steam/.
 import { expect, test, type Page } from '@playwright/test';
 import { boot } from './helpers';
 
@@ -23,6 +24,15 @@ async function audit(page: Page) {
       range.selectNodeContents(t);
       const r = range.getBoundingClientRect();
       if (r.width < 2 || r.height < 2) continue;
+      // pad glyph labels live in a scaled SVG (viewBox units): measure them on screen, floor 12 px (Valve's
+      // recommended size; they are icon legends). Everything else: 14 screen px.
+      const svg = n instanceof SVGElement ? n.ownerSVGElement : null;
+      if (svg) {
+        const vb = svg.viewBox.baseVal;
+        const px = parseFloat(getComputedStyle(n).fontSize) * (svg.getBoundingClientRect().width / (vb?.width || 1));
+        if (px < 12) small.push(`svg ${n.tagName} "${t.textContent!.trim()}" ${px.toFixed(1)}`);
+        continue;
+      }
       const px = parseFloat(getComputedStyle(n).fontSize) * zoomOf(n);
       if (px < 14) small.push(`${n.tagName}.${n.className} "${t.textContent!.trim()}" ${px.toFixed(1)}`);
     }
@@ -141,4 +151,57 @@ test('UI scale and render scale rows apply live', async ({ page }) => {
   await expect.poll(() => page.evaluate(() => document.getElementById('overlay')!.style.zoom)).toBe('1.25');
   await page.getByTestId('set-renderscale').fill('50');
   await expect.poll(() => page.evaluate(() => document.querySelector<HTMLCanvasElement>('#game')!.width)).toBe(640);
+});
+
+/* ST-I audit after ST-B: on the Deck layout (150 % zoom, pad glyph lock) every focus target of the main scopes shows
+   the focus ring, and the ring (outline 2 px + offset 2 px) is not clipped by an ancestor that hides overflow. */
+interface FocusApi { focusInfo(): { scope: string | null; focused: string | null; index: number }; focusTargets(): (string | null)[]; focusIndex(i: number): boolean }
+async function ringAudit(page: Page, scope: string): Promise<string[]> {
+  await expect.poll(() => page.evaluate(() => (window.__game as unknown as FocusApi).focusInfo().scope)).toBe(scope);
+  return page.evaluate(async () => {
+    const g = window.__game as unknown as FocusApi;
+    const bad: string[] = [];
+    const n = g.focusTargets().length;
+    for (let i = 0; i < n; i++) {
+      g.focusIndex(i);
+      await new Promise((r) => requestAnimationFrame(() => r(null)));
+      const el = document.activeElement as HTMLElement | null;
+      if (!el || el === document.body) { bad.push(`#${i} nothing focused`); continue; }
+      const name = el.dataset.testid ?? `${el.tagName}.${el.className}`;
+      const ringEl = el.matches('input[type="checkbox"], input[type="radio"]') ? el.nextElementSibling as HTMLElement : el;
+      const cs = getComputedStyle(ringEl);
+      if (cs.outlineStyle === 'none' || parseFloat(cs.outlineWidth) < 2) { bad.push(`${name}: no ring`); continue; }
+      const r = ringEl.getBoundingClientRect();
+      const pad = 3; // outline + offset, screen px at zoom ≥ 1 (checks the inner 3 of the 4–6 px ring)
+      const ring = { l: r.left - pad, t: r.top - pad, r: r.right + pad, b: r.bottom + pad };
+      if (ring.l < 0 || ring.t < 0 || ring.r > innerWidth || ring.b > innerHeight) bad.push(`${name}: ring off screen`);
+      for (let a = ringEl.parentElement; a && a !== document.body; a = a.parentElement) {
+        const s = getComputedStyle(a);
+        if (s.overflowX === 'visible' && s.overflowY === 'visible') continue;
+        const c = a.getBoundingClientRect();
+        if (ring.l < c.left - 0.5 || ring.t < c.top - 0.5 || ring.r > c.right + 0.5 || ring.b > c.bottom + 0.5) {
+          bad.push(`${name}: ring clipped by ${a.tagName}.${a.className}`);
+          break;
+        }
+      }
+    }
+    return bad;
+  });
+}
+
+test('deck: focus ring visible and unclipped on start, settings, arsenal and pause', async ({ page }) => {
+  const errs = await boot(page, 'deck');
+  expect(await page.evaluate(() => document.documentElement.dataset.input)).toBe('pad');
+  expect.soft(await ringAudit(page, 'start'), 'start').toEqual([]);
+  await page.getByTestId('settings-open-start').click();
+  expect.soft(await ringAudit(page, 'settings'), 'settings').toEqual([]);
+  await page.getByTestId('settings-close').click();
+  await page.getByTestId('arsenal-open').click();
+  expect.soft(await ringAudit(page, 'arsenal'), 'arsenal').toEqual([]);
+  await page.keyboard.press('Escape');
+  await page.getByTestId('start-button').click();
+  await page.evaluate(() => window.__game.pause(true));
+  await expect(page.getByTestId('resume-button')).toBeVisible();
+  expect.soft(await ringAudit(page, 'pause'), 'pause').toEqual([]);
+  expect(errs).toEqual([]);
 });

@@ -34,6 +34,12 @@ export const uk: Catalog = {
   'callout.wave': 'ХВИЛЯ {n}', // review
   'callout.cleared': 'ВІДБИТО +{n}', // review
   'callout.early': '+{n} ДОСТРОКОВО', // review
+  'callout.target': 'ЦІЛЬ: {mode}', // review
+  'targetMode.first': 'ПЕРШИЙ', // review
+  'targetMode.last': 'ОСТАННІЙ', // review
+  'targetMode.strongest': 'НАЙСИЛЬНІШИЙ', // review
+  'targetMode.weakest': 'НАЙСЛАБШИЙ', // review
+  'targetMode.closest': 'НАЙБЛИЖЧИЙ', // review
   'callout.colossusDown': 'КОЛОСА ЗВАЛЕНО', // review
   'callout.coreExposed': 'ЯДРО ВІДКРИТЕ', // review
   'callout.plate': 'БРОНЮ {n}/3 ЗБИТО', // review
@@ -167,12 +173,6 @@ export const uk: Catalog = {
   'panel.upgrade': 'ПОЛІПШИТИ', // review
   'panel.stunned': 'ОГЛУШЕНО', // review
   'panel.sell': 'ПРОДАТИ', // review
-  'panel.target': 'ціль', // review
-  'mode.first': 'ПЕРШ', // review
-  'mode.last': 'ОСТ', // review
-  'mode.strongest': 'СИЛЬ', // review
-  'mode.weakest': 'СЛАБ', // review
-  'mode.closest': 'БЛИЗ', // review
   'branch.spinUp': 'розгін', // review
   'branch.ap': 'ББ {n}%', // review
   'branch.bomblets': 'суббоєприпаси: {n}', // review

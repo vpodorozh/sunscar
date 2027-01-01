@@ -34,6 +34,12 @@ export const tr: Catalog = {
   'callout.wave': 'DALGA {n}', // review
   'callout.cleared': 'TEMİZ +{n}', // review
   'callout.early': '+{n} ERKEN', // review
+  'callout.target': 'HEDEF: {mode}', // review
+  'targetMode.first': 'İLK', // review
+  'targetMode.last': 'SON', // review
+  'targetMode.strongest': 'EN GÜÇLÜ', // review
+  'targetMode.weakest': 'EN ZAYIF', // review
+  'targetMode.closest': 'EN YAKIN', // review
   'callout.colossusDown': 'DEV DEVRİLDİ', // review
   'callout.coreExposed': 'ÇEKİRDEK AÇIKTA', // review
   'callout.plate': 'ZIRH {n}/3 KIRILDI', // review
@@ -167,12 +173,6 @@ export const tr: Catalog = {
   'panel.upgrade': 'GELİŞTİR', // review
   'panel.stunned': 'SERSEMLEDİ', // review
   'panel.sell': 'SAT', // review
-  'panel.target': 'hedef', // review
-  'mode.first': 'İLK', // review
-  'mode.last': 'SON', // review
-  'mode.strongest': 'GÜÇL', // review
-  'mode.weakest': 'ZAYF', // review
-  'mode.closest': 'YAKN', // review
   'branch.spinUp': 'hızlanır', // review
   'branch.ap': 'ZD %{n}', // review
   'branch.bomblets': '{n} bombacık', // review

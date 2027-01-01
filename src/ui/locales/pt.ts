@@ -34,6 +34,12 @@ export const pt: Catalog = {
   'callout.wave': 'ONDA {n}', // review
   'callout.cleared': 'LIMPA +{n}', // review
   'callout.early': '+{n} ANTECIPADO', // review
+  'callout.target': 'ALVO: {mode}', // review
+  'targetMode.first': 'PRIMEIRO', // review
+  'targetMode.last': 'ÚLTIMO', // review
+  'targetMode.strongest': 'MAIS FORTE', // review
+  'targetMode.weakest': 'MAIS FRACO', // review
+  'targetMode.closest': 'MAIS PRÓXIMO', // review
   'callout.colossusDown': 'COLOSSO CAIU', // review
   'callout.coreExposed': 'NÚCLEO EXPOSTO', // review
   'callout.plate': 'PLACA {n}/3 CAIU', // review
@@ -167,12 +173,6 @@ export const pt: Catalog = {
   'panel.upgrade': 'MELHORAR', // review
   'panel.stunned': 'ATORDOADA', // review
   'panel.sell': 'VENDER', // review
-  'panel.target': 'alvo', // review
-  'mode.first': '1º', // review
-  'mode.last': 'ÚLT', // review
-  'mode.strongest': 'FORTE', // review
-  'mode.weakest': 'FRACO', // review
-  'mode.closest': 'PERTO', // review
   'branch.spinUp': 'acelera', // review
   'branch.ap': 'PA {n}%', // review
   'branch.bomblets': 'submunições: {n}', // review

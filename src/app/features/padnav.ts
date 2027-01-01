@@ -3,7 +3,7 @@
 // the right stick scrolls, Menu resumes from pause. Arrow keys get the same spatial moves in keyboard mode once focus
 // is inside a menu. Scopes are listed here in priority order (the first open one traps navigation); UI modules only
 // carry attributes. Also tags the START / RESUME key badges as glyphs and keeps the glyph mode in sync.
-import { FocusManager, focusTargets, scrollerFor, stepControl, type FocusScope, type NavDir } from '../../ui/focus';
+import { FocusManager, focusEl, focusTargets, scrollerFor, stepControl, type FocusScope, type NavDir } from '../../ui/focus';
 import { refreshGlyphs, setGlyphMode, tagGlyph } from '../../ui/glyphs';
 import type { AppContext, Feature } from '../features';
 import { padRuntime } from '../pad/runtime';
@@ -19,7 +19,7 @@ const shown = (n: HTMLElement | null | undefined): n is HTMLElement => !!n && !n
 
 /** LB / RB inside a segmented row / radio group / tab list: click the previous / next option. */
 function cycleGroup(focused: HTMLElement | null, dir: -1 | 1): boolean {
-  const group = focused?.closest<HTMLElement>('.sel-seg, [role="radiogroup"], [role="tablist"], .modes');
+  const group = focused?.closest<HTMLElement>('.sel-seg, [role="radiogroup"], [role="tablist"]');
   if (!group || !focused) return false;
   const opts = focusTargets(group);
   const i = opts.findIndex((o) => o === focused || o.contains(focused) || focused.contains(o));
@@ -99,7 +99,6 @@ function init(ctx: AppContext): void {
       initial: (r) => r.querySelector<HTMLElement>('[data-act="upgrade"]:not(:disabled)')
         ?? r.querySelector<HTMLElement>('[data-act="A"]:not(:disabled)')
         ?? r.querySelector<HTMLElement>('[data-act="B"]:not(:disabled)')
-        ?? r.querySelector<HTMLElement>('.modes .on')
         ?? r.querySelector<HTMLElement>('[data-act="close"]'),
       back: () => { game.ui.selectedPad = null; game.ui.branchPrompt = false; },
       shoulder: (dir, f) => { cycleGroup(f, dir); },
@@ -129,6 +128,8 @@ function init(ctx: AppContext): void {
     if (st.pressed.b) { scope.back?.(); return; }
     if (st.pressed.menu && scope.id === 'pause') { game.pause(false); return; }
     if (st.pressed.x && scope.id === 'turret') { ctx.input.dispatch('upgrade'); return; }
+    // hidden shortcut (no panel row since ST-I): Y cycles the target mode, the HUD names the new one
+    if (st.pressed.y && scope.id === 'turret') { ctx.input.dispatch('target'); return; }
     if (st.pressed.lb || st.pressed.rb) { scope.shoulder?.(st.pressed.lb ? -1 : 1, focused); return; }
 
     for (const d of PAD_DIRS) {
@@ -182,7 +183,7 @@ function init(ctx: AppContext): void {
       /** Names of the open scope's focus targets (document order). */
       focusTargets: () => live().map(name),
       /** Focus target `i` of the open scope (BFS walks start from each target). */
-      focusIndex: (i: number) => { const n = live()[i]; n?.focus({ preventScroll: true }); return !!n; },
+      focusIndex: (i: number) => { const n = live()[i]; if (n) focusEl(n); return !!n; }, // same focus + reveal as the d-pad
       /** One spatial move in the open scope (the d-pad's engine, synchronously), for fast exhaustive walks. */
       focusMove: (dir: NavDir) => { fm.sync(false); fm.move(dir); },
     });

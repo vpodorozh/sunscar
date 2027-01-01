@@ -696,5 +696,45 @@ report hardware behaviour as done). Setup: download the Steamworks SDK into `ste
 7. **Achievements with a real AppID** (after owner action 3): one debug unlock reaches the Steam client
    notification; `StoreStats` persisted across a restart.
 8. **Steam Cloud:** two machines, the profile file round trip and the conflict dialog (after owner action 6).
+9. **macOS fullscreen, visible window** (ST-I): `npm run desktop:dev`, or the packaged app from Finder and from Steam →
+   the window opens covering the display with the menu bar and Dock hidden (simple fullscreen, no separate Space);
+   Alt+Enter, F11 and the Display row switch to a centred 1280×720 window and back; the green button enters native
+   fullscreen and the Display row follows it. Automated on this Mac with `SUNSCAR_E2E_VISIBLE=1 npx playwright test
+   --project=desktop -g "visible window"` (pass at ST-I); still to be seen from Finder / Steam and on a second monitor.
 
 Results: (to be filled by the owner / integrator; a failing line goes to §11 with the decision taken.)
+
+## 14. ST-I integration record (2027-01-01)
+
+Merged A → B → C → D (`--no-ff`) before this step. Changes made at integration:
+
+- **ST-C pending audit (C was not rebased on B):** `?deck` now boots in pad mode, so the Deck legibility audit sees
+  B's glyphs. The audit measured SVG glyph labels in viewBox units; it now measures them on screen (floor 12 px,
+  Valve's recommended size; body text stays at 14 px). Glyph labels grew (8 → 10 units, face letters 11 → 12) and
+  Deck pad glyphs are 24 px (HUD squares 20, call 22, bar caps 30). New e2e `deck: focus ring visible and unclipped`
+  walks every target of start / settings / Arsenal / pause: the ring was clipped inside scrollers because
+  `focusEl()` reveals with `scrollIntoView({ block: 'nearest' })`; fixed with `scroll-margin: 8px` on pad-mode focus
+  targets and 6 px padding on `.ars-body`. The `focusIndex` test hook now focuses through `focusEl` like the d-pad.
+  The rumble row (`set-pad-vibration`) already existed (ST-C).
+- **perf.spec:** the wave-20 sweep stepped on wall clock and reached wave 19 under machine load (the pre-wave
+  countdown outlasted the wait). It now advances the bot-played sim synchronously until wave 20 is live plus 6 s,
+  then samples real frames while advancing 0.5 s per sample; it also requires enemies on the field and a non-zero
+  draw count so the budgets stay meaningful. Measured: draw calls 48–57 (limit 180), particles 504–859 (limit: the
+  mobile-low spark + smoke + debris caps).
+- **macOS fullscreen:** reproduced: with `fullscreen: true` + `show: false` the visible window stayed 1280×720 and
+  `setFullScreen(true)` from the Display row did nothing. macOS now uses `setSimpleFullScreen` after `show()` (the
+  green button still enters native fullscreen; both count as fullscreen). Checked with an opt-in visible-window e2e
+  (`SUNSCAR_E2E_VISIBLE=1`); owner check in §13 item 9.
+- **Web build:** `device.ts` read `sunscarDesktop` in every build (ST-C); gated on `VITE_PORTAL === 'steam'`.
+  `scripts/size-report.mjs` now fails a non-Steam build that contains `sunscarDesktop`. Gamepad support ships in
+  the web build (Web Gamepad API); the only Steam leftovers are inert feature stubs and the shared locale strings.
+- **Owner request: no target-mode row.** The FIRST / LAST / STRO / WEAK / CLOS row is gone from the turret panel on
+  every platform; sim target modes, per-turret defaults and replay commands are unchanged. `T` (keyboard) and `Y`
+  (pad, in the turret panel) cycle the mode and the HUD shows `TARGET: <MODE>` as a brief callout (localised, new
+  keys `callout.target`, `targetMode.*`; the old `panel.target`, `mode.*` keys were removed). Phone sheets put
+  UPGRADE and SELL on one line with stats below (portrait sheet 181 px tall, was capped at 46 dvh and scrolled);
+  the landscape side sheet sizes to its content.
+- Version 1.0.0, `CHANGELOG.md`; store art, screenshots and trailer regenerated after the final UI; hardware-bound
+  store claims listed under "Verify before publishing" in `docs/STEAM_RELEASE.md`.
+
+Not done here (needs hardware or accounts): §13 items 1–8, ST-I step 4 (hardware pass) and the owner steps in §10.

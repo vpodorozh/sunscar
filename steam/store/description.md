@@ -76,10 +76,13 @@ The minimums follow from Electron 45 and WebGL 2. Hardware figures are estimates
 
 | Claim | Publish only after |
 |---|---|
-| Full controller support | ST-B merged and a run played start to finish with a pad only |
-| Playable on Steam Deck (never write "Verified": Valve awards that badge) | ST-B, ST-C merged and STEAM.md §13 items 5 and 6 pass on a Deck |
-| Steam Achievements | ST-A merged and an unlock seen in the Steam client with the real AppID |
-| Steam Cloud | Auto-Cloud configured and a two-machine round trip done |
-| macOS and Linux / SteamOS support | STEAM.md §13 items 2 and 4 pass |
+| Full controller support | Code merged (ST-B); a run played start to finish with a physical pad only, on each OS |
+| Playable on Steam Deck (never write "Verified": Valve awards that badge) | STEAM.md §13 items 5 and 6 pass on a Deck |
+| Steam Achievements (also "35 achievements" in the text and feature list) | An unlock seen in the Steam client with the real AppID (§13 item 7) |
+| Steam Cloud | Auto-Cloud configured and a two-machine round trip done (§13 item 8) |
+| macOS and Linux / SteamOS support | STEAM.md §13 items 1, 2 and 4 pass |
+
+Status at ST-I (2027-01-01): none of these is hardware-verified yet; see "Verify before publishing" in
+`docs/STEAM_RELEASE.md`.
 
 Do not claim online leaderboards, multiplayer, or replay links: the Steam build has none of them.

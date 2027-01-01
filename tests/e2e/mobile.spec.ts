@@ -128,7 +128,9 @@ test('tap to build @integration', async ({ page }) => {
   await page.getByTestId('build-pulse').tap();
   await tapPad(page, 17);
   await expect.poll(() => page.evaluate(() => window.__game.getState().turrets.map((t) => [t.padId, t.type]))).toEqual([[17, 'pulse']]);
-  await expect(page.getByTestId('hud-money')).toHaveText('150');
+  // sim first (deterministic), then the HUD counter, which settles over a few frames (slow under machine load)
+  expect(await page.evaluate(() => window.__game.getState().money)).toBe(150);
+  await expect(page.getByTestId('hud-money')).toHaveText('150', { timeout: 20_000 });
 });
 
 test('every pad is reachable on the canvas @integration', async ({ page }) => {
@@ -143,9 +145,9 @@ test('every pad is reachable on the canvas @integration', async ({ page }) => {
   expect(blocked).toEqual([]);
 });
 
-test('turret sheet: upgrade, branch, target, sell', async ({ page }) => {
+test('turret sheet: upgrade, branch, sell (no target-mode row)', async ({ page }) => {
   await boot(page, '&autostart&money=2000&god');
-  // pulse has target modes; money is read back after each step
+  // pulse has target modes, but the sheet shows no row for them (ST-I); money is read back after each step
   await page.evaluate(() => window.__game.placeTurret(17, 'pulse'));
   await tapPad(page, 17);
   const panel = page.getByTestId('turret-panel');
@@ -168,8 +170,8 @@ test('turret sheet: upgrade, branch, target, sell', async ({ page }) => {
   await page.getByTestId('upgrade-button').tap();
   await page.getByTestId('branch-a').tap();
   expect((await turret())!.level).toBe(4);
-  await panel.locator('[data-mode="strongest"]').tap();
-  expect((await turret())!.mode).toBe('strongest');
+  await expect(panel.locator('.modes, [data-act="mode"]')).toHaveCount(0);
+  expect((await turret())!.mode).toBe('first'); // the turret's default
   await page.getByTestId('sell-button').tap();
   expect(await turret()).toBeUndefined();
   await expect(panel).toBeHidden();

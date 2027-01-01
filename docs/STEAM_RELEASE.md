@@ -27,7 +27,8 @@ waits on Valve or Apple: start them first.
       `profile*.json`; root overrides `MacAppSupport` (macOS) and `LinuxXdgConfigHome` (Linux), same subdirectory.
 - [ ] Achievements: enter the 35 rows from `steam/achievements.json` (API name, display name, description, hidden off)
       with the two icons per row from `steam/store/achievements/`. Publish the changes.
-- [ ] Controller: support level "Full" and default configuration "Gamepad" (only once controller play is verified).
+- [ ] Controller: support level "Full" and default configuration "Gamepad" (only once controller play is verified on
+      hardware, §5).
 
 ## 3. Build machine (a Mac)
 
@@ -37,7 +38,8 @@ waits on Valve or Apple: start them first.
 - [ ] In the Apple developer account create a **Developer ID Application** certificate and add it to the login keychain.
 - [ ] Store notarization credentials: `xcrun notarytool store-credentials sunscar-notary`.
 - [ ] `npm ci` (if `node_modules/electron/dist` is missing: `node node_modules/electron/install.js`).
-- [ ] Set the version in `package.json` (it is still `0.1.0`).
+- [ ] Check the version in `package.json` (`1.0.0` at ST-I; bump it for every uploaded build) and add a
+      [CHANGELOG.md](../CHANGELOG.md) entry.
 
 ## 4. Build
 
@@ -57,6 +59,23 @@ npm run steam:checklist -- --release win mac linux
       Cloud. Until it passes, nothing hardware-dependent counts as done.
 - [ ] macOS: a freshly downloaded copy opens without a Gatekeeper warning, on Apple Silicon and Intel.
 - [ ] Play one full run on each system from the Steam client, not from a terminal.
+- [ ] macOS: the game opens covering the display (simple fullscreen, menu bar and Dock hidden), Alt+Enter / F11 and
+      the Display row switch to a window and back (STEAM.md §13 item 9).
+
+### Verify before publishing
+
+Written, tested in the browser, in Electron on this Mac and with simulated pads, but **not yet on hardware**. Each claim
+goes on the store page (and in the Steamworks settings) only after the named check passes:
+
+| Claim | Status at ST-I (2027-01-01) | Verify with |
+|---|---|---|
+| Full controller support | Code done; whole runs played with the virtual pad and the simulated Web Gamepad API in e2e. No physical pad tested | A full run with an Xbox and a PlayStation pad on Windows (Steam Input on and off), macOS and Linux; STEAM.md §13 item 3 |
+| Playable on Steam Deck (never "Verified") | Deck layout, legibility and focus ring checked at 1280×800 / 1280×720 in Chromium with `?deck`. No Deck tested | STEAM.md §13 items 5 and 6, then Valve's compatibility review |
+| Steam Achievements | Unlock path tested against the fake bridge; real binding loads but no SDK / AppID yet | STEAM.md §13 item 7 with the real AppID |
+| Steam Cloud | Save file path fixed and flushed on quit; Auto-Cloud not configured | STEAM.md §13 item 8 (two machines) |
+| macOS, Linux / SteamOS support | macOS unsigned dev package boots; Linux built but never run | STEAM.md §13 items 1, 2, 4 |
+
+The same table, in store-copy terms, is the "Hold until verified" section of `steam/store/description.md`.
 
 ## 6. Upload
 
@@ -71,7 +90,7 @@ The default branch is set live by hand on the Steamworks Builds page.
 ## 7. Store page
 
 - [ ] Regenerate the assets from the final build: `npm run capture:steam -- --build` (needs ffmpeg and a GPU). Look at
-      every image. The key art aims at a fixed spot on a seeded run; if balance changed and the Colossus is out of
+      every image. (Last regenerated at ST-I, after the controller and Deck UI were final.) The key art aims at a fixed spot on a seeded run; if balance changed and the Colossus is out of
       frame, adjust `keyArt` in `scripts/capture-steam.ts`.
 - [ ] Upload from `steam/store/`:
 
@@ -89,7 +108,8 @@ The default branch is set live by hand on the Steamworks Builds page.
 | Screenshots (1920×1080) | `screenshots/01…08.jpg`; mark all as suitable for all ages if the survey agrees |
 | Community icon 184×184, client icon | `community_icon_184x184.jpg`, `client_icon.ico` (confirm sizes on the upload page) |
 
-- [ ] Trailer: `trailer/trailer.mp4` is a rough 45 s assembly (1080p60, game audio) of `trailer/clip-1…6.mp4`. Do the
+- [ ] Trailer: `trailer/` is untracked (trailer.mp4 about 55 MB, about 110 MB with the clips; `steam/store/.gitignore`); regenerate it with
+      `npm run capture:steam -- --only=trailer`. `trailer/trailer.mp4` is a rough 45 s assembly (1080p60, game audio) of `trailer/clip-1…6.mp4`. Do the
       final cut and any captions. Steam makes its micro trailer from the first video, so keep the strongest 6 s first.
 - [ ] Text, tags, languages and system requirements from [`steam/store/description.md`](../steam/store/description.md).
       Respect its "Hold until verified" table.

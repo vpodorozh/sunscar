@@ -2,6 +2,11 @@
 // bounds, Alt+Enter / F11 toggle, no reload / zoom accelerators. Display state comes from and goes to machine.json
 // (desktop/machine.ts). With `hidden` (e2e) the window is never shown and the native fullscreen switch is skipped;
 // the chosen mode is still tracked, reported and saved.
+// macOS: native fullscreen (its own Space, animated, asynchronous) did not engage in ST-A testing when the window was
+// created with `fullscreen: true` + `show: false`, nor reliably when set right after show() from a process that is not
+// the frontmost app (launched by Steam or a terminal). Borderless fullscreen on macOS therefore uses
+// simpleFullScreen (pre-Lion style: covers the display, hides menu bar and Dock, synchronous, no Space). The green
+// button still enters native fullscreen; both count as fullscreen here.
 import { BrowserWindow, screen } from 'electron';
 import {
   MIN_HEIGHT, MIN_WIDTH, boundsVisible, readMachine, sanitizeMachine, windowSizes, writeMachine, type MachineConfig,
@@ -35,12 +40,13 @@ export function createGameWindow(o: WindowOptions): GameWindow {
   const areas = () => screen.getAllDisplays().map((d) => d.workArea);
   const start = cfg.bounds && boundsVisible(cfg.bounds, areas()) ? cfg.bounds : null;
 
+  const mac = process.platform === 'darwin';
   const win = new BrowserWindow({
     width: start?.width ?? cfg.width, height: start?.height ?? cfg.height,
     ...(start ? { x: start.x, y: start.y } : {}),
     useContentSize: !start,
-    // entering fullscreen right after show() is unreliable on macOS: start in it instead
-    fullscreen: !o.hidden && cfg.mode === 'fullscreen',
+    // Windows / Linux: start in fullscreen (no flash of a window). macOS: simpleFullScreen after show() (see above)
+    fullscreen: !mac && !o.hidden && cfg.mode === 'fullscreen',
     minWidth: MIN_WIDTH, minHeight: MIN_HEIGHT,
     show: false, backgroundColor: '#0b0806', title: 'SUNSCAR', autoHideMenuBar: true,
     webPreferences: {
@@ -63,9 +69,17 @@ export function createGameWindow(o: WindowOptions): GameWindow {
     else { win.setContentSize(cfg.width, cfg.height); win.center(); }
   };
 
+  const isFs = () => win.isFullScreen() || (mac && win.isSimpleFullScreen());
+
   const apply = () => {
     if (!native || win.isDestroyed()) return;
-    if (cfg.mode === 'fullscreen') { if (!win.isFullScreen()) win.setFullScreen(true); return; }
+    if (cfg.mode === 'fullscreen') {
+      if (isFs()) return;
+      if (mac) win.setSimpleFullScreen(true);
+      else win.setFullScreen(true);
+      return;
+    }
+    if (mac && win.isSimpleFullScreen()) { win.setSimpleFullScreen(false); applyWindowed(); return; }
     if (win.isFullScreen()) {
       win.once('leave-full-screen', applyWindowed); // asynchronous on macOS
       win.setFullScreen(false);
@@ -75,6 +89,7 @@ export function createGameWindow(o: WindowOptions): GameWindow {
   win.once('ready-to-show', () => {
     if (o.hidden) return;
     win.show();
+    if (mac) win.focus();
     apply();
   });
 
@@ -88,7 +103,7 @@ export function createGameWindow(o: WindowOptions): GameWindow {
     if (boundsTimer) clearTimeout(boundsTimer);
     boundsTimer = setTimeout(() => {
       boundsTimer = null;
-      if (win.isDestroyed() || !win.isVisible() || cfg.mode !== 'windowed' || win.isFullScreen() || win.isMaximized() || win.isMinimized()) return;
+      if (win.isDestroyed() || !win.isVisible() || cfg.mode !== 'windowed' || isFs() || win.isMaximized() || win.isMinimized()) return;
       cfg.bounds = win.getBounds();
       save();
     }, 400);

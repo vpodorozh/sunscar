@@ -34,6 +34,12 @@ export const de: Catalog = {
   'callout.wave': 'WELLE {n}', // review
   'callout.cleared': 'GESCHAFFT +{n}', // review
   'callout.early': '+{n} FRÜH', // review
+  'callout.target': 'ZIEL: {mode}', // review
+  'targetMode.first': 'ERSTER', // review
+  'targetMode.last': 'LETZTER', // review
+  'targetMode.strongest': 'STÄRKSTER', // review
+  'targetMode.weakest': 'SCHWÄCHSTER', // review
+  'targetMode.closest': 'NÄCHSTER', // review
   'callout.colossusDown': 'KOLOSS GEFALLEN', // review
   'callout.coreExposed': 'KERN FREIGELEGT', // review
   'callout.plate': 'PLATTE {n}/3 AB', // review
@@ -167,12 +173,6 @@ export const de: Catalog = {
   'panel.upgrade': 'AUSBAUEN', // review
   'panel.stunned': 'BETÄUBT', // review
   'panel.sell': 'VERKAUF', // review
-  'panel.target': 'Ziel', // review
-  'mode.first': 'ERST', // review
-  'mode.last': 'LETZ', // review
-  'mode.strongest': 'STARK', // review
-  'mode.weakest': 'SCHW', // review
-  'mode.closest': 'NAH', // review
   'branch.spinUp': 'Anlauf', // review
   'branch.ap': 'PB {n}%', // review
   'branch.bomblets': 'Bomblets: {n}', // review

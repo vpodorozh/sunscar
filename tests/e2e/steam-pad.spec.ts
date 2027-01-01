@@ -98,12 +98,13 @@ for (const d of ['virtual', 'web'] as const) test(`controller only (${d === 'web
   await expect.poll(async () => (await focusInfo(page)).focused).toBe('upgrade-button'); // focus survives the re-render
   await tap(page, 'x');
   await expect.poll(async () => (await state(page)).turrets[0]!.level).toBe(3);
-  // d-pad walks to TARGET modes and A changes the mode
+  // no target-mode row (ST-I): Y in the panel cycles the mode (hidden shortcut) and the HUD names it in a callout
+  await expect(page.locator('#turret-panel .modes, #turret-panel [data-act="mode"]')).toHaveCount(0);
   const mode0 = (await state(page)).turrets[0]!.mode;
-  await tap(page, 'down');
-  expect((await focusInfo(page)).focused).toBe('mode');
-  await tap(page, 'a');
+  await tap(page, 'y');
   await expect.poll(async () => (await state(page)).turrets[0]?.mode).not.toBe(mode0);
+  await expect(page.locator('#hud .callout')).toContainText('TARGET:');
+  expect((await focusInfo(page)).scope).toBe('turret');
   expect((await state(page)).turrets).toHaveLength(1);
   await tap(page, 'b');
   await expect(page.getByTestId('turret-panel')).toBeHidden();

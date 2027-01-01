@@ -195,3 +195,24 @@ test('error page: names the GPU requirement and QUIT closes the app', async () =
   await page.getByTestId('desk-error-quit').click();
   await closed;
 });
+
+// Visible window only (opt-in: it takes over the screen). On macOS the borderless fullscreen is simpleFullScreen,
+// because native fullscreen did not engage from `fullscreen: true` + `show: false` (ST-I, STEAM.md §13 line 9).
+test('visible window: boots covering the display, windowed and back (SUNSCAR_E2E_VISIBLE=1)', async () => {
+  test.skip(!process.env.SUNSCAR_E2E_VISIBLE, 'opt-in: opens a visible fullscreen window');
+  const app = await launch(tmp(), { SUNSCAR_HIDDEN: '' });
+  const page = await app.firstWindow();
+  await waitReady(page);
+  const win = () => app.evaluate(({ BrowserWindow, screen }) => {
+    const w = BrowserWindow.getAllWindows()[0]!;
+    const fs = w.isFullScreen() || (process.platform === 'darwin' && w.isSimpleFullScreen());
+    return { fs, covers: w.getBounds().width >= screen.getDisplayMatching(w.getBounds()).size.width };
+  });
+  await expect.poll(win).toEqual({ fs: true, covers: true });
+  type D = { sunscarDesktop: { display: { set(c: { mode: string }): Promise<unknown> } } };
+  await page.evaluate(() => (window as unknown as D).sunscarDesktop.display.set({ mode: 'windowed' }));
+  await expect.poll(async () => (await win()).fs).toBe(false);
+  await page.evaluate(() => (window as unknown as D).sunscarDesktop.display.set({ mode: 'fullscreen' }));
+  await expect.poll(win).toEqual({ fs: true, covers: true });
+  await app.close();
+});

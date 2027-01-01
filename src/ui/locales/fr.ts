@@ -34,6 +34,12 @@ export const fr: Catalog = {
   'callout.wave': 'VAGUE {n}', // review
   'callout.cleared': 'REPOUSSÉE +{n}', // review
   'callout.early': '+{n} ANTICIPÉ', // review
+  'callout.target': 'CIBLE : {mode}', // review
+  'targetMode.first': 'PREMIER', // review
+  'targetMode.last': 'DERNIER', // review
+  'targetMode.strongest': 'PLUS FORT', // review
+  'targetMode.weakest': 'PLUS FAIBLE', // review
+  'targetMode.closest': 'PLUS PROCHE', // review
   'callout.colossusDown': 'COLOSSE ABATTU', // review
   'callout.coreExposed': 'NOYAU EXPOSÉ', // review
   'callout.plate': 'PLAQUE {n}/3 BRISÉE', // review
@@ -167,12 +173,6 @@ export const fr: Catalog = {
   'panel.upgrade': 'AMÉLIORER', // review
   'panel.stunned': 'ÉTOURDIE', // review
   'panel.sell': 'VENDRE', // review
-  'panel.target': 'cible', // review
-  'mode.first': '1ER', // review
-  'mode.last': 'DERN', // review
-  'mode.strongest': 'FORT', // review
-  'mode.weakest': 'FAIB', // review
-  'mode.closest': 'PRÈS', // review
   'branch.spinUp': 'montée', // review
   'branch.ap': 'PA {n}%', // review
   'branch.bomblets': 'sous-mun. : {n}', // review

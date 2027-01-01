@@ -1,5 +1,6 @@
 // Bundle budget gate (OVERVIEW §2.3 #6): gzip size of every <dist>/assets JS and CSS file (argument, default dist).
-// Fails above 600 KB total gzip, warns above 400 KB.
+// Fails above 600 KB total gzip, warns above 400 KB. Web and portal builds also fail if desktop-shell code leaked in
+// (the Electron bridge `sunscarDesktop` is referenced only by the Steam build; STEAM.md §2.2).
 import { readFileSync, readdirSync } from 'node:fs';
 import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
@@ -41,6 +42,14 @@ function main() {
   row('file', 'raw', 'gzip');
   for (const r of rows) row(r.name, kb(r.raw), kb(r.gzip));
   row('total', kb(raw), kb(gzip));
+  const argDir = process.argv[2] ?? 'dist';
+  if (!/dist-steam\/?$/.test(argDir)) {
+    const leaked = names.filter((n) => n.endsWith('.js') && readFileSync(join(dir, n), 'utf8').includes('sunscarDesktop'));
+    if (leaked.length) {
+      console.error(`size-report: FAIL, desktop-shell code (sunscarDesktop) in a non-Steam build: ${leaked.join(', ')}`);
+      process.exit(1);
+    }
+  }
   if (status === 'fail') {
     console.error(`size-report: FAIL, ${kb(gzip)} gzip is over the ${kb(FAIL_BYTES)} limit`);
     process.exit(1);

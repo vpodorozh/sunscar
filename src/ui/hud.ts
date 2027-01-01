@@ -205,7 +205,10 @@ export class Hud {
     this.bossFrame = new Flag(bossFrame, 'on');
     this.dmgFrame = el('div', { class: 'frame dmg' });
 
-    this.panel = new TurretPanel(game, { turretScreen: hooks.turretScreen, ui: hooks.ui });
+    this.panel = new TurretPanel(game, {
+      turretScreen: hooks.turretScreen, ui: hooks.ui,
+      modeChanged: (m) => this.showCallout(t('callout.target', { mode: t(`targetMode.${m}`) }), 'clear'),
+    });
 
     const passive = el('div', { class: 'passive' });
     passive.append(this.preview.holoLayer, bossFrame, this.dmgFrame, this.comboEl, this.callout);
