@@ -6,7 +6,10 @@ import { bootUrl, waitReady } from './helpers';
 import { encodeReplay } from '../../src/app/replayCode';
 import { dailyConfig, weeklyOperation } from '../../src/app/rotation';
 import { OP_RULE_IDS } from '../../src/sim/data/operations';
-import { SIM_VERSION, replayConfigOf } from '../../src/sim/replay';
+import { Recorder, SIM_VERSION, claimOf, replayConfigOf } from '../../src/sim/replay';
+import { botTick, createBot } from '../../src/sim/bot';
+import { createGame } from '../../src/sim/state';
+import { step } from '../../src/sim/step';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/replay-scar.json', import.meta.url), 'utf8')) as {
   code: string; hash: string; score: number; tick: number; phase: string; wave: number;
@@ -83,6 +86,22 @@ test('BEAT IT starts the replay seed as a challenge run', async ({ page }) => {
   expect(s.mods.finalWave).toBe(10); // skirmish
 });
 
+test('cross-engine: a V8-recorded Uncharted operation replay (generated map + rule) verifies here', async ({ page }) => {
+  // recorded in Node (V8) by the greedy bot; in the webkit project this is the generated-map cross-engine check
+  const cfg = weeklyOperation('2027-W05');
+  expect(cfg.map).toBe('gen');
+  const s = createGame(cfg);
+  const bot = createBot();
+  bot.rec = new Recorder();
+  while (s.phase !== 'won' && s.phase !== 'lost') { botTick(bot, s); step(s, 1 / 60); s.events.length = 0; }
+  const hash = await encodeReplay({ simVersion: SIM_VERSION, config: replayConfigOf(s.config), log: bot.rec.log, claim: claimOf(s) });
+  await page.clock.setFixedTime(new Date('2027-02-03T12:00:00Z')); // in 2027-W05
+  const errs = await open(page, replayUrl(hash!, 5));
+  await expect(page.getByTestId('replay-status')).toHaveText(/^VERIFIED/, { timeout: 60_000 });
+  await expect(page.getByTestId('replay-panel')).toContainText('OPERATION 2027-W05 · UNCHARTED');
+  expect(errs).toEqual([]);
+});
+
 test.describe('hostile links', () => {
   test('a replay labelled as a daily it is not: UNVERIFIED, no daily label, nothing stored', async ({ page }) => {
     const real = replayConfigOf(dailyConfig('2027-01-01'));
@@ -130,7 +149,8 @@ test.describe('hostile links', () => {
 });
 
 test.describe('live recording', () => {
-  test.use({ permissions: ['clipboard-read', 'clipboard-write'] });
+  // clipboard permissions exist only in Chromium (WebKit rejects the names at context creation, before test.skip)
+  test.use({ permissions: async ({ browserName }, use) => use(browserName === 'chromium' ? ['clipboard-read', 'clipboard-write'] : []) });
 
   test('a played run shares a #r= link that verifies in a fresh context', async ({ page, browser, browserName }) => {
     test.skip(browserName !== 'chromium', 'clipboard permissions: chromium only');
