@@ -579,4 +579,29 @@ export const de: Catalog = {
   'settings.padInvertY': 'Y UMKEHREN', // review
   'settings.padVibration': 'VIBRATION', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FESTUNG', // review
+  'fort.rank': 'RANG {n}', // review
+  'fort.oasite': 'OASIT', // review
+  'fort.forge': 'SCHMIEDEN', // review
+  'fort.array': 'ARRAY', // review
+  'fort.battery': 'BATTERIE', // review
+  'fort.bastion': 'BASTION', // review
+  'fort.plating': 'PANZER', // review
+  'fort.flash': 'GRÜNBLITZ', // review
+  'fort.array.line': '+{n}% Turmschaden', // review
+  'fort.battery.guns': '{n} Wallgeschütze', // review
+  'fort.battery.line': '+{n}% Geschützschaden', // review
+  'fort.bastion.line': '+{n}% Kanonenschaden', // review
+  'fort.plating.line': '{n} / {max} Platten', // review
+  'fort.flash.line': '−{n}% Feind-HP', // review
+  'fort.ready': 'BEREIT', // review
+  'fort.full': 'VOLL', // review
+  'fort.needRank': 'RANG {n}', // review
+  'fort.chipTitle': 'Festung ({key})', // review
+  'fort.flashTitle': 'Grünblitz ({key})', // review
+  'fort.close': 'Schließen', // review
+  'callout.flash': 'GRÜNBLITZ', // review
+  // ── end FORTRESS ──
 };

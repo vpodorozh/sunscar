@@ -579,4 +579,29 @@ export const uk: Catalog = {
   'settings.padInvertY': 'ІНВЕРСІЯ Y', // review
   'settings.padVibration': 'ВІБРАЦІЯ', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'ФОРТЕЦЯ', // review
+  'fort.rank': 'РАНГ {n}', // review
+  'fort.oasite': 'ОАЗИТ', // review
+  'fort.forge': 'КУВАТИ', // review
+  'fort.array': 'АНТЕНА', // review
+  'fort.battery': 'БАТАРЕЯ', // review
+  'fort.bastion': 'БАСТІОН', // review
+  'fort.plating': 'БРОНЯ', // review
+  'fort.flash': 'ЗЕЛЕНИЙ СПАЛАХ', // review
+  'fort.array.line': '+{n}% шкоди турелей', // review
+  'fort.battery.guns': '{n} гармат на мурах', // review
+  'fort.battery.line': '+{n}% шкоди гармат', // review
+  'fort.bastion.line': '+{n}% шкоди гармати', // review
+  'fort.plating.line': '{n} / {max} плит', // review
+  'fort.flash.line': '−{n}% ОЗ ворогів', // review
+  'fort.ready': 'ГОТОВО', // review
+  'fort.full': 'ПОВНО', // review
+  'fort.needRank': 'РАНГ {n}', // review
+  'fort.chipTitle': 'Фортеця ({key})', // review
+  'fort.flashTitle': 'Зелений спалах ({key})', // review
+  'fort.close': 'Закрити', // review
+  'callout.flash': 'ЗЕЛЕНИЙ СПАЛАХ', // review
+  // ── end FORTRESS ──
 };

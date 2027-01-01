@@ -11,7 +11,8 @@ export type SoundId =
   | 'orbitalRiser' | 'orbitalImpact' | 'roar' | 'rumbleHit' | 'burrow'
   | 'alarm' | 'uiBuild' | 'uiUpgrade' | 'uiSell' | 'uiDeny' | 'uiClick'
   | 'pickup' | 'horn' | 'combo' | 'stun' | 'overcharge' | 'earlyCall' | 'stinger'
-  | 'mech'; // MAPS2 map mechanics (audio/mech.ts)
+  | 'mech' // MAPS2 map mechanics (audio/mech.ts)
+  | 'forge' | 'fortify' | 'wallGun' | 'plate' | 'flashRise' | 'flash'; // fort: audio/fort.ts
 
 interface Limit { max: number; gap: number; high?: boolean }
 
@@ -60,6 +61,12 @@ const LIMITS: Record<SoundId, Limit> = {
   overcharge: { max: 1, gap: 0, high: true },
   earlyCall: { max: 1, gap: 0.1, high: true },
   stinger: { max: 1, gap: 0, high: true },
+  forge: { max: 3, gap: 0.04, high: true },
+  fortify: { max: 2, gap: 0.08, high: true },
+  wallGun: { max: 3, gap: 0.1 },
+  plate: { max: 2, gap: 0.08, high: true },
+  flashRise: { max: 1, gap: 0, high: true },
+  flash: { max: 1, gap: 0, high: true },
 };
 
 /** Global cap on simultaneous one-shot voices; low-priority sounds stop earlier to leave headroom. */

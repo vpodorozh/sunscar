@@ -289,6 +289,27 @@ export interface GameState {
   draft?: { options: string[]; wave: number } | null;
   /** MAPS2: map mechanic state (absent on maps without a mechanic). */
   mech?: MechState;
+  /** Fortress Works (FORTRESS §4): absent until the first successful `forge` (runs without it are byte-identical). */
+  fort?: FortState;
+}
+
+/** Fortress Works state (docs/tech/FORTRESS.md §4.2). Plain numbers only (serialised). */
+export interface FortState {
+  oasite: number; forged: number;
+  /** Permanent tiers. */
+  array: number; battery: number; bastion: number;
+  /** Plates held. */
+  plating: number;
+  /** Green Flash charges held (0 | 1). */
+  charge: number;
+  /** Seconds until the next flash may be cast. */
+  flashCd: number;
+  /** Telegraph left; -1 = none pending. */
+  flashT: number;
+  /** Cooldown per wall gun (length FORT.battery.guns). */
+  gunCd: number[];
+  /** Flashes cast this run. */
+  flashes: number;
 }
 
 export interface GameConfig {
@@ -334,4 +355,6 @@ export interface Snapshot {
   draft: { options: string[]; wave: number } | null;
   /** MAPS2: deep copy of s.mech, null on maps without a mechanic. */
   mech: MechState | null;
+  /** Fortress Works (copy of s.fort plus derived numbers), null before the first forge. */
+  fort: (FortState & { forgePrice: number; rank: number; platingCap: number }) | null;
 }

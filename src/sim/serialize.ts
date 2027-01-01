@@ -94,6 +94,14 @@ function isStateShape(s: unknown): s is GameState {
   return true;
 }
 
+const FORT_NUMS = ['oasite', 'forged', 'array', 'battery', 'bastion', 'plating', 'charge', 'flashCd', 'flashT', 'flashes'] as const;
+/** fort: a plausible FortState (FORTRESS §4.4). */
+function isFortShape(f: unknown): boolean {
+  if (!isObj(f)) return false;
+  for (const k of FORT_NUMS) if (!isNum(f[k]) || !Number.isFinite(f[k])) return false;
+  return Array.isArray(f.gunCd) && f.gunCd.length <= 64 && f.gunCd.every((v) => isNum(v) && Number.isFinite(v));
+}
+
 /** Parse a serialize() string. Returns null on a version mismatch, garbage or an implausible shape. */
 export function deserialize(str: string): GameState | null {
   let doc: unknown;
@@ -105,6 +113,7 @@ export function deserialize(str: string): GameState | null {
   // phase-1 saves (same SERIAL_VERSION) predate RunMods and the wave log: rebuild them from the config
   if (!isObj(s.mods)) s.mods = buildMods(s.config);
   else s.mods = { ...identityMods(), ...s.mods }; // P3-D: pre-Gauntlet saves lack the boon fields (identity values)
+  if (s.fort !== undefined && !isFortShape(s.fort)) return null; // fort: no version change (absent = never forged)
   if (!Array.isArray(s.stats.waveLog)) s.stats.waveLog = new Array<number>(Math.max(0, s.wave)).fill(0);
   return s;
 }

@@ -207,3 +207,6 @@ export function continueEndless(s: GameState): Result {
   s.gameOverEmitted = false;
   return OK;
 }
+
+// fort: Fortress Works commands (FORTRESS §4.4); logic in sim/fortress.ts
+export { forge, fortify, fireFlash } from './fortress';

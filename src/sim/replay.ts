@@ -7,6 +7,7 @@
 // equals state.tick, then step. `step` does not advance the tick in menu / won / lost, so `start` and
 // `continueEndless` apply at an unchanged tick; a log whose next command can never come due is "stalled".
 import { BOON_IDS } from './data/boons';
+import { FORT_TRACKS, type FortTrack } from './data/fortress';
 import { OP_RULE_IDS, type OpRuleId } from './data/operations';
 import { FIXED_DT } from './constants';
 import * as cmd from './commands';
@@ -37,6 +38,8 @@ const MAX_SCORE = 2_000_000_000;
 export const TURRET_CODES: readonly TurretType[] = ['pulse', 'mortar', 'arc', 'lance', 'flak', 'stasis', 'rail', 'mine'];
 export const MODE_CODES: readonly TargetMode[] = ['first', 'last', 'strongest', 'weakest', 'closest'];
 export const BOON_CODES: readonly string[] = BOON_IDS;
+/** Fortress card codes of `fortify` (FORTRESS §4.5): APPEND-ONLY. */
+export const FORT_TRACK_CODES: readonly FortTrack[] = FORT_TRACKS;
 
 /** A recorded player command. Coordinates are quantised integers (world = q × XZ_QUANTUM). */
 export type Command =
@@ -54,8 +57,12 @@ export type Command =
   | { c: 'castOvercharge' }
   | { c: 'chooseBoon'; id: string }
   | { c: 'continueEndless' }
-  /** MAPS2 map mechanic action (Nightbloom gate = 0); id 0–15. Opcode appended last: older builds reject it. */
-  | { c: 'mapAction'; id: number };
+  /** MAPS2 map mechanic action (Nightbloom gate = 0); id 0–15 (opcode 14). */
+  | { c: 'mapAction'; id: number }
+  // fort: Fortress Works (FORTRESS §4.5)
+  | { c: 'forge' }
+  | { c: 'fortify'; track: FortTrack }
+  | { c: 'fireFlash' };
 
 export type CommandName = Command['c'];
 /** Opcode order is part of the link format: APPEND-ONLY. */
@@ -63,6 +70,7 @@ export const COMMAND_CODES: readonly CommandName[] = [
   'start', 'placeTurret', 'upgradeTurret', 'chooseBranch', 'sellTurret', 'setTargetMode', 'cycleTargetMode',
   'callNextWave', 'upgradeCannon', 'fireCannon', 'castOrbital', 'castOvercharge', 'chooseBoon', 'continueEndless',
   'mapAction', // MAPS2
+  'forge', 'fortify', 'fireFlash', // fort: appended (FORTRESS §4.5)
 ];
 
 export interface LoggedCommand { tick: number; cmd: Command }
@@ -140,7 +148,10 @@ export function validateCommand(v: unknown): Command | null {
   const xz = () => isInt(o.x, Q_MIN, Q_MAX) && isInt(o.z, Q_MIN, Q_MAX);
   switch (o.c) {
     case 'start': case 'callNextWave': case 'upgradeCannon': case 'castOvercharge': case 'continueEndless':
+    case 'forge': case 'fireFlash':
       return { c: o.c };
+    case 'fortify':
+      return typeof o.track === 'string' && (FORT_TRACK_CODES as readonly string[]).includes(o.track) ? { c: 'fortify', track: o.track as FortTrack } : null;
     case 'placeTurret':
       return isInt(o.pad, 0, 255) && typeof o.type === 'string' && (TURRET_CODES as readonly string[]).includes(o.type)
         ? { c: 'placeTurret', pad: o.pad, type: o.type as TurretType } : null;
@@ -205,6 +216,9 @@ export function applyCommand(s: GameState, c: Command): Result {
     case 'chooseBoon': return cmd.chooseBoon(s, c.id);
     case 'continueEndless': return cmd.continueEndless(s);
     case 'mapAction': return cmd.mapAction(s, c.id);
+    case 'forge': return cmd.forge(s);
+    case 'fortify': return cmd.fortify(s, c.track);
+    case 'fireFlash': return cmd.fireFlash(s);
   }
 }
 

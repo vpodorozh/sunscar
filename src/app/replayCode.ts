@@ -6,7 +6,8 @@
 //   · [daily] · [mapSeed u32 LE] · [operation] · [rule index u8] · seed (u32 LE) · claim.tick · claim.score · claim.rngState (u32 LE) · n
 //   · n opcodes (1 byte each) · n tick deltas · per-command arguments in order
 // Versioning: the opcode table is append-only. MAPS2 appended 'mapAction' (opcode 14, argument: id as one byte, 0–15);
-// a link containing it decodes to null on older builds (unknown opcode), and older links are unchanged.
+// Fortress Works appended 'forge' (15), 'fortify' (16, argument: FORT_TRACK_CODES index as one byte) and 'fireFlash' (17).
+// A link containing a newer opcode decodes to null on older builds (unknown opcode); older links are unchanged.
 // Arguments: ids / pads / codes as varints; fire and orbital targets as zigzag deltas from the previous target, in
 // XZ_QUANTUM units (int16 range). Columns compress far better than interleaved records; cannon shots dominate.
 // The link text is `<kind><base64url>`: kind 'D' = deflate-raw, 'R' = raw bytes (decode only; encoders without
@@ -19,7 +20,7 @@ import { OP_RULE_IDS } from '../sim/data/operations';
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
 import { dailyConfig, dayIndex, dayOfIndex, todayUTC, weekIndexOfDay, weekOfIndex, weeklyOperation } from './rotation';
 import {
-  BOON_CODES, COMMAND_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
+  BOON_CODES, COMMAND_CODES, FORT_TRACK_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
 } from '../sim/replay';
 
 /** Longest share link that carries a replay; longer runs share the plain `?c=` link. */
@@ -120,6 +121,7 @@ export function packReplay(r: Replay): Uint8Array {
       case 'fireCannon': case 'castOrbital': w.zigzag(cmd.x - px); w.zigzag(cmd.z - pz); px = cmd.x; pz = cmd.z; break;
       case 'chooseBoon': w.varint(BOON_CODES.indexOf(cmd.id)); break;
       case 'mapAction': w.u8(cmd.id); break; // MAPS2 (opcode 14; older decoders reject the opcode)
+      case 'fortify': w.u8(FORT_TRACK_CODES.indexOf(cmd.track)); break; // fort:
       default: break;
     }
   }
@@ -177,6 +179,7 @@ export function unpackReplay(bytes: Uint8Array): Replay | null {
         case 'fireCannon': case 'castOrbital': px += rd.zigzag(); pz += rd.zigzag(); cmd = { c: name, x: px, z: pz }; break;
         case 'chooseBoon': cmd = { c: name, id: idx(BOON_CODES, rd.varint(255)) }; break;
         case 'mapAction': { const id = rd.u8(); if (id > 15) return null; cmd = { c: name, id }; break; }
+        case 'fortify': cmd = { c: name, track: idx(FORT_TRACK_CODES, rd.u8()) }; break; // fort:
         default: cmd = { c: name } as Command; break;
       }
       log.push({ tick: ticks[i]!, cmd });

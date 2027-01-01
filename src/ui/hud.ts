@@ -342,7 +342,7 @@ export class Hud {
     }
   }
 
-  private showCallout(text: string, kind: string): void {
+  showCallout(text: string, kind: string): void {
     this.calloutTxt.set(text);
     this.callout.className = `callout ${kind}`;
     retrigger(this.callout, 'show');

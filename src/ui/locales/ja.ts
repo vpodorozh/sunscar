@@ -579,4 +579,29 @@ export const ja: Catalog = {
   'settings.padInvertY': 'カメラY反転', // review
   'settings.padVibration': '振動', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': '要塞', // review
+  'fort.rank': 'ランク {n}', // review
+  'fort.oasite': 'オアサイト', // review
+  'fort.forge': '鍛造', // review
+  'fort.array': 'アレイ', // review
+  'fort.battery': '砲台', // review
+  'fort.bastion': 'バスティオン', // review
+  'fort.plating': '装甲板', // review
+  'fort.flash': 'グリーンフラッシュ', // review
+  'fort.array.line': 'タレット攻撃力 +{n}%', // review
+  'fort.battery.guns': '城壁砲 {n} 門', // review
+  'fort.battery.line': '城壁砲の攻撃力 +{n}%', // review
+  'fort.bastion.line': '大砲の攻撃力 +{n}%', // review
+  'fort.plating.line': '装甲板 {n} / {max}', // review
+  'fort.flash.line': '敵HP −{n}%', // review
+  'fort.ready': '準備完了', // review
+  'fort.full': '満タン', // review
+  'fort.needRank': 'ランク {n}', // review
+  'fort.chipTitle': '要塞 ({key})', // review
+  'fort.flashTitle': 'グリーンフラッシュ ({key})', // review
+  'fort.close': '閉じる', // review
+  'callout.flash': 'グリーンフラッシュ', // review
+  // ── end FORTRESS ──
 };

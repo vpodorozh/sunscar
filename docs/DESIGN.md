@@ -334,6 +334,7 @@ lane entrance that will be used. Boss waves: HUD border pulses red and a low hor
 | Early call (Space) | `+3 × floor(secondsRemaining)` Solite and all ability cooldowns −0.5 s per second skipped |
 | Sell refund | 70% of total spent, instant |
 | Interest | none |
+| Oasite ◆ (Fortress Works, §19) | FORGE turns Solite into Oasite at `round(360 × 1.045^n)` for the n-th crystal of the run; Oasite buys fortress cards and is lost at run end |
 
 Expected income through wave 19 ≈ 250 + 10,250 (bounties) + 1,900 (clear) + ~500 (early calls) ≈ 12,900. Maxing all 22 pads
 costs ≈ 19,000, so the player must specialise. Total cost to max: Pulse 580, Mortar 890, Arc 970, Lance 1280, Flak 780, Stasis 680.
@@ -389,6 +390,8 @@ distance 35–120, smoothed (lerp 10/s). Rotate: RMB-drag (yaw only). `Home` res
 | F | speed 1x ↔ 2x |
 | P or Esc | pause (Esc first cancels targeting/selection) |
 | M | mute |
+| B / R | Fortress Works panel (also: click or tap the fortress, or the FORT chip) / cast a held Green Flash |
+| Pad LT + Y / LT + X | Fortress Works panel / Green Flash (inside the panel: A buys, hold A on FORGE repeats, B closes) |
 
 **HUD (DOM overlay, no text walls; icons + numbers):**
 - Top-left: core integrity bar (20 pips), Solite counter (ticks up with a count animation, pulses on gain).
@@ -716,3 +719,24 @@ branches) in the `feats` slice. Debug runs and autoplay never unlock feats.
 sweep, the upgrade chime), queued one at a time, never focusable. The over screen's rewards line counts the run's
 Cores up under RETRY. In the Arsenal a purchase pops the card with a glow ring and ticks the balance; a refusal shakes
 it red. The ARSENAL button blips when new Cores can buy something.
+
+---
+
+## 19. Fortress Works
+
+The in-run Solite sink (spec: docs/tech/FORTRESS.md). Surplus Solite is forged into **Oasite** (◆, green crystal)
+at an escalating price (`360 × 1.045^n`, hold FORGE to repeat). Oasite buys five fortress cards:
+
+| Card | Effect | Cost |
+|---|---|---|
+| ARRAY | turret damage `× (1 + 0.45 × (1 − 0.91^n))` (applied like a boon) | `1 + floor(tier / 3)` ◆ (tier = the card's current tier) |
+| BATTERY | tiers 1–4 add a wall gun (7 dmg, 4 /s, range 16, nearest-to-gate target); tiers 5+ raise gun damage toward +400 % | same |
+| BASTION | cannon damage toward +100 %; needs cannon level 3; disabled under No Bastion | same |
+| PLATING | +2 plates (cap `ceil(startCore / 2)`); a plate absorbs one point of a non-boss leak (the leak still counts) | 2 ◆ |
+| GREEN FLASH | one charge (needs rank 6); cast: after 0.5 s every targetable enemy loses 40 % of max HP + shield (bosses 10 %), survivors stunned 1 s; 30 s cooldown | 4 ◆ |
+
+Rank = ARRAY + BATTERY + BASTION tiers. The fortress model grows with every purchase (crystal clusters by rank,
+ARRAY shards, wall guns, plates on the side walls, a green core cap, the flash spire). Panel: the FORT chip (B / LT+Y)
+or a click or tap on the fortress; a bottom sheet on phones (right-hand sheet in landscape). Nothing carries between
+runs; replays record `forge`, `fortify`, `fireFlash`. The reference bot (`surplus`) forges only after saturation.
+

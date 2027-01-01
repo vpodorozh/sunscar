@@ -15,7 +15,7 @@ const RECORD = process.env.GOLDEN_RECORD === '1';
 const COUNT = RECORD || process.env.GOLDEN_ALL === '1' ? ALL : 10;
 
 function row(seed: number): GoldenRow {
-  const s = runBot({ seed });
+  const s = runBot({ seed }, 3600, { fortress: 'off' });
   return { seed, phase: s.phase, wave: s.wave, coreHp: s.coreHp, money: s.money, kills: s.stats.kills, leaks: s.stats.leaks, tick: s.tick, rngState: s.rngState };
 }
 

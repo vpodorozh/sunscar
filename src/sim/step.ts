@@ -14,6 +14,7 @@ import { moveEnemies, removeEnemyAt } from './enemies';
 import { mechAuras, updateMech } from './mechanics';
 import { emit } from './events';
 import { ENEMY_HOOKS } from './kinds/enemies';
+import { updateFortress } from './fortress';
 import { updateProjectiles } from './projectiles';
 import { applyAuras, updateTurrets } from './turrets';
 import { WAVE_BOSS, WAVE_FELL, logWave } from './waveLog';
@@ -44,6 +45,7 @@ export function step(s: GameState, dt: number): void {
   moveEnemies(s, dt);
   // 6 turrets
   updateTurrets(s, dt);
+  if (s.fort) updateFortress(s, dt); // fort: wall guns, Green Flash (FORTRESS §4.4)
   // 7 projectiles
   updateProjectiles(s, dt);
   // 8 abilities

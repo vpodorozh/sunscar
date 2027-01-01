@@ -579,4 +579,29 @@ export const es: Catalog = {
   'settings.padInvertY': 'INVERTIR Y', // review
   'settings.padVibration': 'VIBRACIÓN', // review
   // ── end ST-C ──
+
+  // ── FORTRESS Works (docs/tech/FORTRESS.md §7; adds its keys between these two lines only) ──
+  'fort.title': 'FORTALEZA', // review
+  'fort.rank': 'RANGO {n}', // review
+  'fort.oasite': 'OASITA', // review
+  'fort.forge': 'FORJAR', // review
+  'fort.array': 'ANTENA', // review
+  'fort.battery': 'BATERÍA', // review
+  'fort.bastion': 'BASTIÓN', // review
+  'fort.plating': 'BLINDAJE', // review
+  'fort.flash': 'DESTELLO', // review
+  'fort.array.line': '+{n}% daño de torretas', // review
+  'fort.battery.guns': '{n} cañones de muro', // review
+  'fort.battery.line': '+{n}% daño de cañones', // review
+  'fort.bastion.line': '+{n}% daño del cañón', // review
+  'fort.plating.line': '{n} / {max} placas', // review
+  'fort.flash.line': '−{n}% PV enemigos', // review
+  'fort.ready': 'LISTO', // review
+  'fort.full': 'LLENO', // review
+  'fort.needRank': 'RANGO {n}', // review
+  'fort.chipTitle': 'Fortaleza ({key})', // review
+  'fort.flashTitle': 'Destello verde ({key})', // review
+  'fort.close': 'Cerrar', // review
+  'callout.flash': 'DESTELLO VERDE', // review
+  // ── end FORTRESS ──
 };

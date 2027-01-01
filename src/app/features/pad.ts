@@ -8,7 +8,7 @@ import type { GameEvent, TurretType } from '../../sim/types';
 import { glyph, setGlyphFamily } from '../../ui/glyphs';
 import { PadCursorView, type PadCursorState } from '../../ui/padCursor';
 import type { AppContext, Feature } from '../features';
-import { TOUCH_PICK_PX } from '../input';
+import { TOUCH_PICK_PX, inFortress } from '../input';
 import { cycleCard, padCancel, padConfirm, PAD_SHARED_ACTIONS } from '../pad/actions';
 import { mapActionPick, onMapAction } from '../mechPick';
 import { assistPoint, jumpTarget, PadCursor, snapTarget, type ScreenTarget } from '../pad/cursor';
@@ -147,11 +147,15 @@ function init(ctx: AppContext): void {
     const ground = rig.screenToGround(aim.x, aim.y);
 
     // ---- buttons ----
+    const lt = st.triggers.lt > 0.3;
     if (st.pressed.a) {
       const armed = ui.armed;
-      const out = padConfirm(game, ground, lastCard);
-      if (out === 'placed' && armed) lastCard = armed;
-      else if (out === 'none' && onMapAction(s, ground)) input.dispatch('gate'); // MAPS2: A on the sluice doors
+      if (lt && mapActionPick(s)) input.dispatch('gate'); // MAPS2: LT + A = gate (LT + X / Y belong to the fortress)
+      else {
+        const out = padConfirm(game, ground, lastCard, (x, z) => inFortress(game, x, z));
+        if (out === 'placed' && armed) lastCard = armed;
+        else if (out === 'none' && onMapAction(s, ground)) input.dispatch('gate'); // MAPS2: A on the sluice doors
+      }
     }
     if (st.pressed.b) padCancel(ui);
     if (st.pressed.lb || st.pressed.rb) {
@@ -162,9 +166,12 @@ function init(ctx: AppContext): void {
         ctx.hudRoot.querySelector<HTMLElement>(`[data-testid="build-${t}"]`)?.scrollIntoView?.({ block: 'nearest', inline: 'nearest' });
       }
     }
+    // fort: LT + Y toggles the Fortress Works panel, LT + X fires the Green Flash (chords beat plain X / Y)
+    if (lt && st.pressed.y) input.dispatch('fort');
+    if (lt && st.pressed.x) input.dispatch('flash');
     for (const [b, action] of Object.entries(PAD_SHARED_ACTIONS) as [PadButton, NonNullable<(typeof PAD_SHARED_ACTIONS)[PadButton]>][]) {
-      if (!st.pressed[b]) continue;
-      input.dispatch(b === 'y' && st.down.lt && mapActionPick(s) ? 'gate' : action); // MAPS2: LT + Y = gate
+      if (lt && (b === 'x' || b === 'y')) continue;
+      if (st.pressed[b]) input.dispatch(action);
     }
     // RT: Orbital confirm while targeting, else hold to fire the Bastion Cannon (hold-fire in updateInput)
     if (!st.down.rt) rtLatched = false;

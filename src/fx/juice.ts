@@ -15,6 +15,7 @@ import { groundHeight } from '../render/terrain';
 import type { TurretViews } from '../render/turretViews';
 import { Beams } from './beams';
 import { Debris } from './debris';
+import { FortressFx } from './fortressFx';
 import { DamageNumbers } from './damageNumbers';
 import { GroundFx } from './ground';
 import type { HitStop } from './hitstop';
@@ -135,6 +136,8 @@ export class Juice {
   private readonly baseLimits = { sparks: 0, smoke: 0, debris: 0 };
   /** Helpers handed to phase-3 fx kinds (fx/kinds, PHASE3 §P3-0). */
   readonly api: FxApi;
+  /** fort: Fortress Works model + juice (FORTRESS §6). */
+  readonly fortFx: FortressFx;
 
   constructor(private readonly d: JuiceDeps) {
     const b: JuiceBudget = { ...DESKTOP_BUDGET, ...d.budget };
@@ -164,6 +167,10 @@ export class Juice {
       deathSmall: (e, pos) => this.deathSmall(e, pos),
       deathHeavy: (e, pos) => this.deathHeavy(e, pos),
     };
+    this.fortFx = new FortressFx(this.api, d.fortress, { // fort:
+      rig: d.rig, low: b.sparks <= 768,
+      reduced: () => this.flashScale < 1 || (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches),
+    });
     this.baseLimits.sparks = this.particles.limit;
     this.baseLimits.smoke = this.smoke.limit;
     this.baseLimits.debris = this.debris.limit;
@@ -264,6 +271,7 @@ export class Juice {
     for (const t of s.turrets) this.turretById.set(t.id, t);
     const fb = this.frameBudget;
     fb.spark = 520; fb.smoke = 160; fb.debris = 120; fb.lights = 3; fb.tracers = 90;
+    this.flashHits = 0;
     for (const e of events) {
       switch (e.t) {
         case 'fire': this.onFire(e, s); break;
@@ -358,6 +366,7 @@ export class Juice {
         case 'plateBreak': case 'podLaunch': ENEMY_FX.colossus?.onEvent?.(this.api, e, s); break;
         case 'mineSeed': TURRET_FX.mine?.onEvent?.(this.api, e, s); break;
         case 'mech': MECH_FX[e.k]?.(this.api, e, s); break; // MAPS2
+        case 'fort': this.fortFx.onEvent(e, s); break; // fort:
         default: break;
       }
     }
@@ -471,7 +480,9 @@ export class Juice {
     }
   }
 
+  private flashHits = 0;
   private onHit(e: Extract<GameEvent, { t: 'hit' }>): void {
+    if (e.src === 'flash' && ++this.flashHits > 40) return; // fort: the Green Flash hits up to 350 enemies in one step
     this.d.enemies.onHit(e.id, e.shield);
     this.lastHit.set(e.id, e.dmg);
     const p = this.enemyPos(e.id, e.x, e.z, this.v);
@@ -714,6 +725,7 @@ export class Juice {
     // cannon barrel recoil
     if (this.cannonRecoil > 0) this.cannonRecoil = Math.max(0, this.cannonRecoil - dt / 0.35);
     this.d.fortress.gunBarrel.position.z = 0.6 - 1.1 * this.cannonRecoil * this.cannonRecoil;
+    this.fortFx.update(s, dt, time); // fort:
     // projectile trails
     const p = this.particles;
     const trail = palettePresets(activePalette()).trail;
@@ -874,6 +886,7 @@ export class Juice {
     this.arcs.length = 0;
     this.timed.length = 0;
     this.telegraph = null;
+    this.fortFx.clear(); // fort:
     this.lastHit.clear();
     this.d.rig.fovExtra = 0;
   }

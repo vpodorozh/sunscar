@@ -1,5 +1,6 @@
 // JSON-safe summary for the debug hook and HUD.
 import { aliveCount } from './enemies';
+import { forgePrice, fortRank, platingCap } from './fortress';
 import { computeScore } from './score';
 import type { GameState, MechState, Snapshot } from './types';
 
@@ -31,5 +32,6 @@ export function toSnapshot(s: GameState, loop: { paused: boolean; speed: number 
     },
     draft: s.draft ? { options: [...s.draft.options], wave: s.draft.wave } : null, // P3-D
     mech: s.mech ? copyMech(s.mech) : null, // MAPS2
+    fort: s.fort ? { ...s.fort, gunCd: [...s.fort.gunCd], forgePrice: forgePrice(s), rank: fortRank(s), platingCap: platingCap(s) } : null, // fort:
   };
 }
