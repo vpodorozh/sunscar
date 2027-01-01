@@ -301,8 +301,10 @@ function colossusParts(scene: THREE.Scene, material: THREE.Material): EnemyParts
         K.s.set(slot.w, slot.h, 1.3);
         K.m2.compose(K.p, qa, K.s);
         K.m.multiplyMatrices(body, K.m2);
-        const failing = look === 2 ? 0.25 + 0.25 * Math.abs(Math.sin(time * 17 + i * 2)) : 0;
-        plates[look]!.add(K.m, color, Math.max(flash * 0.5, hit * 0.3, failing));
+        // P3-F: soft flashes only; under sustained fire (every turret on one target) brighter values kept the plates
+        // permanently white, which read as washed out in the darker Twin Maw light. The molten cracks carry "failing".
+        const failing = look === 2 ? 0.06 + 0.08 * Math.abs(Math.sin(time * 17 + i * 2)) : 0;
+        plates[look]!.add(K.m, color, Math.max(flash * 0.5, hit * 0.12, failing));
       }
       // core: ember behind the plates, white-hot heart once exposed
       const exposed = left === 0;

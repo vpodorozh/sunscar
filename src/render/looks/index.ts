@@ -31,6 +31,11 @@ export interface Look {
   sun: { color: number; elevation: number; azimuth: number };
   hemi: { sky: number; ground: number; intensity: number };
   weather: { color: number; storm: number };
+  /**
+   * Linear RGB multiplier on boss instance colours (absent = none). P3-F: under Twin Maw's red sun and fog the Sand
+   * Colossus' sandstone melted into the canyon; a cool lift restores its silhouette and brass trim.
+   */
+  bossTint?: [number, number, number];
   props: {
     rocks: number; rockColor: number; rockBig: number;
     /** Brutalist ruin slabs (The Scar's set). */

@@ -2,7 +2,10 @@
 // the game) only with `?test` or `?debug` (portal hygiene, roadmap 1.6). All e2e boot URLs carry `&test`
 // (tests/e2e/helpers.ts).
 import { chooseBoon } from '../sim/commands';
-import type { Branch, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
+import { ENEMIES } from '../sim/data/enemies';
+import { spawnEnemy } from '../sim/enemies';
+import { mapOf } from '../sim/map';
+import type { Branch, EnemyType, LaneId, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
 import type { AppEvent } from './bus';
 import type { Game } from './game';
 
@@ -36,6 +39,8 @@ export interface DebugWriteHook {
   fireCannon(x: number, z: number): Result; castOrbital(x: number, z: number): Result; castOvercharge(): Result;
   /** P3-D: pick boon `id` from the open Gauntlet draft (getState().draft.options). */
   chooseBoon(id: string): Result;
+  /** P3-F perf sweep: spawn `count` enemies of `type` into the current wave on `lane` (default: every ground lane in turn). */
+  spawn(type: EnemyType, count: number, lane?: LaneId): number;
 }
 
 /** Declared with the write half for e2e convenience; at runtime the write half exists only when gated in. */
@@ -108,6 +113,14 @@ export function installDebugHook(
       castOrbital: (x, z) => game.castOrbital(x, z),
       castOvercharge: () => game.castOvercharge(),
       chooseBoon: (id) => chooseBoon(game.state, id),
+      spawn: (type, count, lane) => {
+        const s = game.state;
+        if (!Object.hasOwn(ENEMIES, type)) return 0;
+        const lanes = lane ? [lane] : ENEMIES[type].flying ? mapOf(s).airLanes : mapOf(s).groundLanes;
+        const w = Math.max(1, s.wave);
+        for (let i = 0; i < count; i++) spawnEnemy(s, type, lanes[i % lanes.length]!, w, 1, 20 + (i >> 1) * 1.5); // a little way down the lane, inside the defences
+        return count;
+      },
     };
     Object.assign(read, write);
   }

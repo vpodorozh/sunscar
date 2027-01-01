@@ -17,6 +17,7 @@ export const MAW: Look = {
   sun: { color: 0xffb884, elevation: 31, azimuth: -62 },
   hemi: { sky: 0x9a8cff, ground: 0xa8542f, intensity: 0.5 },
   weather: { color: 0xeeaa78, storm: 0xe08a58 },
+  bossTint: [1.1, 1.2, 1.45],
   props: {
     rocks: 200, rockColor: 0x7a3e2c, rockBig: 1.3, ruins: false,
     fangs: { count: 38, color: 0x8c4a34, tip: 0xff5a2a },

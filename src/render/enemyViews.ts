@@ -3,7 +3,8 @@
 import * as THREE from 'three';
 import { ENEMY_CAP } from '../sim/constants';
 import { BOSS, ENEMIES, ENEMY_TYPES } from '../sim/data/enemies';
-import { laneOf } from '../sim/map';
+import { laneOf, mapOf } from '../sim/map';
+import { lookOf } from './looks';
 import { directionAt, normalAt, pointAt } from '../sim/path';
 import type { Enemy, EnemyType, GameState, Vec2 } from '../sim/types';
 import {
@@ -200,6 +201,7 @@ export class EnemyViews {
     for (const t of ENEMY_TYPES) this.counts[t] = 0;
     let legN = 0, wingN = 0, segN = 0, ripN = 0, shieldN = 0, barN = 0;
     this.burrowed.length = 0;
+    const bossTint = lookOf(mapOf(s)).bossTint;
     const legF = this.legFlash.array as Float32Array;
     const wingF = this.wingFlash.array as Float32Array;
     const segF = this.segFlash.array as Float32Array;
@@ -245,6 +247,7 @@ export class EnemyViews {
       // the Sand Colossus is hit by everything at once: a soft flicker instead of a white-out
       const flash = (f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0) * (e.type === 'colossus' ? 0.05 : 1);
       this.col.setHex(ENEMY_TINT[e.type]);
+      if (bossTint && def.boss) { this.col.r *= bossTint[0]; this.col.g *= bossTint[1]; this.col.b *= bossTint[2]; }
       if (stunned) this.col.lerp(this.stunCol, 0.55);
       else if (e.slow > 0) this.col.lerp(this.stunCol, 0.25);
 

@@ -34,3 +34,43 @@ for (const map of registeredMaps()) {
     expect(errs).toEqual([]);
   });
 }
+
+// P3-F worst case: the Sand Colossus (wave 20) on Twin Maw, twelve Cluster Field mine layers seeding both flanks and
+// waves of Splitters bursting into scuttlers, on mobile-low. Same budgets as above.
+test('perf: worst case (colossus + splitter swarms + cluster mines) on mobile-low stays inside the budgets', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errs: string[] = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto('/?q=low&map=twinmaw&wave=20&speed=1&god&seed=1&mute&test&allturrets&money=200000');
+  await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.start();
+    // mine layers on both flanks, upgraded into Cluster Field; a pulse + mortar line so the splitters die on screen
+    const mines = [0, 3, 6, 10, 4, 9, 12, 15, 18, 22, 16, 21];
+    const others: [number, 'pulse' | 'mortar' | 'arc'][] = [[1, 'pulse'], [13, 'pulse'], [5, 'mortar'], [17, 'mortar'], [2, 'arc'], [14, 'arc']];
+    for (const p of mines) g.placeTurret(p, 'mine');
+    for (const [p, t] of others) g.placeTurret(p, t);
+    for (const t of g.getState().turrets) { g.upgradeTurret(t.id); g.upgradeTurret(t.id); g.chooseBranch(t.id, 'A'); }
+    g.callNextWave(); // straight into wave 20 (the colossus)
+  });
+  const samples: { fps: number; drawCalls: number; particles: number }[] = [];
+  for (let i = 0; i < SAMPLE_S; i++) {
+    if (i % 4 === 0) await page.evaluate(() => window.__game.spawn('splitter', 16));
+    await page.evaluate(() => window.__game.advance(1)); // guarantee sim progress (SwiftShader frames are slow)
+    await page.waitForTimeout(1000);
+    samples.push(await page.evaluate(() => { const p = window.__game.perf(); return { fps: p.fps, drawCalls: p.drawCalls, particles: p.particles }; }));
+  }
+  const state = await page.evaluate(() => window.__game.getState());
+  const fps = samples.map((x) => x.fps).sort((a, b) => a - b)[samples.length >> 1]!;
+  const maxCalls = Math.max(...samples.map((x) => x.drawCalls));
+  const maxParticles = Math.max(...samples.map((x) => x.particles));
+  console.log(`[perf] worst case: median fps ${fps.toFixed(1)}, max draw calls ${maxCalls}, max particles ${maxParticles}, alive ${state.enemiesAlive}, kills ${state.stats.kills}`);
+  test.info().annotations.push({ type: 'perf', description: `worst case: median fps ${fps.toFixed(1)}, draw calls ${maxCalls}, particles ${maxParticles}` });
+  expect(state.turrets.filter((t) => t.type === 'mine' && t.branch === 'A').length).toBe(12);
+  expect(state.wave).toBe(20); // the colossus wave (spawned at delay 0)
+  expect(state.stats.kills).toBeGreaterThan(10);
+  expect(maxCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+  expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
+  expect(errs).toEqual([]);
+});
