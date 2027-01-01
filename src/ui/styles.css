@@ -100,6 +100,17 @@ button:focus-visible { outline: 1px solid var(--orange); outline-offset: 1px; }
 .wi.boss { color: var(--danger); }
 .wi.boss svg { width: 24px; height: 24px; }
 .wi.storm { color: #ffcf8a; }
+/* shape cues, not colour only: flyers carry a chevron above the glyph, bosses a frame */
+.wi { position: relative; }
+.wi.air::before { content: ''; position: absolute; top: -1px; left: 7px; width: 4px; height: 4px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); }
+.wi.air svg { margin-top: 4px; }
+.wi.boss { border: 1px solid currentColor; padding: 1px 3px; }
+/* phones have no room beside the glyph: the count becomes a corner badge (beats the phone-layout `.wi b` rule) */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px), (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .wlist .wi { padding-bottom: 4px; }
+  .wlist { padding-right: 3px; }
+  .wlist .wi b { display: block; position: absolute; right: -2px; bottom: -1px; font-size: 9px; line-height: 1; text-shadow: 0 0 3px #000, 0 0 3px #000; }
+}
 
 /* ---------- top-right ---------- */
 .tr { top: calc(14px + var(--sa-t)); right: calc(14px + var(--sa-r)); padding: 6px; display: flex; gap: 6px; }
@@ -239,6 +250,8 @@ button:focus-visible { outline: 1px solid var(--orange); outline-offset: 1px; }
 .holo .hl { font-family: var(--mono); font-size: 9px; letter-spacing: 0.16em; }
 .holo .hi { display: flex; gap: 6px; }
 .holo .hi span { display: flex; align-items: center; gap: 2px; }
+.holo .hi span.air::before { content: ''; width: 4px; height: 4px; border: solid currentColor; border-width: 2px 0 0 2px; transform: rotate(45deg); align-self: flex-start; }
+.holo .hi span.boss { border: 1px solid currentColor; padding: 1px 3px; }
 .holo svg { width: 16px; height: 16px; }
 .holo b { font-size: 11px; font-weight: 900; }
 @keyframes holo { 0%,100% { opacity: 0.7; } 50% { opacity: 1; } }

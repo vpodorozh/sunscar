@@ -66,6 +66,9 @@ const MAX_LOW_VOICES = 40;
 
 const EPS = 0.0001;
 
+/** Mix levels of the user-scalable buses at 100% volume. */
+const BUS_GAIN = { sfxDry: 0.8, ui: 0.6, music: 0.3 } as const;
+
 export interface VoiceOpts {
   id: SoundId;
   bus?: BusName;
@@ -74,6 +77,9 @@ export interface VoiceOpts {
   /** reverb send level (default 0.15 for sfx, 0 for ui) */
   reverb?: number;
 }
+
+/** User volumes, 0..1. `sfx` covers the sfx, sfxDry and ui buses (and their reverb sends). */
+export interface Volumes { master: number; music: number; sfx: number }
 
 /** A group of nodes that plays once and cleans itself up when all its sources have ended. */
 export class Voice {
@@ -229,9 +235,13 @@ export class Engine {
   private live = new Set<Voice>();
   private counts = new Map<SoundId, number>();
   private last = new Map<SoundId, number>();
+  private muted: boolean;
+  private vol: Volumes;
 
-  constructor(ctx: AudioContext, muted: boolean) {
+  constructor(ctx: AudioContext, muted: boolean, vol: Volumes = { master: 1, music: 1, sfx: 1 }) {
     this.ctx = ctx;
+    this.muted = muted;
+    this.vol = { ...vol };
     const comp = ctx.createDynamicsCompressor();
     comp.threshold.value = -14;
     comp.ratio.value = 6;
@@ -241,7 +251,7 @@ export class Engine {
     comp.connect(ctx.destination);
 
     this.master = ctx.createGain();
-    this.master.gain.value = muted ? 0 : 1;
+    this.master.gain.value = muted ? 0 : vol.master;
     this.master.connect(comp);
 
     const bus = (v: number, dest: AudioNode) => {
@@ -250,14 +260,14 @@ export class Engine {
       g.connect(dest);
       return g;
     };
-    const sfxDry = bus(0.8, this.master);
+    const sfxDry = bus(BUS_GAIN.sfxDry * vol.sfx, this.master);
     this.duck = bus(1, sfxDry);
     this.buses = {
       sfx: this.duck,
       sfxDry,
-      ui: bus(0.6, this.master),
+      ui: bus(BUS_GAIN.ui * vol.sfx, this.master),
       ambience: bus(0.35, this.master),
-      music: bus(0.3, this.master),
+      music: bus(BUS_GAIN.music * vol.music, this.master),
     };
 
     this.white = this.makeNoise(false);
@@ -337,7 +347,7 @@ export class Engine {
     const send = o.reverb ?? (busName === 'ui' ? 0 : 0.15);
     if (send > 0) {
       const s = v.track(this.ctx.createGain());
-      s.gain.value = send * (busName === 'ui' ? 0.6 : 0.8);
+      s.gain.value = send * (busName === 'ui' ? BUS_GAIN.ui : BUS_GAIN.sfxDry) * this.vol.sfx;
       tail.connect(s);
       s.connect(this.reverbIn);
     }
@@ -372,10 +382,22 @@ export class Engine {
   }
 
   setMuted(muted: boolean): void {
-    const g = this.master.gain;
+    this.muted = muted;
+    this.ramp(this.master.gain, muted ? 0 : this.vol.master, 0.12);
+  }
+
+  setVolumes(v: Volumes): void {
+    this.vol = { ...v };
+    this.ramp(this.master.gain, this.muted ? 0 : v.master, 0.05);
+    this.ramp(this.buses.sfxDry.gain, BUS_GAIN.sfxDry * v.sfx, 0.05);
+    this.ramp(this.buses.ui.gain, BUS_GAIN.ui * v.sfx, 0.05);
+    this.ramp(this.buses.music.gain, BUS_GAIN.music * v.music, 0.05);
+  }
+
+  private ramp(g: AudioParam, to: number, seconds: number): void {
     const t = this.ctx.currentTime;
     g.cancelScheduledValues(t);
     g.setValueAtTime(g.value, t);
-    g.linearRampToValueAtTime(muted ? 0 : 1, t + 0.12);
+    g.linearRampToValueAtTime(to, t + seconds);
   }
 }

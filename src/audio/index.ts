@@ -1,6 +1,6 @@
 // SUNSCAR audio: fully synthesised WebAudio (DESIGN §11). Public API consumed by the app layer.
 import type { GameEvent, GameState } from '../sim/types';
-import { Engine } from './engine';
+import { Engine, type Volumes } from './engine';
 import { Ambience } from './ambience';
 import { Music } from './music';
 import { Sfx } from './sfx';
@@ -24,6 +24,8 @@ export interface AudioSystem {
   wake(): void;
   setMuted(muted: boolean): void; // ramps master gain; must not create the context
   readonly muted: boolean;
+  /** User volumes 0..1; stored until the context exists, so they apply before the first sound. */
+  setVolumes(v: Volumes): void;
   /** Drained sim events for this frame. Called once per rendered frame. */
   handle(events: readonly GameEvent[], view: AudioView): void;
   /** Per-frame: ambience, music, stasis hums, leviathan rumble loops. dt is real seconds. */
@@ -42,6 +44,7 @@ class NullAudio implements AudioSystem {
   suspend(): void {}
   wake(): void {}
   setMuted(muted: boolean): void { this.muted = muted; }
+  setVolumes(): void {}
   handle(): void {}
   update(): void {}
   ui(): void {}
@@ -53,6 +56,7 @@ interface Live { eng: Engine; sfx: Sfx; amb: Ambience; music: Music }
 
 class WebAudioSystem implements AudioSystem {
   private _muted = false;
+  private vol: Volumes = { master: 1, music: 1, sfx: 1 };
   private live: Live | null = null;
   private failed = false;
   private sweepT = 0;
@@ -73,7 +77,7 @@ class WebAudioSystem implements AudioSystem {
         const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
         if (session) { try { session.type = 'playback'; } catch { /* ignore */ } }
         const ctx = new Ctor({ latencyHint: 'interactive' });
-        const eng = new Engine(ctx, this._muted);
+        const eng = new Engine(ctx, this._muted, this.vol);
         this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: new Music(eng) };
         ctx.onstatechange = () => { if (ctx.state === 'running') this._unlocked = true; };
       }
@@ -113,6 +117,13 @@ class WebAudioSystem implements AudioSystem {
     if (this.live) {
       try { this.live.eng.setMuted(muted); } catch { /* ignore */ }
       if (!muted && !this.hidden) this.wake();
+    }
+  }
+
+  setVolumes(v: Volumes): void {
+    this.vol = { master: v.master, music: v.music, sfx: v.sfx };
+    if (this.live) {
+      try { this.live.eng.setVolumes(this.vol); } catch { /* ignore */ }
     }
   }
 

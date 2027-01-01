@@ -3,16 +3,23 @@ import * as THREE from 'three';
 import type { GameState } from '../sim/types';
 import { C } from './palette';
 
+/**
+ * Set each frame before setRange (by PadStates): the previewed build is unaffordable, so its range ring is dashed.
+ */
+export const rangeStyle = { unaffordable: false };
+
+const DASHES = { range: 32, minRange: 24 };
+
 function ringMaterial(color: number, dashes: number, fill: number): THREE.ShaderMaterial {
   return new THREE.ShaderMaterial({
     transparent: true, depthWrite: false, depthTest: false,
     uniforms: {
       uColor: { value: new THREE.Color(color) }, uTime: { value: 0 }, uDash: { value: dashes }, uFill: { value: fill },
-      uArc: { value: 1 }, uWidth: { value: 0.03 }, uAlpha: { value: 1 }, uPulse: { value: 0 },
+      uGap: { value: 0.35 }, uArc: { value: 1 }, uWidth: { value: 0.03 }, uAlpha: { value: 1 }, uPulse: { value: 0 },
     },
     vertexShader: /* glsl */ `varying vec2 vP; void main() { vP = position.xz; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
     fragmentShader: /* glsl */ `
-      uniform vec3 uColor; uniform float uTime, uDash, uFill, uArc, uWidth, uAlpha, uPulse;
+      uniform vec3 uColor; uniform float uTime, uDash, uFill, uArc, uWidth, uAlpha, uPulse, uGap;
       varying vec2 vP;
       void main() {
         float r = length(vP);
@@ -22,7 +29,7 @@ function ringMaterial(color: number, dashes: number, fill: number): THREE.Shader
         float dash = uDash > 0.0 ? step(0.5, fract(ang * uDash + uTime * 0.05)) : 1.0;
         float arc = step(ang, uArc);
         float fill = uFill * smoothstep(0.0, 1.0, r) * (0.6 + 0.4 * sin(r * 30.0 - uTime * 4.0) * uPulse);
-        float a = (ring * mix(0.35, 1.0, dash) * mix(0.25, 1.0, arc) + fill) * uAlpha;
+        float a = (ring * mix(uGap, 1.0, dash) * mix(0.25, 1.0, arc) + fill) * uAlpha;
         gl_FragColor = vec4(uColor * (1.0 + ring), a);
       }`,
   });
@@ -42,8 +49,12 @@ export class Overlays {
 
   constructor(scene: THREE.Scene) {
     const disc = new THREE.PlaneGeometry(2, 2).rotateX(-Math.PI / 2);
-    this.range = new THREE.Mesh(disc, ringMaterial(C.padHover, 48, 0.06));
-    this.minRange = new THREE.Mesh(disc, ringMaterial(C.danger, 24, 0.05));
+    // solid ring = range; dashed (full gaps) = minimum range, or a build you cannot afford
+    this.range = new THREE.Mesh(disc, ringMaterial(C.padHover, 0, 0.06));
+    (this.range.material as THREE.ShaderMaterial).uniforms.uGap!.value = 0;
+    this.minRange = new THREE.Mesh(disc, ringMaterial(C.danger, DASHES.minRange, 0.05));
+    (this.minRange.material as THREE.ShaderMaterial).uniforms.uGap!.value = 0;
+    (this.minRange.material as THREE.ShaderMaterial).uniforms.uWidth!.value = 0.06;
     this.orbital = new THREE.Mesh(disc, ringMaterial(0xbfefff, 0, 0.14));
     (this.orbital.material as THREE.ShaderMaterial).uniforms.uPulse!.value = 1;
     this.cannon = new THREE.Mesh(disc, ringMaterial(0xffc46b, 0, 0.1));
@@ -76,7 +87,9 @@ export class Overlays {
     if (r !== null) {
       this.range.position.set(x, 0.3, z);
       this.range.scale.setScalar(r);
-      (this.range.material as THREE.ShaderMaterial).uniforms.uColor!.value.setHex(color);
+      const u = (this.range.material as THREE.ShaderMaterial).uniforms;
+      u.uColor!.value.setHex(color);
+      u.uDash!.value = rangeStyle.unaffordable ? DASHES.range : 0;
     }
     this.minRange.visible = r !== null && minR > 0;
     if (r !== null && minR > 0) { this.minRange.position.set(x, 0.32, z); this.minRange.scale.setScalar(minR); }

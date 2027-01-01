@@ -9,6 +9,9 @@ import { ENEMY_ICON, GLYPH } from './icons';
 
 const ORDER: EnemyType[] = ['leviathan', 'walker', 'gunship', 'crawler', 'shieldbearer', 'flitwing', 'raider', 'scuttler'];
 
+/** Shape cues, not colour only: flyers get a chevron, bosses a frame (styles.css). */
+const shapeClass = (t: EnemyType): string => `${ENEMIES[t].boss ? 'boss' : ''} ${ENEMIES[t].flying ? 'air' : ''}`.trim();
+
 interface Holo { lane: LaneId; node: HTMLElement; x: number; z: number; key: string }
 
 export class WavePreview {
@@ -67,7 +70,7 @@ export class WavePreview {
         this.root.classList.toggle('boss', boss);
         this.list.innerHTML = (def.storm ? `<span class="wi storm" title="Sandstorm: ranges −15%">${GLYPH.storm}</span>` : '')
           + ORDER.filter((t) => counts.has(t)).map((t) =>
-            `<span class="wi ${ENEMIES[t].boss ? 'boss' : ''} ${ENEMIES[t].flying ? 'air' : ''}" title="${t}">${ENEMY_ICON[t]}<b class="num">${counts.get(t)}</b></span>`).join('');
+            `<span class="wi ${shapeClass(t)}" title="${t}" data-enemy="${t}" role="img" aria-label="${counts.get(t)} ${t}">${ENEMY_ICON[t]}<b class="num">${counts.get(t)}</b></span>`).join('');
       }
       for (const h of this.holos) {
         const m = perLane[h.lane];
@@ -75,7 +78,7 @@ export class WavePreview {
         h.node.classList.toggle('hidden', !any);
         if (any) {
           const types = ORDER.filter((t) => m.has(t)).slice(0, 3);
-          h.node.innerHTML = `<span class="hl">${h.lane === 'N' || h.lane === 'S' ? 'AIR' : 'LANE'} ${h.lane}</span><span class="hi">${types.map((t) => `<span>${ENEMY_ICON[t]}<b class="num">${m.get(t)}</b></span>`).join('')}</span>`;
+          h.node.innerHTML = `<span class="hl">${h.lane === 'N' || h.lane === 'S' ? 'AIR' : 'LANE'} ${h.lane}</span><span class="hi">${types.map((t) => `<span class="${shapeClass(t)}">${ENEMY_ICON[t]}<b class="num">${m.get(t)}</b></span>`).join('')}</span>`;
         }
       }
     }

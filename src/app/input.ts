@@ -6,6 +6,35 @@ import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
 import { GestureRecognizer, type GestureHandler } from './gestures';
 
+export type KeyAction =
+  | 'forward' | 'back' | 'left' | 'right'
+  | 'build1' | 'build2' | 'build3' | 'build4' | 'build5' | 'build6'
+  | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'target' | 'orbital' | 'overcharge'
+  | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home';
+
+/** Physical keys (KeyboardEvent.code), so AZERTY / Dvorak keep the same positions. */
+const KEYMAP: Record<string, KeyAction> = {
+  KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right',
+  ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right',
+  Digit1: 'build1', Digit2: 'build2', Digit3: 'build3', Digit4: 'build4', Digit5: 'build5', Digit6: 'build6',
+  Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6',
+  KeyU: 'upgrade', KeyZ: 'branchA', KeyC: 'branchB', KeyX: 'sell', KeyT: 'target', KeyQ: 'orbital', KeyE: 'overcharge',
+  Space: 'next', KeyF: 'speed', KeyP: 'pause', Escape: 'cancel', KeyM: 'mute', Home: 'home',
+};
+
+const PAN_ACTIONS: ReadonlySet<KeyAction> = new Set<KeyAction>(['forward', 'back', 'left', 'right']);
+
+/** Action for a key event. `key` is only used for digits when `code` is empty (some mobile keyboards). */
+export function keyAction(code: string, key: string): KeyAction | null {
+  if (code) return Object.hasOwn(KEYMAP, code) ? KEYMAP[code]! : null;
+  return /^[1-6]$/.test(key) ? (`build${key}` as KeyAction) : null;
+}
+
+/** Keys typed into form controls never reach the game shortcuts. */
+function isFormTarget(t: EventTarget | null): boolean {
+  return t instanceof HTMLElement && (t.isContentEditable || t.matches('input, textarea, select'));
+}
+
 export interface InputState {
   mouseX: number;
   mouseY: number;
@@ -258,13 +287,13 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); rig.zoom(e.deltaY * 0.05); }, { passive: false });
 
   window.addEventListener('keydown', (e) => {
-    if (e.target instanceof HTMLInputElement) return;
-    const k = e.key.toLowerCase();
-    st.keys.add(k);
-    if (e.repeat && !['w', 'a', 's', 'd', 'arrowup', 'arrowdown', 'arrowleft', 'arrowright'].includes(k)) return;
+    if (isFormTarget(e.target)) return;
+    st.keys.add(e.code);
+    const action = keyAction(e.code, e.key);
+    if (!action || (e.repeat && !PAN_ACTIONS.has(action))) return;
     const focus = game.focusTurret();
-    if (k >= '1' && k <= '6') {
-      const type = TURRET_TYPES[Number(k) - 1]!;
+    if (action.startsWith('build')) {
+      const type = TURRET_TYPES[Number(action.slice(5)) - 1]!;
       const pad = ui.hoverPad ?? ui.selectedPad;
       if (pad !== null && game.state.pads[pad]!.turretId === null) {
         game.placeTurret(pad, type);
@@ -274,50 +303,50 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
       }
       return;
     }
-    switch (k) {
-      case 'u':
+    switch (action) {
+      case 'upgrade':
         if (focus) {
           if (focus.level === 3) ui.branchPrompt = true;
           else game.upgradeTurret(focus.id);
           ui.selectedPad = focus.padId;
         }
         break;
-      case 'z':
+      case 'branchA':
         if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'A'); ui.branchPrompt = false; }
         break;
-      case 'c':
+      case 'branchB':
         if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'B'); ui.branchPrompt = false; }
         break;
-      case 'x':
+      case 'sell':
         if (focus) game.sellTurret(focus.id);
         break;
-      case 't':
+      case 'target':
         if (focus) game.cycleTargetMode(focus.id);
         break;
-      case 'q':
+      case 'orbital':
         ui.targeting = ui.targeting === 'orbital' ? null : 'orbital';
         ui.armed = null;
         break;
-      case 'e':
+      case 'overcharge':
         game.castOvercharge();
         break;
-      case ' ':
+      case 'next':
         e.preventDefault();
         if (game.state.phase === 'menu') game.start();
         else game.callNextWave();
         break;
-      case 'f':
+      case 'speed':
         game.setSpeed(game.loop.speed === 1 ? 2 : 1);
         break;
-      case 'p':
+      case 'pause':
         game.pause(!game.loop.paused);
         break;
-      case 'escape':
+      case 'cancel':
         if (ui.targeting || ui.armed || ui.selectedPad !== null) {
           ui.targeting = null; ui.armed = null; ui.selectedPad = null; ui.branchPrompt = false;
         } else game.pause(!game.loop.paused);
         break;
-      case 'm':
+      case 'mute':
         hooks.toggleMute();
         break;
       case 'home':
@@ -325,7 +354,7 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
         break;
     }
   });
-  window.addEventListener('keyup', (e) => st.keys.delete(e.key.toLowerCase()));
+  window.addEventListener('keyup', (e) => st.keys.delete(e.code));
   window.addEventListener('blur', () => { st.keys.clear(); st.firing = false; });
   installGestureSuppression(canvas, () => st.touch);
   return st;
@@ -352,10 +381,10 @@ export function updateInput(st: InputState, game: Game, rig: CameraRig, dt: numb
   const speed = 60 * dt * (rig.distance / 100);
   let r = 0;
   let f = 0;
-  if (st.keys.has('a') || st.keys.has('arrowleft')) r -= 1;
-  if (st.keys.has('d') || st.keys.has('arrowright')) r += 1;
-  if (st.keys.has('w') || st.keys.has('arrowup')) f += 1;
-  if (st.keys.has('s') || st.keys.has('arrowdown')) f -= 1;
+  if (st.keys.has('KeyA') || st.keys.has('ArrowLeft')) r -= 1;
+  if (st.keys.has('KeyD') || st.keys.has('ArrowRight')) r += 1;
+  if (st.keys.has('KeyW') || st.keys.has('ArrowUp')) f += 1;
+  if (st.keys.has('KeyS') || st.keys.has('ArrowDown')) f -= 1;
   if (r || f) {
     rig.pan(r * speed, f * speed);
   }
