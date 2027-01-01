@@ -186,6 +186,48 @@ All existing tests green; golden identical; `main.ts` contains the three feature
 in `screens/`; no `localStorage` access outside `storage.ts` (grep check added to `purity.test.ts`-style test
 `tests/unit/storage-usage.test.ts` scanning `src/**` except `storage.ts`).
 
+### P1-0 deviations (as landed — parallel packages read this)
+
+Everything above is implemented. The golden fixture was committed on its own first (untouched sim). Where the code
+differs from or adds to the spec:
+
+1. **Slot placement.** Start: kicker, title, `modes`, rule, `resume`, START, `daily`, `meta`, legends, rotate hint,
+   `footer`. Pause: title, rule, RESUME/RESTART, `settings`, legends, seed, `footer`. Over: kicker, title, rule,
+   `score`, stats grid, button row [CONTINUE·ENDLESS, RETRY, `share`], `rewards` — `rewards` sits *below* the row so no
+   slot content precedes RETRY in focus order. Slot nodes: `<div class="slot" data-screen="start" data-slot="resume">`.
+2. **Screens API.** `menus.ts` is deleted; `Hud` exposes `readonly screens: Screens` (`ctx.screens`). Each handle is
+   typed: `screens.start.slot('resume' | 'modes' | 'daily' | 'meta' | 'footer')`, `screens.pause.slot('settings' |
+   'footer')`, `screens.over.slot('score' | 'rewards' | 'share')`; an unknown id throws. Over-screen stats grid is
+   `OverScreen.renderStats()` (P1-A's block). Slot CSS: `src/ui/css/screens.css` (imported by `screens/index.ts`).
+3. **Profile additions.** `createProfile(opts?)` factory (tests), `profile.snapshot()` (deep copy, used by
+   `__game.profile()`), `defineFlags(p)`; the app singletons are `profile` and `flags` exported from `profile.ts`.
+   `defineSlice` throws if a key is defined twice (define each slice once, inside your feature's `init`). A slice that
+   is new or reset is written back on definition. A stored slice with a *newer* version than the code resets to
+   defaults (unknown *keys* are still preserved). Checksum = FNV-1a of the base64url body, 8 hex chars.
+4. **Settings.** Reduced-motion defaults are implemented as the slice's `defaults()`, so they apply on first creation
+   and again after RESET; stored values always win. `subscribe` passes `key = null` on import/reset.
+   `sanitizeSettings` fills invalid/missing fields.
+5. **`AppContext.errors: string[]`** added (same array as `__game.errors`). `createFeatureHooks`, `collectFeatures`
+   are exported. Feature modules must do nothing at module evaluation (unit tests import every feature in Node);
+   a callback that throws is reported and unregistered.
+6. **Game.** `new Game(params, bus = appBus)`. `setNextRunConfig(patch)` is **one-shot**: consumed by the next run
+   creation; if the current run is still on the start screen it rebuilds that menu state immediately (same seed), so a
+   patch set in a feature's `init` applies to the first START. A patch key set to `undefined` removes the field.
+   `advance()` now passes every sim event to the bus (wave_clear / run_end fire under e2e `advance`). `run_start` is
+   also emitted when the bot (`?autoplay`) starts a run. `run_end` is once per run: continuing into endless after a
+   victory does **not** emit a second `run_end`. `replaceState` counts the run as already having fired (no
+   `first_shot`).
+7. **Debug hook.** Types split into `DebugReadHook` / `DebugWriteHook`; `window.__game` is declared as both for e2e
+   convenience but the write half exists only with `?test`/`?debug`. `telemetry()` strips `run_end.state`.
+   `app_boot` is emitted by `main.ts` right after `initFeatures`, then `flags.firstVisit` is cleared.
+8. **Playwright.** The spec's `testMatch: /^(?!mobile|portal).*\.spec\.ts$/` never excludes anything (Playwright matches
+   the absolute path); landed as `/(?:^|\/)(?!mobile|portal)[^/]*\.spec\.ts$/`.
+9. **Profile IO UI.** Styles in `screens.css`. Its `<textarea>` stops keydown/keyup propagation because
+   `input.ts` only ignores `HTMLInputElement` targets — **P1-C**: make the keyboard handler also skip `textarea`,
+   `select` and contenteditable targets (settings panel controls).
+10. **Extra test files.** `tests/unit/fakeStorage.ts` (MemoryStorage / ThrowingStorage for storage-backed tests),
+    `features.test.ts`, `appBusGame.test.ts`. Node ≥ 25 prints a harmless `--localstorage-file` warning in vitest.
+
 ---
 
 ## P1-D — Boot, portal hygiene, telemetry (sonnet)

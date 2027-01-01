@@ -85,7 +85,13 @@ export interface Abilities {
   overcharge: { cd: number; activeT: number };
 }
 
-export interface GameStats { kills: number; leaks: number; spawned: number; damageDealt: number; earned: number }
+export interface GameStats {
+  kills: number; leaks: number; spawned: number; damageDealt: number; earned: number;
+  /** Sum of early-call bonuses paid this run (score input, PHASE1 §A.2). */
+  earlyBonus: number;
+  /** Number of waves whose last enemy died or leaked (waveClear events). */
+  wavesCleared: number;
+}
 
 export interface GameState {
   seed: number; rngState: number; time: number; tick: number; phase: Phase; endless: boolean;
@@ -100,7 +106,11 @@ export interface GameState {
   gameOverEmitted: boolean;
 }
 
-export interface GameConfig { seed: number; startWave?: number; startMoney?: number; god?: boolean }
+export interface GameConfig {
+  seed: number; startWave?: number; startMoney?: number; god?: boolean;
+  /** First-run opening preset (P1-B fills `sim/data/opening.ts`); absent = today's game. */
+  opening?: 'firstRun';
+}
 
 export type FailReason = 'phase' | 'money' | 'occupied' | 'empty' | 'maxLevel' | 'needBranch' | 'cooldown' | 'invalid';
 export type Result = { ok: true } | { ok: false; reason: FailReason };

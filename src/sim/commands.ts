@@ -119,6 +119,7 @@ export function callNextWave(s: GameState): Result {
   const remaining = s.countdown;
   const bonus = earlyCallBonus(remaining);
   addMoney(s, bonus, true);
+  s.stats.earlyBonus += bonus;
   reduceCooldowns(s, EARLY_CALL_CD_FACTOR * remaining);
   emit(s, { t: 'earlyCall', bonus });
   startNextWave(s);

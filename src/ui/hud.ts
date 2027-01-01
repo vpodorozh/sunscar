@@ -11,7 +11,7 @@ import type { Game } from '../app/game';
 import { el, Flag, retrigger, Text } from './dom';
 import { Flyers } from './flyers';
 import { GLYPH, TURRET_ICON } from './icons';
-import { Menus } from './menus';
+import { Screens } from './screens';
 import { TurretPanel } from './turretPanel';
 import { WavePreview } from './wavePreview';
 import './styles.css';
@@ -70,7 +70,7 @@ export class Hud {
   private dmgFrame: HTMLElement;
   private panel: TurretPanel;
   private preview: WavePreview;
-  private menus: Menus;
+  readonly screens: Screens;
   private flyers: Flyers;
   private debugBox: HTMLElement | null = null;
   private pt = { x: 0, y: 0 };
@@ -196,7 +196,7 @@ export class Hud {
     window.addEventListener('orientationchange', () => window.dispatchEvent(new CustomEvent('sunscar:layout')));
     this.flyers = new Flyers(passive);
 
-    this.menus = new Menus(overlay, game, hooks.start);
+    this.screens = new Screens(overlay, game, hooks.start);
     this.moneyShown = game.state.money;
     if (game.params.debug) {
       this.debugBox = el('div', { class: 'debug num' });
@@ -377,7 +377,7 @@ export class Hud {
     this.preview.update(s);
     this.panel.update();
     this.syncSheet();
-    this.menus.update();
+    this.screens.update();
     const anchor = this.moneyAnchor();
     this.flyers.setTarget(anchor.x, anchor.y);
     this.flyers.update(dt);

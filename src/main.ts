@@ -1,11 +1,15 @@
 // Bootstrap: parse params → create sim → create presentation → install debug hook → start loop.
 import * as THREE from 'three';
+import { bus } from './app/bus';
 import { installDebugHook, installErrorCapture, type PerfInfo } from './app/debugHook';
 import { PRESETS, detectDevice, readDeviceEnv } from './app/device';
 import { Game } from './app/game';
+import { createFeatureHooks, initFeatures, type AppContext } from './app/features';
 import { installInput, updateInput } from './app/input';
 import { parseParams } from './app/params';
+import { flags, profile } from './app/profile';
 import { QualityLadder } from './app/quality';
+import { createSettings } from './app/settings';
 import { createAudio, type AudioView } from './audio';
 import { HitStop } from './fx/hitstop';
 import { Juice } from './fx/juice';
@@ -13,7 +17,7 @@ import { Trauma } from './fx/shake';
 import { CameraRig, DEFAULT_DIST, NO_INSETS, type Insets } from './render/camera';
 import { EnemyViews } from './render/enemyViews';
 import { Overlays } from './render/overlays';
-import { C } from './render/palette';
+import { PadStates } from './render/padStates';
 import { ProjectileViews } from './render/projectileViews';
 import { createRenderer } from './render/renderer';
 import { TurretViews } from './render/turretViews';
@@ -25,6 +29,7 @@ import { Hud } from './ui/hud';
 
 const errors = installErrorCapture();
 const params = parseParams(window.location.search);
+const settings = createSettings(profile, matchMedia('(prefers-reduced-motion: reduce)').matches);
 const game = new Game(params);
 
 const canvas = document.getElementById('game') as HTMLCanvasElement;
@@ -33,7 +38,11 @@ const { renderer } = gfx;
 renderer.info.autoReset = false;
 
 // device tier + quality preset (MOBILE §A4), before the first frame
-const device = detectDevice(readDeviceEnv(renderer.getContext()), { quality: params.quality, touch: params.touch });
+const savedQuality = settings.get().quality;
+const device = detectDevice(readDeviceEnv(renderer.getContext()), {
+  quality: params.quality ?? (savedQuality === 'auto' ? null : savedQuality),
+  touch: params.touch,
+});
 const preset = PRESETS[device.tier];
 const html = document.documentElement;
 html.dataset.quality = device.tier;
@@ -119,7 +128,8 @@ const input = installInput(canvas, game, rig, {
   touch: device.touch,
   onInputKind: (touch) => { html.dataset.input = touch ? 'touch' : 'mouse'; },
 });
-const hud = new Hud(hudRoot, document.getElementById('overlay')!, game, {
+const overlay = document.getElementById('overlay')!;
+const hud = new Hud(hudRoot, overlay, game, {
   toggleMute,
   start: startGame,
   turretScreen: (padId) => {
@@ -134,6 +144,7 @@ game.onRestart = () => {
   turretViews.clear(); enemyViews.clear(); projectileViews.clear(); juice.clear(); hitstop.reset(); audio.reset(); hud.reset();
   trauma.trauma = 0;
 };
+const pads = new PadStates(world, game);
 
 // perf tracking
 let fps = 60;
@@ -149,40 +160,27 @@ const perf = (): PerfInfo => ({
 const hook = installDebugHook(game, errors, (x, y, z) => rig.worldToScreen(x, y, z), perf, {
   device: { touch: device.touch, tier: device.tier },
   camera: () => rig.state,
+  telemetry: () => bus.recent(),
+  profile: () => profile.snapshot(),
+  writable: params.test || params.debug,
 });
-(window as unknown as { __quality: QualityLadder; __rig: CameraRig }).__quality = quality;
-(window as unknown as { __rig: CameraRig }).__rig = rig;
+if (params.test || params.debug) {
+  (window as unknown as { __quality: QualityLadder; __rig: CameraRig }).__quality = quality;
+  (window as unknown as { __rig: CameraRig }).__rig = rig;
+}
+
+// ── features: init ── (src/app/features/*.ts, OVERVIEW C-1; no other package edits main.ts in phase 1)
+const features = createFeatureHooks(errors);
+const ctx: AppContext = {
+  game, bus, profile, settings, params, device, audio, juice, trauma, hitstop, gfx, rig, pads,
+  screens: hud.screens, hud, hudRoot, overlay, errors,
+  onFrame: features.onFrame, onSimEvents: features.onSimEvents,
+};
+initFeatures(ctx);
+bus.emit({ e: 'app_boot', firstVisit: flags.get().firstVisit });
+if (flags.get().firstVisit) flags.update((f) => { f.firstVisit = false; });
 
 if (params.autostart) game.start();
-
-const padCol = new THREE.Color();
-const padMat = new THREE.Matrix4();
-const padKey: string[] = [];
-function syncPads(time: number): void {
-  const ui = game.ui;
-  const s = game.state;
-  let dirty = false;
-  const armed = ui.armed !== null;
-  for (const pad of s.pads) {
-    const empty = pad.turretId === null;
-    const hot = pad.id === ui.hoverPad || pad.id === ui.selectedPad;
-    const pulse = armed && empty ? Math.floor(time * 4) % 2 : 0;
-    const key = `${hot}|${pad.id === ui.selectedPad}|${empty}|${pulse}`;
-    if (padKey[pad.id] === key) continue;
-    padKey[pad.id] = key;
-    dirty = true;
-    world.pads.setColorAt(pad.id, padCol.setHex(pad.id === ui.selectedPad ? 0x4a6a78 : hot ? 0x6a5a48 : C.padIdle));
-    const rim = pad.id === ui.selectedPad ? 0x7fe6ff : hot ? C.padHover : armed && empty ? (pulse ? 0x7fe6ff : C.padHover) : empty ? C.soliteOrange : 0x3a2a1c;
-    world.padRims.setColorAt(pad.id, padCol.setHex(rim).multiplyScalar(empty || hot ? 1.6 : 0.6));
-    const sc = empty || hot ? 1 : 0.96;
-    world.padRims.setMatrixAt(pad.id, padMat.makeScale(sc, 1, sc).setPosition(pad.x, 0.34, pad.z));
-  }
-  if (dirty) {
-    world.pads.instanceColor!.needsUpdate = true;
-    world.padRims.instanceColor!.needsUpdate = true;
-    world.padRims.instanceMatrix.needsUpdate = true;
-  }
-}
 
 const audioView: AudioView = { state: game.state, panOf: (x, z) => rig.panOf(x, z), speed: 1 };
 const shakeOut = { yaw: 0, pitch: 0, roll: 0, x: 0, y: 0, z: 0 };
@@ -230,6 +228,8 @@ function frame(now: number): void {
   audioView.state = s;
   audioView.speed = game.loop.speed;
   audio.handle(events, audioView);
+  // ── features: onSimEvents ──
+  features.runSimEvents(events, s);
   audio.update(realDt, audioView);
 
   // state-synced views
@@ -244,7 +244,7 @@ function frame(now: number): void {
 
   // pads, range ring, ghost, reticles
   const ui = game.ui;
-  syncPads(time);
+  pads.sync(time);
   const sel = game.focusTurret();
   const previewPad = ui.armed !== null ? ui.hoverPad ?? ui.selectedPad : null;
   if (sel) {
@@ -302,6 +302,8 @@ function frame(now: number): void {
     ? `FPS ${fps.toFixed(0)}  FRAME ${frameMs.toFixed(2)}ms  SIM ${game.simMs.toFixed(2)}ms\nCALLS ${renderer.info.render.calls}  TRIS ${renderer.info.render.triangles}\nENEMIES ${s.enemies.length}  FX ${juice.active}  Q${quality.level}  DPR ${gfx.pixelRatio}`
     : undefined;
   hud.update(realDt, dbg);
+  // ── features: onFrame ──
+  features.runFrame(realDt);
   if (!hook.ready) hook.ready = true;
   requestAnimationFrame(frame);
 }

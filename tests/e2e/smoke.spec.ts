@@ -1,16 +1,8 @@
-import { expect, test, type Page } from '@playwright/test';
-
-async function boot(page: Page, query: string): Promise<string[]> {
-  const errs: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  page.on('pageerror', (e) => errs.push(String(e)));
-  await page.goto(`/${query}`);
-  await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
-  return errs;
-}
+import { expect, test } from '@playwright/test';
+import { boot } from './helpers';
 
 test('boot, start via UI, place turret with real input', async ({ page }) => {
-  const errs = await boot(page, '?seed=1&mute&nofx');
+  const errs = await boot(page, '?seed=1');
   await expect(page.locator('canvas#game')).toBeVisible();
   expect(await page.evaluate(() => window.__game.getState().phase)).toBe('menu');
   await page.getByTestId('start-button').click();
@@ -28,7 +20,7 @@ test('boot, start via UI, place turret with real input', async ({ page }) => {
 });
 
 test('enemies spawn and die; defeat and retry', async ({ page }) => {
-  const errs = await boot(page, '?seed=1&mute&nofx&autostart');
+  const errs = await boot(page, '?seed=1&autostart');
   expect(await page.evaluate(() => window.__game.placeTurret(17, 'pulse'))).toEqual({ ok: true });
   expect(await page.evaluate(() => window.__game.placeTurret(17, 'pulse'))).toEqual({ ok: false, reason: 'occupied' });
   await page.evaluate(() => window.__game.placeTurret(15, 'pulse'));
@@ -51,7 +43,7 @@ test('enemies spawn and die; defeat and retry', async ({ page }) => {
 
 test('select, upgrade, branch, sell via panel', async ({ page }) => {
   // stasis deals no damage, so no bounties change money while we click
-  const errs = await boot(page, '?seed=1&mute&nofx&autostart&money=2000&god');
+  const errs = await boot(page, '?seed=1&autostart&money=2000&god');
   await page.evaluate(() => window.__game.placeTurret(17, 'stasis'));
   const p = await page.evaluate(() => window.__game.padScreenPos(17));
   await page.mouse.click(p.x, p.y);
@@ -73,7 +65,7 @@ test('select, upgrade, branch, sell via panel', async ({ page }) => {
 });
 
 test('autoplay soak reaches wave 6 and renders', async ({ page }) => {
-  const errs = await boot(page, '?seed=1&mute&nofx&autostart&autoplay&speed=8');
+  const errs = await boot(page, '?seed=1&autostart&autoplay&speed=8');
   await expect.poll(() => page.evaluate(() => window.__game.getState().wave), { timeout: 90_000 }).toBeGreaterThanOrEqual(6);
   const s = await page.evaluate(() => window.__game.getState());
   expect(s.enemiesAlive).toBeLessThanOrEqual(350);
@@ -82,7 +74,7 @@ test('autoplay soak reaches wave 6 and renders', async ({ page }) => {
 });
 
 test('pause and speed keys', async ({ page }) => {
-  await boot(page, '?seed=1&mute&nofx&autostart');
+  await boot(page, '?seed=1&autostart');
   await page.locator('canvas#game').click({ position: { x: 5, y: 300 } });
   await page.keyboard.press('p');
   expect(await page.evaluate(() => window.__game.getState().paused)).toBe(true);

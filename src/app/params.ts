@@ -16,6 +16,8 @@ export interface Params {
   quality: QualityOverride | null;
   /** Force the touch input path (`?touch=1`). */
   touch: boolean;
+  /** Test mode (`?test`): installs the `window.__game` write methods (as does `?debug`). */
+  test: boolean;
 }
 
 export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -67,5 +69,6 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     debug: flag(q, 'debug'),
     quality: quality(q),
     touch: flag(q, 'touch'),
+    test: flag(q, 'test'),
   };
 }

@@ -1,0 +1,58 @@
+// Victory / defeat screen. Slots: score (above the stats grid), share (in the button row, after RETRY — never before
+// it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
+import type { Game } from '../../app/game';
+import { FINAL_WAVE } from '../../sim/constants';
+import { el, Text } from '../dom';
+import { SlotMap, type ScreenHandle } from './slots';
+
+export const OVER_SLOTS = ['score', 'rewards', 'share'] as const;
+export type OverSlot = (typeof OVER_SLOTS)[number];
+
+export class OverScreen implements ScreenHandle<OverSlot> {
+  readonly root: HTMLElement;
+  private readonly slots = new SlotMap<OverSlot>('over', OVER_SLOTS);
+  private readonly title: Text;
+  private readonly kicker: Text;
+  private readonly stats: HTMLElement;
+  private readonly continueBtn: HTMLButtonElement;
+
+  constructor(private readonly game: Game) {
+    this.root = el('div', { class: 'screen over hidden', 'data-testid': 'gameover' });
+    const kicker = el('div', { class: 'kicker micro' });
+    const title = el('h2');
+    this.kicker = new Text(kicker);
+    this.title = new Text(title);
+    this.stats = el('dl', { class: 'statgrid num' });
+    const retry = el('button', { class: 'big', 'data-testid': 'retry-button' }, 'RETRY');
+    retry.addEventListener('click', () => this.game.restart());
+    this.continueBtn = el('button', { class: 'big alt hidden', 'data-testid': 'continue-button' }, 'CONTINUE · ENDLESS');
+    this.continueBtn.addEventListener('click', () => this.game.continueEndless());
+    const row = el('div', { class: 'btns' });
+    row.append(this.continueBtn, retry, this.slots.get('share'));
+    this.root.append(kicker, title, el('div', { class: 'rule' }), this.slots.get('score'), this.stats, row, this.slots.get('rewards'));
+  }
+
+  slot(id: OverSlot): HTMLElement { return this.slots.get(id); }
+
+  /** Show/hide; fills the texts and the stats grid when shown. */
+  setVisible(on: boolean): void {
+    this.root.classList.toggle('hidden', !on);
+    const s = this.game.state;
+    this.root.classList.toggle('won', s.phase === 'won');
+    if (!on) return;
+    const won = s.phase === 'won';
+    this.kicker.set(won ? `WAVE ${s.wave} CLEARED` : `FELL ON WAVE ${s.wave}${s.endless ? '' : ` / ${FINAL_WAVE}`}`);
+    this.title.set(won ? 'VICTORY' : 'FORTRESS FALLEN');
+    this.continueBtn.classList.toggle('hidden', !won);
+    this.renderStats();
+  }
+
+  /** The stats grid block (P1-A owns this method and may move the grid under the `score` slot card). */
+  private renderStats(): void {
+    const s = this.game.state;
+    const st = s.stats;
+    const cell = (k: string, v: string | number) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
+    this.stats.innerHTML = cell('WAVE', s.wave) + cell('KILLS', st.kills) + cell('BEST COMBO', `×${s.combo.best}`)
+      + cell('SOLITE EARNED', st.earned) + cell('DAMAGE', Math.round(st.damageDealt).toLocaleString('en-US')) + cell('LEAKS', st.leaks);
+  }
+}

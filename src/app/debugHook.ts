@@ -1,13 +1,31 @@
-// window.__game (PLAN §3.2).
+// window.__game (PLAN §3.2, OVERVIEW C-8). Read methods are always installed; write methods (anything that changes
+// the game) only with `?test` or `?debug` (portal hygiene, roadmap 1.6). All e2e boot URLs carry `&test`
+// (tests/e2e/helpers.ts).
 import type { Branch, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
+import type { AppEvent } from './bus';
 import type { Game } from './game';
 
 export interface PerfInfo { fps: number; frameMs: number; simMs: number; drawCalls: number; triangles: number; particles: number }
 
-export interface DebugHook {
+/** Always present. */
+export interface DebugReadHook {
   ready: boolean;
   errors: string[];
   getState(): Snapshot;
+  padScreenPos(padId: number): { x: number; y: number };
+  worldToScreen(x: number, z: number): { x: number; y: number };
+  perf(): PerfInfo;
+  /** MOBILE C7 */
+  device: { touch: boolean; tier: string };
+  camera(): { yaw: number; distance: number; focusX: number; focusZ: number };
+  /** App bus ring buffer (last 200 events). `run_end.state` is omitted to keep the payload small. */
+  telemetry(): AppEvent[];
+  /** Read-only deep copy of the profile document: { v: 1, slices: { [key]: { v, d } } }. */
+  profile(): unknown;
+}
+
+/** Present only with `?test` or `?debug`. */
+export interface DebugWriteHook {
   start(): Result; pause(on: boolean): void; setSpeed(n: number): void;
   advance(seconds: number): Snapshot;
   placeTurret(padId: number, type: TurretType): Result;
@@ -15,17 +33,18 @@ export interface DebugHook {
   sellTurret(turretId: number): Result; setTargetMode(turretId: number, m: TargetMode): Result;
   callNextWave(): Result; upgradeCannon(): Result;
   fireCannon(x: number, z: number): Result; castOrbital(x: number, z: number): Result; castOvercharge(): Result;
-  padScreenPos(padId: number): { x: number; y: number };
-  worldToScreen(x: number, z: number): { x: number; y: number };
-  perf(): PerfInfo;
-  /** MOBILE C7 */
-  device: { touch: boolean; tier: string };
-  camera(): { yaw: number; distance: number; focusX: number; focusZ: number };
 }
+
+/** Declared with the write half for e2e convenience; at runtime the write half exists only when gated in. */
+export type DebugHook = DebugReadHook & DebugWriteHook;
 
 export interface DebugExtras {
   device: { touch: boolean; tier: string };
   camera(): { yaw: number; distance: number; focusX: number; focusZ: number };
+  telemetry(): readonly AppEvent[];
+  profile(): unknown;
+  /** `params.test || params.debug`. */
+  writable: boolean;
 }
 
 declare global {
@@ -39,31 +58,25 @@ export function installErrorCapture(): string[] {
   return errors;
 }
 
+const NO_EXTRAS: DebugExtras = {
+  device: { touch: false, tier: 'desktop' },
+  camera: () => ({ yaw: 0, distance: 0, focusX: 0, focusZ: 0 }),
+  telemetry: () => [],
+  profile: () => null,
+  writable: false,
+};
+
 export function installDebugHook(
   game: Game,
   errors: string[],
   worldToScreen: (x: number, y: number, z: number) => { x: number; y: number },
   perf: () => PerfInfo,
-  extras: DebugExtras = { device: { touch: false, tier: 'desktop' }, camera: () => ({ yaw: 0, distance: 0, focusX: 0, focusZ: 0 }) },
-): DebugHook {
-  const hook: DebugHook = {
+  extras: DebugExtras = NO_EXTRAS,
+): DebugReadHook {
+  const read: DebugReadHook = {
     ready: false,
     errors,
     getState: () => game.snapshot(),
-    start: () => game.start(),
-    pause: (on) => game.pause(on),
-    setSpeed: (n) => game.setSpeed(n),
-    advance: (s) => game.advance(s),
-    placeTurret: (p, t) => game.placeTurret(p, t),
-    upgradeTurret: (id) => game.upgradeTurret(id),
-    chooseBranch: (id, b) => game.chooseBranch(id, b),
-    sellTurret: (id) => game.sellTurret(id),
-    setTargetMode: (id, m) => game.setTargetMode(id, m),
-    callNextWave: () => game.callNextWave(),
-    upgradeCannon: () => game.upgradeCannon(),
-    fireCannon: (x, z) => game.fireCannon(x, z),
-    castOrbital: (x, z) => game.castOrbital(x, z),
-    castOvercharge: () => game.castOvercharge(),
     padScreenPos: (id) => {
       const p = game.state.pads[id];
       return p ? worldToScreen(p.x, 0.35, p.z) : { x: -1, y: -1 };
@@ -72,7 +85,28 @@ export function installDebugHook(
     perf,
     device: extras.device,
     camera: extras.camera,
+    telemetry: () => extras.telemetry().map((e) => (e.e === 'run_end' ? ({ e: 'run_end', won: e.won } as unknown as AppEvent) : e)),
+    profile: extras.profile,
   };
-  window.__game = hook;
-  return hook;
+  if (extras.writable) {
+    const write: DebugWriteHook = {
+      start: () => game.start(),
+      pause: (on) => game.pause(on),
+      setSpeed: (n) => game.setSpeed(n),
+      advance: (s) => game.advance(s),
+      placeTurret: (p, t) => game.placeTurret(p, t),
+      upgradeTurret: (id) => game.upgradeTurret(id),
+      chooseBranch: (id, b) => game.chooseBranch(id, b),
+      sellTurret: (id) => game.sellTurret(id),
+      setTargetMode: (id, m) => game.setTargetMode(id, m),
+      callNextWave: () => game.callNextWave(),
+      upgradeCannon: () => game.upgradeCannon(),
+      fireCannon: (x, z) => game.fireCannon(x, z),
+      castOrbital: (x, z) => game.castOrbital(x, z),
+      castOvercharge: () => game.castOvercharge(),
+    };
+    Object.assign(read, write);
+  }
+  window.__game = read as DebugHook;
+  return read;
 }

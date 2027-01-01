@@ -1,5 +1,6 @@
 // Phone emulation (MOBILE.md §B8). Tests tagged @integration need Package A's framing and gestures.
 import { expect, test, type Locator, type Page } from '@playwright/test';
+import { boot as bootWith } from './helpers';
 
 const HUD_IDS = [
   'hud-core', 'hud-money', 'hud-wave', 'call-wave', 'speed-button', 'pause-button', 'mute-button', 'camera-reset',
@@ -7,14 +8,7 @@ const HUD_IDS = [
   'ability-orbital', 'ability-overcharge', 'cannon-upgrade',
 ];
 
-async function boot(page: Page, extra = ''): Promise<string[]> {
-  const errs: string[] = [];
-  page.on('console', (m) => { if (m.type() === 'error') errs.push(m.text()); });
-  page.on('pageerror', (e) => errs.push(String(e)));
-  await page.goto(`/?seed=1&mute&nofx${extra}`);
-  await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
-  return errs;
-}
+const boot = (page: Page, extra = ''): Promise<string[]> => bootWith(page, `seed=1${extra}`);
 
 async function expectNoOverflow(page: Page): Promise<void> {
   const o = await page.evaluate(() => ({

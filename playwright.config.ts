@@ -22,7 +22,8 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      testMatch: 'smoke.spec.ts',
+      // every spec except mobile.spec.ts and portal*.spec.ts (matched against the absolute path, so anchor on the basename)
+      testMatch: /(?:^|\/)(?!mobile|portal)[^/]*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
     phone('iphone-15', 'iPhone 15'),

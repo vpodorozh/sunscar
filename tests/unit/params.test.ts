@@ -16,4 +16,9 @@ describe('parseParams', () => {
     const p = parseParams('?seed=abc&speed=fast&wave=x&money=-5', () => 3);
     expect(p).toMatchObject({ seed: 3, seedGiven: false, speed: 1, wave: null, money: null });
   });
+  it('test flag', () => {
+    expect(parseParams('', () => 1).test).toBe(false);
+    expect(parseParams('?test', () => 1).test).toBe(true);
+    expect(parseParams('?test=0', () => 1).test).toBe(false);
+  });
 });

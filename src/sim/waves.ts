@@ -115,6 +115,7 @@ export function checkWaveClears(s: GameState): void {
     delete s.waveRemaining[w];
     const bonus = clearBonus(w);
     addMoney(s, bonus, true);
+    s.stats.wavesCleared++;
     emit(s, { t: 'waveClear', wave: w, bonus });
   }
 }
