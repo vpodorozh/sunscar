@@ -1,0 +1,17 @@
+.stats-overlay {
+  position: fixed;
+  top: calc(140px + var(--sa-t));
+  left: calc(14px + var(--sa-l));
+  z-index: 20;
+  width: 220px;
+  max-height: calc(100% - 150px - var(--sa-t));
+  margin: 0;
+  padding: 8px 10px;
+  overflow: hidden;
+  pointer-events: none;
+  white-space: pre-wrap;
+  font: 10px/1.35 var(--mono);
+  color: var(--text);
+  background: var(--panel);
+  border: 1px solid var(--faint);
+}

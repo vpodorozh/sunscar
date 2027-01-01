@@ -18,5 +18,9 @@ tap Orbital, then drag and release. Both orientations work; landscape shows more
 
 20 waves + endless. Giant worm boss on waves 10 and 20.
 
-Dev: `npm test` (unit) · `npm run test:e2e` (`npm run e2e:mobile` for phones) · URL params `?seed=1&speed=2&wave=8&money=5000&autoplay&god`.
+Dev: `npm test` (unit) · `npm run test:e2e` (`npm run e2e:mobile` for phones) · URL params `?seed=1&speed=2&wave=8&money=5000&autoplay&god`, `?stats` (local counters and event log).
+
+`npm run build` ends with a bundle size report (warns above 400 KB gzip, fails above 600 KB; `npm run size` reprints it).
+Portal iframe checks are the `portal-sizes` Playwright project; `npm run shots` refreshes `docs/screenshots/phase1/`.
+`E2E_PORT=4201` moves the e2e preview server.
 Docs: [design](docs/DESIGN.md) · [plan](docs/PLAN.md) · [balance](docs/BALANCE.md) · [screenshots](docs/screenshots/).

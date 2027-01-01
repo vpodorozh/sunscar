@@ -18,6 +18,8 @@ export interface Params {
   touch: boolean;
   /** Test mode (`?test`): installs the `window.__game` write methods (as does `?debug`). */
   test: boolean;
+  /** `?stats`: show the local telemetry overlay. */
+  stats: boolean;
 }
 
 export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -70,5 +72,6 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     quality: quality(q),
     touch: flag(q, 'touch'),
     test: flag(q, 'test'),
+    stats: flag(q, 'stats'),
   };
 }

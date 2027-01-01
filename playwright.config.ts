@@ -28,6 +28,13 @@ export default defineConfig({
       testMatch: /(?:^|\/)(?!mobile|portal)[^/]*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
+    {
+      // portal iframe sizes; tests tagged @shots write docs/screenshots and run only with SHOTS=1
+      name: 'portal-sizes',
+      testMatch: 'portal.spec.ts',
+      grepInvert: process.env.SHOTS ? undefined : /@shots/,
+      use: { ...devices['Desktop Chrome'], launchOptions },
+    },
     phone('iphone-15', 'iPhone 15'),
     phone('iphone-15-landscape', 'iPhone 15 landscape'),
     phone('pixel-7', 'Pixel 7'),
