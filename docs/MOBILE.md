@@ -16,6 +16,10 @@ fully client-side, without regressing desktop. Two packages, implemented in para
 4. **Layout is driven by CSS media queries only** (`pointer: coarse`, `orientation`, width/height). B never
    waits on a JS class from A. A's `<html>` attributes are informational extras.
 5. **No service worker** in this pass (stale-cache risk on Pages outweighs offline play). Manifest + icons only.
+   *Superseded 2027-01-01 (Phase 4, P4-B):* the Pages build now registers a hand-written service worker with
+   network-first HTML, a build-stamped precache, player-confirmed updates between runs and a kill switch
+   (`public/sw-kill.json`). The stale-cache risk named here is answered in `docs/tech/PHASE4.md` § P4-B; portal builds
+   still ship without a worker.
 6. **Mobile e2e runs on Chromium with device emulation** (SwiftShader WebGL, same as today). Real WebKit is a
    manual device check, not CI.
 7. Sim (`src/sim/**`) is untouched by both packages. Determinism and unit tests stay green.
@@ -294,5 +298,5 @@ Performance:
 
 ## 5. Out of scope
 
-Service worker / offline, haptics, gamepad, forced orientation lock, GitHub Pages deploy workflow,
+Service worker / offline (done later in Phase 4, P4-B), haptics, gamepad, forced orientation lock, GitHub Pages deploy workflow,
 any sim or balance change.
