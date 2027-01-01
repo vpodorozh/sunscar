@@ -1,10 +1,12 @@
 # Phase 5 — Steam release: technical plan
 
-Author: producer + technical planner. Date: 2027-01-01. Base: `main` at `4cf29ff` (P4-A–D merged).
+Author: producer + technical planner. Date: 2027-01-01. Base: `main` at `4cf29ff` (P4-A–D merged); §9 refined
+against `main` after ST-0 (phase 4 fully merged, P4-E and P4-F included).
 Scope: Steam on Windows, macOS, Linux and Steam Deck. Mobile stores and consoles are postponed and not planned here.
 Conventions of [OVERVIEW.md](OVERVIEW.md) §3 apply (worktrees, OWNS / TOUCH, definition of done, `npx ui-skills` for UI
-work). If P4-E (localisation) lands first, every new string in this phase goes through its tables; otherwise new modules
-keep the `const S = { … } as const` pattern.
+work). P4-E has landed: every new user-facing string goes through `t()` with a key in **all nine** catalogues
+(`src/ui/locales/*.ts`, English text in `en.ts`, machine drafts marked `// review` elsewhere; `i18n.test.ts` checks
+every locale has every key). ST-0 put one marked block per package at the end of each catalogue (see §9 rules).
 
 Exit criteria: a build on a Steam beta branch that (1) plays start to finish with only a controller, (2) keeps its save
 in Steam Cloud across two machines, (3) unlocks all 35 achievements from feats, (4) passes the Steam Deck checklist in
@@ -78,8 +80,9 @@ Steam client ─ launches ─▶ Electron main (desktop/main)                   
 
 ### 2.2 Platform adapter (reuses the P4-A portal contract)
 
-`PortalAdapter` gains members; existing ones do not change (PHASE4 rule). ST-0 adds them with no-op implementations in
-`none`, `crazygames`, `poki`:
+`PortalAdapter` gains members; existing ones do not change (PHASE4 rule). ST-0 added them with no-op implementations in
+`none`, `crazygames`, `poki` (as built: `src/app/portal/types.ts`, capabilities typed as `PortalCapabilities`;
+`none` and the portals report `achievements`, `quit`, `display` all false):
 
 ```ts
 name: 'none' | 'crazygames' | 'poki' | 'steam';
@@ -104,9 +107,12 @@ quit(): void;
 script. The service worker never registers (`portal.name !== 'none'`); `sw.js` and `sw-kill.json` are removed from
 `dist-steam` the same way `package-portal.sh` does it.
 
-`DesktopBridge` (renderer-facing, all async except the initial store snapshot):
+`DesktopBridge` (renderer-facing, all async except the initial store snapshot and `boot`):
+`boot { isDeck, steam, platform }` (synchronous, read by the preload before the game boots),
 `storage.{snapshot, set, remove}`, `steam.{available, isDeck, unlock(apiName), onOverlay(cb)}`,
-`display.{get, set({ mode, width, height }), list}`, `pad.onXInput(cb)`, `app.{quit, openExternal, version}`.
+`display.{get, set({ mode, width, height }), list}`, `pad.onXInput(cb)`,
+`app.{quit, openExternal, version, setGameplay(active), onFocusLost(cb)}`. As built in `src/app/desktop/bridge.ts`
+(`desktopBridge()` returns it or undefined); `boot`, `setGameplay` and `onFocusLost` were added in ST-0 (deviations).
 
 ### 2.3 Save storage → Steam Cloud
 
@@ -350,79 +356,243 @@ and "Library assets" pages, read 2027-01-01.
 | e2e `desktop-shell.spec.ts` (project `desktop`, Playwright `_electron`, `SUNSCAR_FAKE_STEAM=1`) | Boots from `app://`; profile written to file and read back after relaunch; a feat unlock reaches the bridge with the right API name; boot re-sends stored feats; overlay event pauses; fullscreen toggle; quit flushes the save |
 | Existing suites | `golden`, `determinism`, `purity` stay green (no sim change in this phase). `chromium`, phone and portal projects stay green: pad code is inert without a pad |
 
-`playwright.config.ts` (ST-0): projects `deck` (`steam-*.spec.ts`) and `desktop` (`desktop-*.spec.ts`), both excluded
-from the `chromium` regex.
+`playwright.config.ts` (ST-0, as built): projects `deck` (`steam-*.spec.ts`, Chromium 1280×800 with the SwiftShader
+flags) and `desktop` (`desktop-*.spec.ts`, no browser settings; specs launch Electron themselves), both excluded from
+the `chromium` regex. The shared `webServer` (web build + preview) still starts for them; it is harmless.
 
 ---
 
 ## 9. Work packages
 
-Rules for A–D: one worktree and branch each (`st/a-shell`, `st/b-pad`, `st/c-deck`, `st/d-store`), `npm install` first.
-**Speed rule: package agents run `npm run typecheck`, `npm test`, `npm run build` (and `build:steam` if they touch it)
-and only desktop Playwright: `--project=chromium` plus their own project. Phone projects, WebKit, balance, packaging on
-three systems and hardware checks happen at integration.** Own e2e ports: `E2E_PORT=4301` (A), `4302` (B), `4303` (C),
-`4304` (D). No package edits `package.json`, `playwright.config.ts`, `vite.config.ts`, `src/main.ts`,
-`src/app/profile.ts`, `src/app/portal/types.ts`, `src/app/input.ts` or `src/app/storage.ts` after ST-0; a needed change
-is reported, not made.
+### Rules for A–D (refined after ST-0)
 
-### ST-0 — Prep (opus, sequential, about one day)
+- One worktree and branch each (`st/a-shell`, `st/b-pad`, `st/c-deck`, `st/d-store`), `npm install` first (it
+  downloads Electron; if `node_modules/electron/dist` is missing, run `node node_modules/electron/install.js`).
+- **Speed rule: package agents run `npm run typecheck`, `npx vitest run`, `npm run build` (plus `npm run build:steam`
+  if they touch anything it bundles) and only desktop Playwright: `--project=chromium` plus their own project
+  (`deck` for B and C, `desktop` for A). Phones, WebKit, `portal-sizes`, balance, packaging on three systems, the
+  full Playwright run and hardware checks happen at integration.**
+- **Own e2e port** (the config reuses a running server): `E2E_PORT=4231` (A), `4232` (B), `4233` (C), `4234` (D).
+  Kill the preview server and any Electron process when done (`pkill -f 'node_modules/electron/dist'`).
+- **Frozen after ST-0** (a needed change is reported, not made): `package.json`, `package-lock.json`,
+  `playwright.config.ts`, `vite.config.ts`, `tsconfig.json`, `.gitignore`, `src/main.ts`, `src/app/features.ts`
+  (`AppContext`), `src/app/bus.ts`, `src/app/profile.ts`, `src/app/settings.ts` (fields reserved), `src/app/params.ts`,
+  `src/app/debugHook.ts`, `src/app/portal/{types,index,none,crazygames,poki}.ts`, `src/app/input.ts`,
+  `src/app/inputMode.ts`, `src/app/storage.ts`, `src/app/pad/{types,virtual}.ts`, `src/app/desktop/bridge.ts`,
+  `scripts/vite-portal.ts`, `tests/e2e/pad.ts`, `tests/e2e/helpers.ts`.
+- **Strings:** a package adds keys only inside its own marked block at the end of each of the nine catalogues
+  (`// ── ST-A … ──` … `// ── end ST-A ──`, same for ST-B and ST-C; D adds no UI strings). Key prefixes: `desk.*` (A),
+  `pad.*` / `glyph.*` (B), `deck.*` and `settings.*` new keys (C). English in `en.ts`, machine drafts with `// review`
+  in the other eight. Existing keys are not edited, except B / C may change the *English* value of legend or hint
+  keys they own through TOUCH and must then update all nine catalogues in the same commit.
+- New features go in `src/app/features/<id>.ts` (auto-registered). Feature `order` values for this phase:
+  `desktop` 60, `pad` 95 (before `settings` 100 / `share` 101 so the pad is live when screens mount), `steam-achievements`
+  115, `uiscale` 96, `padnav` 160 (after every screen-building feature: select 150, turret-unlocks 140).
+- `AppContext` now carries `input: InputState` (ground point, `mouseX / mouseY`, `firing`, `dispatch(action)`) and
+  `inputMode: InputModeStore` (`get / device / set / lock / subscribe`); `ctx.gfx`, `ctx.rig`, `ctx.hudRoot`,
+  `ctx.overlay`, `ctx.screens` as before.
+- Debug hook: `__game.pad(snapshot | null)` (with `?test`) sets the virtual pad (`src/app/pad/virtual.ts`,
+  `virtualPadSource`); ST-B's source list polls it first. The simulated Web Gamepad API for e2e is
+  `tests/e2e/pad.ts` (`FAKE_GAMEPAD_SCRIPT` as an init script, then `setFakeGamepad(page, snapshot)`); it works in
+  Electron windows too (`electronApp.context().addInitScript`, then reload).
+- e2e names: `tests/e2e/steam-*.spec.ts` run in project `deck` (Chromium 1280×800, boot with `boot(page, 'deck')`),
+  `tests/e2e/desktop-*.spec.ts` in project `desktop` (Playwright `_electron`; build first with
+  `npm run build:steam && npm run desktop:build` in `beforeAll`, launch with `args: ['.']` and the env switches listed
+  at the top of `desktop/main.ts`). Pattern: `tests/e2e/steam-smoke.spec.ts`, `tests/e2e/desktop-smoke.spec.ts`.
 
-Contracts and skeleton, then a hardware spike that can still change D2 or D6 cheaply.
+Shared-file map after ST-0 (everything not listed has one owner):
 
-- `src/app/portal/types.ts` members of §2.2 with no-ops in `none`, `crazygames`, `poki`; stub `src/app/portal/steam.ts`;
-  `portal/index.ts` selection; `scripts/vite-portal.ts` + `vite.config.ts` mode `steam` → `dist-steam`.
-- `src/app/desktop/bridge.ts` (`DesktopBridge` type only). `src/app/storage.ts` backing seam.
-- `src/app/pad/types.ts` (`PadState`, `PadSource`, button and axis names). `src/app/inputMode.ts`. Bus event
-  `input_mode`. `src/app/input.ts`: extract `dispatchAction`. Debug hook write method `pad(state)` behind `?test`.
-- Settings fields reserved with defaults and migration: `uiScale`, `renderScale`, `padDeadzone`, `padCursorSpeed`,
-  `padInvertY`, `padVibration`. Param `?deck`.
-- `desktop/` skeleton: main + preload that open `dist-steam` through `app://`, fake bridge switch, `steam_appid.txt`
-  with 480, esbuild step. Dependencies and every script of §7 in `package.json`. Minimal `electron-builder.yml`.
-  `.gitignore`: `release/`, `desktop/out/`, `steam/sdk/`, `steam/steam.local.json`.
-- `playwright.config.ts` projects `deck` and `desktop`; one smoke test each.
-- **Spike (integrator with the owner's hardware, AppID 480):** Windows: overlay opens with Shift+Tab, pad seen with Steam
-  Input on through each source. Linux under the sniper runtime: boots with the launch script, pad seen. Deck if
-  available: boots in Game Mode, built-in controls seen. Record results at the end of this file. If the native Linux
-  pad fails, stop and re-plan D2 before dispatching A–D.
+| File | A | B | C | D |
+|---|---|---|---|---|
+| `src/ui/locales/*.ts` | own block | own block | own block | |
+| `src/ui/settings.ts` | | | owns | |
+| `src/ui/hud.ts`, `src/ui/turretPanel.ts` | | glyph calls + scope attributes | | |
+| `src/ui/css/*.css` (not own files) | | | font sizes < 9.5 px, focus-ring clipping | |
+| `src/app/device.ts` | | | owns | |
+| `desktop/**` | owns (except `desktop/build/**`) | | | `desktop/build/**` |
+| `electron-builder.yml`, `scripts/steam-*` | | | | owns |
+
+### ST-0 — Prep (done)
+
+Contracts and skeleton, then a hardware spike that can still change D2 or D6 cheaply. As built:
+
+- Portal: `types.ts` members of §2.2; no-ops in `none.ts`, `crazygames.ts`, `poki.ts`; `src/app/portal/steam.ts`
+  (working stub over the bridge: `achievementApiName(featId)` → `FEAT_<ID>`, capabilities per §2.2, `onHostPause`
+  wired to overlay and focus loss); `portal/index.ts` selects it when `VITE_PORTAL === 'steam'`.
+  `scripts/vite-portal.ts` `portalPlugin('steam')` → `dist-steam`, `VITE_PORTAL=steam`, pages-only blocks stripped,
+  no script injected. `npm run build:steam` removes `sw.js` / `sw-kill.json` and runs the size report.
+- `src/app/desktop/bridge.ts` (`DesktopBridge`, `DesktopBoot`, `DisplayConfig`, `desktopBridge()`).
+  `src/app/storage.ts`: `probe()` prefers `globalThis.__sunscarStore`.
+- `src/app/pad/types.ts` (`PAD_BUTTONS` in standard-mapping order, `PAD_AXES`, `PadSnapshot`, `PadSource`,
+  `PadState`, `PadTuning`, `PAD_DEFAULTS`, repeat timings), `src/app/pad/virtual.ts`. `src/app/inputMode.ts`
+  (`createInputMode`, `installInputModeDom`), bus event `{ e: 'input_mode'; mode }`. `src/app/input.ts`: exported
+  `dispatchAction(action, env)` and `InputState.dispatch(action)`; the keydown handler calls it.
+- `Settings` v2: `uiScale: 'auto' | 100 | 125 | 150`, `renderScale` (0.5–1, step 0.1), `padDeadzone` (0.05–0.4,
+  default 0.18), `padCursorSpeed` (0.5–2), `padInvertY`, `padVibration` (false); `migrateSettings` keeps v1 values.
+  `Params.deck` (`?deck`). Settings panel slot `slots.display` (`[data-settings-slot="display"]`, collapses empty).
+- `desktop/`: `main.ts` (switches, `app://sunscar/` protocol with path guard, single instance, IPC with sender
+  check, power-save blocker, focus-loss events, 100 ms callback pump), `preload.ts`, `steam.ts` (real / none / fake
+  bridge), `saveStore.ts` (atomic file + `.bak`), `steam_appid.txt` (480). `scripts/desktop-build.mjs` (esbuild →
+  `desktop/out/{main,preload}.cjs`). `package.json` `main` = `desktop/out/main.cjs`.
+- Dependencies pinned exactly: `electron` 45.8.3, `electron-builder` 26.18.0, `esbuild` 0.28.2 (dev),
+  `steamworks-ffi-node` 0.13.1 (runtime, pulls `koffi` 3). Every §7 script exists in `package.json`;
+  `scripts/steam-{checklist,vdf,achievements}.mjs`, `scripts/steam-upload.sh` and `scripts/capture-steam.ts` are
+  placeholders that exit 1; `scripts/steam-package.sh` builds the current system's unpacked directory.
+  Minimal `electron-builder.yml`. `.gitignore`: `release/`, `desktop/out/`, `steam/sdk/`, `steam/steam.local.json`.
+- `playwright.config.ts` projects `deck` and `desktop` (excluded from `chromium`); `tests/e2e/pad.ts`; smoke specs;
+  `tests/unit/st0-contracts.test.ts`.
+
+**ST-0 deviations**
+- **Spike on local hardware only** (no Windows, Linux or Deck machine, no pad, Steam client installed but not logged
+  in, no Steamworks SDK download). What was verified and what remains is in §13; D2 and D6 stand until the owner
+  checklist there is run. **Do not dispatch A–D's hardware-dependent parts as "done" before §13's checklist is green**;
+  code can proceed.
+- `DesktopBridge` gained `boot` (sync `isDeck / steam / platform`, so ST-C's Deck preset can be chosen before the
+  first frame; `steam.isDeck()` is async), `app.setGameplay(active)` (power-save blocker, was "gameplayStart → blocker"
+  in prose) and `app.onFocusLost(cb)` (blur / minimise, was unassigned).
+- `<html data-input>` values are now `kbm | pad | touch`; before ST-0 they were `mouse | touch`. Nothing in CSS or
+  tests read `mouse`; `hud.ts` and `features/coach.ts` compare with `touch` only. `installInputModeDom` hands the mode
+  back from `pad` to `kbm` on a key press or a real mouse move; the touch / mouse switch stays in `input.ts`, so a
+  browser without a pad behaves exactly as before.
+- `dispatchAction` takes an explicit `ActionEnv { game, rig, toggleMute }`; `ctx.input.dispatch(action)` is the bound
+  form features use. `e.preventDefault()` for Space stays in the key handler.
+- The web build contains only the `__sunscarStore` probe (one property read); no Electron or Steam code
+  (`grep sunscarDesktop dist/assets/*.js` finds nothing; portal builds likewise).
+- Steamworks redistributables are looked up at `steam/sdk/redistributable_bin/<os>/` in development (the layout
+  `steamworks-ffi-node` expects under its SDK path) and under `process.resourcesPath` when packaged; ST-D's package
+  step must copy `redistributable_bin/<os>/…` there (see §7 `asarUnpack`).
+- The strings rule changed (P4-E landed): marked catalogue blocks per package, see Rules.
+- Quality labels are already Auto / High / Medium / Low in every build (P1-C), so §4's relabel is done.
 
 ### ST-A — Desktop shell and Steam services (opus, merge 1st)
 
-**OWNS:** `desktop/**`, `src/app/portal/steam.ts`, `src/app/features/desktop.ts` (display rows, quit, blur pause),
-`src/app/features/steam-achievements.ts`, `src/ui/desktop.ts`, `src/ui/css/desktop.css`,
-`src/app/features/profile-io.ts` (COPY / PASTE variant when `portal.name === 'steam'`), `tests/unit/steam-*.test.ts`,
-`tests/unit/desktop-*.test.ts`, `tests/e2e/desktop-*.spec.ts`.
+**OWNS:** `desktop/**` except `desktop/build/**` (today: `main.ts`, `preload.ts`, `steam.ts`, `saveStore.ts`,
+`steam_appid.txt`; new: `machine.ts`, `window.ts`, `xinput.ts`, `errorPage.ts`), `scripts/desktop-build.mjs`,
+`src/app/portal/steam.ts`, `src/app/features/desktop.ts` (order 60), `src/app/features/steam-achievements.ts`
+(order 115), `src/ui/desktop.ts`, `src/ui/css/desktop.css`, `src/app/features/profile-io.ts`, the ST-A block of
+each catalogue, `tests/unit/steam-*.test.ts` (not `steam-vdf` / `steam-achievement-table`), `tests/unit/desktop-*.test.ts`,
+`tests/e2e/desktop-*.spec.ts` (keep `desktop-smoke.spec.ts` green; extend or add `desktop-shell.spec.ts`).
 **TOUCH:** none.
-Delivers §2.1–2.4 and §4 except UI scale, render scale and glyphs. Reads the achievement table through an import of
-`src/sim/data/feats.ts` (API name is derived, so it does not wait for ST-D's JSON).
+Delivers §2.1–2.4 and §4 except UI scale, render scale and glyphs. Insertion points:
+- **Achievements.** `features/steam-achievements.ts`: return unless `portal.capabilities.achievements`;
+  `bus.on('feat_unlocked', (e) => portal.unlockAchievement(e.id))`; at init send every id in
+  `featsSlice(profile).get().unlocked` (`src/app/slices/feats.ts`) and, through `featsSlice(profile).subscribe`, every id
+  not yet sent (covers profile import and cloud-synced files). The API name is `achievementApiName` in
+  `portal/steam.ts`; main validates `^[A-Z0-9_]{1,64}$`. In `desktop/steam.ts` keep a persisted retry queue
+  (`<userData>/achievements-pending.json`) for unlocks made while Steam is unavailable and flush it after init;
+  check whether `steamworks-ffi-node`'s `achievements.unlockAchievement` already calls `StoreStats` (call
+  `stats.storeStats()` if not).
+- **Quit.** `features/desktop.ts` mounts QUIT TO DESKTOP into `ctx.screens.start.slot('footer')` and
+  `ctx.screens.pause.slot('footer')` when `portal.capabilities.quit`; during a run (`game.state.phase` ∈
+  countdown / playing) it asks once through an inline confirm in the same slot (no new screen). `portal.quit()` →
+  `app:quit` → main flushes the save on `before-quit` (already wired).
+- **Focus loss and overlay.** Already routed: `portal.onHostPause` → `features/portal.ts` pauses and resumes only if
+  the host paused. ST-A must combine the two sources in `portal/steam.ts` (resume only when neither the overlay nor
+  blur holds the pause) and suspend audio while paused (`ctx.audio.suspend()` / `wake()`).
+- **Display rows.** Mount into the settings panel slot: in `features/desktop.ts` (order 60 runs before `settings` at
+  100, so defer with `queueMicrotask` or look it up lazily) use
+  `ctx.overlay.querySelector('[data-settings-slot="display"]')`; only when `portal.capabilities.display` and not
+  `desktopBridge()?.boot.isDeck`. Values in `<userData>/machine.json` (`desktop/machine.ts`, sanitizer unit-tested).
+  `Alt+Enter` / `F11` in main (`before-input-event`, already used for the reload / zoom block).
+- **Profile I/O (D11).** In `features/profile-io.ts`, when `portal.name === 'steam'`: EXPORT → COPY CODE
+  (`navigator.clipboard.writeText`, status text only, no textarea), IMPORT → PASTE FROM CLIPBOARD
+  (`navigator.clipboard.readText()` → `profile.importCode`). The textarea must not be created in that build.
+- **Errors.** WebGL failure and renderer crash: `render-process-gone` → reload once, then `errorPage.ts` (a data URL
+  or an `app://sunscar/error.html` served by main); `main.ts` is frozen, so detect WebGL failure in the preload
+  (DOM access is allowed there) by watching for `__game.errors` / the canvas context, not in `src/main.ts`.
+- **XInput** (`desktop/xinput.ts`, Windows only): Koffi binding to `xinput1_4.dll` `XInputGetState`, 8 ms poll while a
+  window is focused, send `pad:xinput` with a `PadSnapshot` (`id: 'xinput:<n>'`), null on disconnect. Unit-test the
+  state → snapshot mapping with fixtures (no DLL in tests).
+- Window: fullscreen by default from `machine.json`, minimum 960×540, bounds remembered. Keep the `SUNSCAR_*` switches.
+  `SUNSCAR_QUERY` must stay unpackaged / dev only (it can turn on `?test` write hooks).
 
 ### ST-B — Gamepad and controller-only navigation (opus, merge 2nd)
 
-**OWNS:** `src/app/pad/**` (except `types.ts`), `src/app/features/pad.ts`, `src/app/features/padnav.ts`,
+**OWNS:** `src/app/pad/**` except `types.ts` and `virtual.ts` (new: `sources.ts`, `state.ts`, `actions.ts`,
+`cursor.ts`, `family.ts`), `src/app/features/pad.ts` (order 95), `src/app/features/padnav.ts` (order 160),
 `src/ui/focus/**`, `src/ui/glyphs.ts`, `src/ui/padCursor.ts`, `src/ui/css/pad.css`, `src/ui/screens/legend.ts`,
-`tests/unit/pad-*.test.ts`, `tests/unit/focus-*.test.ts`, `tests/e2e/steam-pad.spec.ts`, `tests/e2e/steam-focus.spec.ts`.
-**TOUCH (attributes and `glyph()` calls only):** `src/ui/hud.ts` (build bar badges, wave-call hint),
-`src/ui/turretPanel.ts` (key hints, scope attribute), `src/ui/select.ts`, `src/ui/arsenal.ts`, `src/ui/draft.ts`,
-`src/ui/rivals.ts`, `src/ui/watch.ts`, `src/ui/coach.ts` + `src/app/features/coach.ts` (prompt copy by input mode).
-Delivers §3. Uses the XInput events through `DesktopBridge.pad` when present; works without them.
+the ST-B block of each catalogue, `tests/unit/pad-*.test.ts`, `tests/unit/focus-*.test.ts`,
+`tests/e2e/steam-pad.spec.ts`, `tests/e2e/steam-focus.spec.ts`.
+**TOUCH (attributes and `glyph()` calls only):** `src/ui/hud.ts` (build-bar `<kbd>` badges at the card template,
+`callBtn` / speed / pause / mute `<kbd>`, the hint text block in `update`), `src/ui/turretPanel.ts` (`<kbd>` in the
+branch, upgrade, sell and target markup; `data-focus-scope` on the panel root), `src/ui/select.ts`,
+`src/ui/arsenal.ts`, `src/ui/draft.ts`, `src/ui/rivals.ts`, `src/ui/watch.ts`, `src/ui/operations.ts`,
+`src/ui/daily.ts`, `src/ui/coach.ts` + `src/app/features/coach.ts` (prompt copy by input mode: today it reads
+`data-input === 'touch'`).
+Delivers §3. Insertion points:
+- **Sources** (`sources.ts`): `virtualPadSource` first (non-null wins), then XInput
+  (`desktopBridge()?.pad.onXInput` caches the last snapshot), then the first web pad with `mapping === 'standard'`
+  that has produced input. `state.ts` turns the snapshot into `PadState` (pure; unit-test dead zone, edges, repeat,
+  source priority with fake clocks).
+- **Feature `pad`** (`ctx.onFrame`): poll, build `PadState`, `ctx.inputMode.set('pad')` on any input above the dead
+  zone, `ctx.inputMode.lock('pad')` when `ctx.params.deck || desktopBridge()?.boot.isDeck`. Game actions through
+  `ctx.input.dispatch(action)` for the shared ones (`pause`, `orbital`, `overcharge`, `next`, `speed`, `home`);
+  pad-only behaviour (LB / RB cycle, A context action, B cancel without the pause fallback) in `actions.ts` against
+  `ctx.game.ui` and `ctx.game` commands. Card order and locks: `turretForHotkey` in `src/app/buildBar.ts` and
+  `game.ui.lockedTurrets`.
+- **Cursor.** Write `ctx.input.mouseX / mouseY` (screen px) each frame; `updateInput` then derives
+  `ctx.input.ground` on the next frame, which the cannon reticle, the orbital reticle and hold-fire already read. Set
+  `ctx.game.ui.hoverPad` yourself (snap within 1.5× `PAD_PICK_RADIUS`, project pads with `ctx.rig.project`, see
+  `pickPadScreen` in `input.ts`). RT held → `ctx.input.firing = true` (cleared on release). Camera via `ctx.rig.pan`,
+  `rotate`, `zoom`, `apply`.
+- **Pointer hiding**: `main.ts` sets `canvas.style.cursor` inline every frame, so `pad.css` needs
+  `html[data-input="pad"], html[data-input="pad"] * { cursor: none !important; }`.
+- **Focus** (`src/ui/focus/`): scopes registered in `features/padnav.ts` from `ctx.screens` (`start`, `pause`,
+  `over` roots and their slots), `ctx.overlay` children (settings layer `.settings-layer`, arsenal, rivals, watch,
+  draft, share card) and the turret panel. Observe visibility with the screens' `hidden` class and a
+  `MutationObserver` on `ctx.overlay`; arrow keys get the same navigation in `kbm` mode. The settings `<select>`
+  (language) is a focus target: left / right step through options, A does nothing special.
+- **Glyphs** (`src/ui/glyphs.ts`): `glyph(action, mode = ctx.inputMode.get(), family)`; re-render on
+  `bus.on('input_mode')`. Family from `Gamepad.id` (`054c` / `DualSense` / `DUALSHOCK` → PlayStation).
+- e2e: `steam-pad.spec.ts` drives `__game.pad()` (deterministic) and one case through `FAKE_GAMEPAD_SCRIPT` (real
+  Web Gamepad path).
 
 ### ST-C — Deck layout, legibility, settings rows (sonnet, merge 3rd)
 
-**OWNS:** `src/ui/css/deck.css`, `src/app/features/uiscale.ts`, `src/ui/settings.ts` + `src/ui/css/settings.css`
-(new rows: UI scale, render scale, and the four pad settings from the reserved fields),
-`src/app/features/settings.ts`, `src/app/device.ts` (Deck preset, `?deck`), `tests/unit/uiscale.test.ts`,
-`tests/e2e/steam-deck.spec.ts`, `docs/screenshots/steam/**`.
+**OWNS:** `src/ui/css/deck.css`, `src/app/features/uiscale.ts` (order 96), `src/ui/settings.ts` +
+`src/ui/css/settings.css` (new rows: UI scale, render scale, and the four pad settings; keep `slots.display` and its
+position), `src/app/features/settings.ts`, `src/app/device.ts` (Deck preset), the ST-C block of each catalogue,
+`tests/unit/uiscale.test.ts`, `tests/unit/device-deck.test.ts`, `tests/e2e/steam-deck.spec.ts`,
+`docs/screenshots/steam/**`.
 **TOUCH:** other `src/ui/css/*.css` files only for font sizes below 9.5 px and clipped focus rings, each change listed
 in the report. Rebases on B before finishing so the audit covers glyph legends and the focus ring.
-Delivers §5 and the UI scale and render scale parts of §4.
+Delivers §5 and the UI scale and render scale parts of §4. Insertion points:
+- **Deck detection** in `device.ts`: add `deck: boolean` to `DeviceInfo`, true when `?deck` is in `location.search`
+  (read in `readDeviceEnv`, it already reads the browser) or `desktopBridge()?.boot.isDeck`. `detectDevice` stays
+  pure (deck comes in through `DeviceEnv`). `main.ts` is frozen and applies `PRESETS[device.tier]` before features
+  run, so the Deck DPR cap is applied from `features/uiscale.ts` at init: `ctx.gfx.setPixelRatio(1)`; the ladder
+  still steps down from there.
+- **Render scale**: in `features/uiscale.ts`, `ctx.gfx.setPixelRatio(min(devicePixelRatio,
+  PRESETS[ctx.device.tier].maxDpr) × renderScale)` at init and on `setting_changed` (`key === 'renderScale'`; read
+  the value from `ctx.settings`). The quality ladder in `main.ts` never goes below a pixel ratio of 1 when it steps
+  down, but an explicit `setPixelRatio` below 1 is allowed; check `render/renderer.ts` before relying on it.
+- **UI scale**: `'auto'` → 150 on Deck, else 100. Apply CSS `zoom` to `ctx.hudRoot` and `ctx.overlay` (not the
+  canvas), then `window.dispatchEvent(new Event('sunscar:layout'))` so `main.ts` re-reads the HUD insets.
+- **Settings rows** use the existing `slider` / `toggle` / `segmented` helpers (extend the `segmented` key type).
+  Pad rows are shown in every build (D8), display rows are ST-A's.
+- `steam-deck.spec.ts`: 1280×800 (project default) and 1280×720 (`page.setViewportSize`), `boot(page, 'deck')`.
 
 ### ST-D — Store kit, packaging, SteamPipe (sonnet, merge 4th)
 
-**OWNS:** `scripts/capture-steam.ts`, `scripts/steam-*.mjs`, `scripts/steam-*.sh`, `steam/**`, `electron-builder.yml`,
-`desktop/build/**` (entitlements, icons, `sunscar.sh`; the one subdirectory of `desktop/` A does not own),
-`scripts/make-icons.mjs`, `README.md` (Steam section), `tests/unit/steam-vdf.test.ts`,
-`tests/unit/steam-achievement-table.test.ts`.
+**OWNS:** `scripts/capture-steam.ts`, `scripts/steam-*.mjs`, `scripts/steam-*.sh` (replace the ST-0 placeholders;
+keep `steam-package.sh` the entry of `npm run package:steam`), `steam/**` (tracked parts: `achievements.json`,
+`vdf/*.vdf.tpl`, `store/**`; never `steam/sdk/` or `steam/steam.local.json`), `electron-builder.yml`,
+`desktop/build/**` (entitlements, icons, `sunscar.sh`), `scripts/make-icons.mjs`, `README.md` (Steam section),
+`tests/unit/steam-vdf.test.ts`, `tests/unit/steam-achievement-table.test.ts`.
 **TOUCH:** none.
-Delivers §6 and §7. Screenshots and trailer are captured again at integration, after A–C are merged.
+Delivers §6 and §7. Insertion points:
+- `scripts/steam-package.sh`: today it builds the current system only (`electron-builder --dir`, unsigned,
+  `release/mac-arm64/SUNSCAR.app` on this Mac, 269 MB). Extend to `--win --x64`, `--linux --x64`, `--mac --universal`
+  with the §7 rules; copy `steam/sdk/redistributable_bin/{win64,osx,linux64}/…` into each `resources/` (the path
+  `desktop/main.ts` passes as the SDK path when packaged) via `extraResources`. Keep `!node_modules/three/**` in
+  `files` (three is bundled into `dist-steam`) and exclude `dist-steam/og.png` and `dist-steam/screenshots/**`
+  (Pages-only). The packaged app must not contain `steam_appid.txt`; the real AppID reaches `desktop/main.ts` as a
+  generated `resources/steam.json` `{ "appId": n }` (from untracked `steam/steam.local.json`; `main.ts` already reads
+  it when packaged).
+- `steam-achievements.mjs` reads `FEATS` from `src/sim/data/feats.ts` (35 entries) and names rows with
+  `achievementApiName` from `src/app/portal/steam.ts` (import it; do not re-implement the mapping).
+- `capture-steam.ts` runs against the web build with `?autoplay&test` like `scripts/capture-media.ts`; final capture
+  at integration after A–C.
 
 ### ST-I — Integration (integrator)
 
@@ -485,4 +655,46 @@ under gamescope, community and client icon sizes, achievement icon size, exact r
 
 ## 13. ST-0 spike results
 
-(Filled in by the integrator.)
+Run 2027-01-01 on the development Mac (Apple Silicon, macOS 26, Node 25). No Windows or Linux machine, no Steam Deck,
+no physical gamepad; the Steam client is installed but was not running or logged in; the Steamworks SDK is not
+downloaded (owner action 4).
+
+**Verified locally**
+
+| Check | Result |
+|---|---|
+| Electron 45.8.3 boots `dist-steam` from `app://sunscar/` (custom standard + secure scheme, `in-process-gpu`) | Pass. WebGL2 context, draw calls > 0, `__game.errors` empty, replay worker chunk served (`desktop-smoke.spec.ts`) |
+| Hidden-window boot for CI (`SUNSCAR_HIDDEN=1`, `backgroundThrottling: false`) | Pass: the frame loop runs with the window never shown |
+| Preload bridge under `sandbox: true` + `contextIsolation` | Pass: `window.sunscarDesktop`, `boot`, IPC sender check |
+| Save file: `storage.ts` → `__sunscarStore` → `<userData>/save/profile.json`, survives relaunch | Pass (`desktop-smoke.spec.ts`) |
+| `steamworks-ffi-node` 0.13.1 + Koffi load in Electron's main process (no native compile) | Pass: binding loads; `init({ appId: 480 })` returns false because `libsteam_api.dylib` is absent, the bridge falls back to `none` (`reason=init`) and the game boots with local saves |
+| Fake Steam bridge (`SUNSCAR_FAKE_STEAM=1`) records init / overlay subscription / unlock with the API name | Pass |
+| Simulated Web Gamepad API (standard mapping) visible to the page, in Chromium and in Electron | Pass (`tests/e2e/pad.ts`; `steam-smoke.spec.ts`, `desktop-smoke.spec.ts`) |
+| `electron-builder --dir` on macOS | Pass: unsigned `release/mac-arm64/SUNSCAR.app` (269 MB) boots packaged from `app://`, WebGL draws, no `?test` hooks, Koffi and the binding land in `app.asar.unpacked` |
+| Web and portal builds free of shell code | Pass: no `sunscarDesktop` / Steam strings in `dist/`; only the `__sunscarStore` probe |
+
+**Not verified: owner hardware checklist** (AppID 480 unless stated; tick each before ST-I step 4, and before A–D
+report hardware behaviour as done). Setup: download the Steamworks SDK into `steam/sdk/` (so
+`steam/sdk/redistributable_bin/<os>/` exists), start Steam and log in, own Spacewar (AppID 480 is free).
+
+1. **macOS, dev:** `npm run desktop:dev` with Steam running → log line `steam: real available=true`; Shift+Tab
+   opens the overlay over the game (accepted if it does not, §11); closing it resumes only after ST-A.
+2. **macOS, packaged:** `npm run package:steam`, copy `libsteam_api.dylib` into `SUNSCAR.app/Contents/Resources/`
+   (ST-D automates this), run the binary with `SUNSCAR_STEAM_APPID=480 SUNSCAR_DEV=1` from a terminal while Steam runs
+   → `available=true`, and no relaunch loop from `restartAppIfNecessary`.
+3. **Windows 10/11 x64** (ST-D's `win-unpacked`, or `npm run desktop:dev` on a Windows checkout): boots; overlay opens
+   with Shift+Tab (`in-process-gpu`, `disable-direct-composition`); an Xbox pad connected **with Steam Input on for
+   the game** is seen by the Web Gamepad API (open devtools with `SUNSCAR_DEV=1`, `navigator.getGamepads()`); if not,
+   ST-A's XInput source must see it (D6). Repeat with Steam Input off. Record which source saw the pad in each case.
+4. **Linux desktop x64 under Steam Linux Runtime 3.0 (sniper):** launched through `sunscar.sh`
+   (`--no-sandbox --ozone-platform=x11`) from Steam; boots; WebGL on the real GPU; pad seen by the Web Gamepad API.
+   **If the pad is not seen, stop and re-plan D2 before merging B** (see §11).
+5. **Steam Deck, Game Mode:** the Linux build boots fullscreen at 1280×800; the built-in controls appear in
+   `navigator.getGamepads()` with `mapping === 'standard'`; `SteamDeck=1` reaches `boot.isDeck`; frame rate at
+   the Deck preset (30 fps floor, 60 target); overlay drawn by gamescope (Steam button).
+6. **Steam Deck, Desktop Mode:** same boot; the window is X11 (not Wayland).
+7. **Achievements with a real AppID** (after owner action 3): one debug unlock reaches the Steam client
+   notification; `StoreStats` persisted across a restart.
+8. **Steam Cloud:** two machines, the profile file round trip and the conflict dialog (after owner action 6).
+
+Results: (to be filled by the owner / integrator; a failing line goes to §11 with the decision taken.)
