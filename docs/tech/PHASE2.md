@@ -478,3 +478,21 @@ that URL in a **new context** → `challenge-chip` shows `BEAT`, START produces 
 5. Screenshots `docs/screenshots/phase2/` (start with select strip and daily, arsenal tabs, over screen with medal +
    share) at portal sizes and phones.
 6. Update README (modes, daily, share). `npm run deploy`; tag `phase-2`.
+
+### Integration notes (as merged B → C → D)
+
+- **Cross-package test fixes.** P2-B's mutator e2e toggled `budget`, which P2-C made a paid unlock (now uses free `swarm`);
+  P2-D's share e2e expected the pre-P2-B default (Siege) — the app default is Skirmish.
+- **DOM safety.** `el(tag, attrs, text)` now sets `textContent`; trusted static markup (glyphs, icons, kbd hints) goes
+  through `elHtml()` and interpolated values through `esc()`. Remaining `innerHTML` writes interpolate only sim numbers
+  and constants (hud, turret panel, wave preview, over stats).
+- **Profile validation.** `SliceDef.sanitize` runs on every stored / imported value (after migrate). All phase-2 slices and
+  `bests` have sanitizers (`src/app/slices/sanitize.ts`): finite clamped integers, known enums (grade, perk, mutator, map,
+  medal, palette), real calendar day keys, bounded code strings.
+- **Daily integrity.** A `?daily=` day scores only when it is today's UTC day (any day under `?test` / `?debug`); a run of
+  a day after today never scores; records and `lastScored` after today are dropped on boot and before recording
+  (`dropFuture`), and `currentStreak` ignores a future `lastScored`.
+- **One-shot run patch.** `Game.setNextRunConfig` now survives menu rebuilds (layer changes) and is dropped at run start,
+  so the first-run opening is no longer lost when the player changes mode, equips a perk or leaves a daily before START.
+- **Start screen** kicker shows the wave count of the run START plays; a single-option map row is hidden on phones; short
+  landscape compacts START / daily / Arsenal; the Arsenal header and tabs share one row there.

@@ -23,9 +23,16 @@ hold the ground to fire the Bastion Cannon and drag to aim · drag to pan, pinch
 tap Orbital, then drag and release. Both orientations work; landscape shows more. Install: Safari → Share → **Add to Home Screen**
 (Android Chrome: menu → **Install app**).
 
-20 waves + endless. Giant worm boss on waves 10 and 20.
+**Modes** (start screen strip, remembered): **Skirmish** (10 waves, default) or **Siege** (20 waves) × **Recruit / Veteran /
+Scorched**, plus optional **mutators** that multiply the score. Every mode continues into endless after the victory. Clean wins
+earn **medals** per map × length × difficulty. Giant worm boss on waves 10 and 20.
+**Arsenal** (start screen): spend **Cores** — earned by runs, medals, feats and the daily — on perks (equip up to 3 slots),
+mutator unlocks and colour palettes; the FEATS tab tracks achievements.
+**Daily Strike**: one seeded run per UTC day with fixed mutators; the first attempt counts (streak with a one-day grace per
+week, Cores bonus), later ones are practice. **SHARE** on the over screen copies a result with a `?c=` link that replays the
+same seed and options for a friend ("BEAT <score>").
 
-Dev: `npm test` (unit) · `npm run test:e2e` (`npm run e2e:mobile` for phones) · URL params `?seed=1&speed=2&wave=8&money=5000&autoplay&god`, `?stats` (local counters and event log).
+Dev: `npm test` (unit) · `npm run test:e2e` (`npm run e2e:mobile` for phones) · URL params `?seed=1&speed=2&wave=8&money=5000&autoplay&god`, `?map=scar&len=siege&diff=scorched&mut=swarm,glass`, `?daily=YYYY-MM-DD` (another day is practice only, except with `?test`/`?debug`), `?stats` (local counters and event log).
 
 `npm run icons` re-renders the app icons from the procedural mark in `scripts/make-icons.mjs`.
 `npm run build` ends with a bundle size report (warns above 400 KB gzip, fails above 600 KB; `npm run size` reprints it).
