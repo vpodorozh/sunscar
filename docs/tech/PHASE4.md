@@ -344,3 +344,36 @@ the bot. Property tests over 500 seeds.
    reviewed by eye; screenshot review of the start screen on phones (A–D add footer, meta and daily content); link
    preview checked against the absolute Pages URL (owner may supply a domain later).
 4. `npm run deploy`; tag `phase-4`. Hand the owner the section 8 checklist with the portal zips and media paths.
+
+### Integration record (P4-A–F, 2027-01-01)
+
+- **P4-F merge:** conflicts with P4-E's extraction resolved keeping both. The UI no longer shows sim `GEN_LABEL`:
+  `ui/names.ts mapName(id, seed?, short?)` maps `'gen'` to catalog keys `map.gen` / `map.gen.short` /
+  `map.gen.code` ("UNCHARTED {code}"), translated in all 9 locales; the sim name stays as the English fallback.
+- **Operation replays** (the P4-C/P4-D TODO) done: see P4-C deviations above. Rivals run codes now keep `mapSeed`.
+- **Gauntlet e2e deflake:** `p3-d-gauntlet` no longer measures sim progress over a fixed wait; it asserts the loop
+  state via the new read-only `__game.loopInfo()` (effective `timeScale`, speed, pause) and polls for sim progress.
+- **Cross-engine (WebKit 27.2 via `npx playwright install webkit`):** the V8 fixture verifies (VERIFIED) and WATCH
+  reaches the exact claim tick and score; a V8-recorded Uncharted operation replay (generated map + rule) verifies;
+  spoofed daily / operation links show UNVERIFIED. No `sim/math.ts` needed. The live-share tests stay Chromium-only
+  (clipboard permissions; requested per engine so WebKit contexts open).
+- **Portal builds:** the strip regex missed the annotated `pages-only:start (…)` marker, so zips kept the Pages
+  canonical / OG block and failed the checklist; fixed, both zips pass.
+- **Gate:** typecheck, vitest (849), balance (22 + 1 skipped), build, full Playwright (136 passed across chromium,
+  webkit, portal-sizes, iPhone 15 / Pixel 7 portrait + landscape; 38 skipped = SHOTS-only and Chromium-only cases),
+  offline e2e, `package:portals`, media regenerated (`node scripts/capture-media.ts`) and reviewed.
+- **Screenshots:** `tests/e2e/p4-shots.spec.ts` (`SHOTS=1`) → `docs/screenshots/phase4/` (curated), each scene also
+  runs the overflow check. Fix from review: on 641–900 px tall desktops the title scales with height so the update
+  chip is on screen without scrolling. Phones scroll the start screen by design (daily + operation cards).
+- **Security pass (Phase 4 inputs):** `innerHTML` / `elHtml` only receive static markup, catalog text and numbers;
+  replay / rivals / operation labels render via `textContent`. `#r=` is shape-checked and length-capped, decompression
+  and command count bounded, every header field validated (new: operation ≤ 100 000, rule ∈ `OP_RULE_IDS`, then bound
+  to the week). `?c=` is `[A-Za-z0-9_-]{4,64}`, canonical base64url, ids checked; `?mapseed` uint32; no URL parameter
+  selects an operation or a locale (locale comes from settings / `matchLocale` whitelist, portal locale likewise).
+  Portal SDK values are coerced (`!!muteAudio`, locale whitelisted). The worker reply is shape-checked
+  (`cleanResult`); the service worker's version reply is now length-bounded. Residual: the Pages origin is shared,
+  so another same-origin page could post `skipWaiting` to a waiting worker (it only activates an already-fetched
+  deploy); accepted.
+- **Known, not fixed:** on 360 px portrait a 5-digit Solite count (god/debug money) runs under the speed button
+  (`docs/media/portrait-3.png`); normal runs stay at 4 digits.
+
