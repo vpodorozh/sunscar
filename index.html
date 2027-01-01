@@ -12,12 +12,22 @@
     <link rel="manifest" href="./manifest.webmanifest" />
     <link rel="icon" type="image/svg+xml" href="./favicon.svg" />
     <link rel="apple-touch-icon" href="./apple-touch-icon.png" />
+    <!-- boot splash: painted before the script runs, removed on the first frame (features/embed.ts) -->
+    <style>
+      html, body { margin: 0; background: #150f0b; overscroll-behavior: none; }
+      #boot { position: fixed; inset: 0; z-index: 100; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px;
+        background: #150f0b; color: #f4e3c8; font-family: ui-sans-serif, system-ui, -apple-system, 'Helvetica Neue', Arial, sans-serif; }
+      #boot b { font-size: clamp(36px, 9vw, 72px); font-weight: 900; letter-spacing: -0.04em; line-height: 1; }
+      #boot span { font: 10px ui-monospace, 'SF Mono', Menlo, Consolas, monospace; letter-spacing: 0.3em; text-transform: uppercase; color: #ff8a1f; }
+    </style>
   </head>
   <body>
     <canvas id="game" tabindex="0"></canvas>
     <div id="hud"></div>
     <div id="hud-insets"></div>
     <div id="overlay"></div>
+    <div id="boot"><b>SUNSCAR</b><span>loading</span></div>
+    <noscript><style>#boot span { display: none; }</style><p style="position: fixed; z-index: 101; bottom: 24px; width: 100%; text-align: center; color: #f4e3c8">SUNSCAR needs JavaScript to run.</p></noscript>
     <script type="module" src="/src/main.ts"></script>
   </body>
 </html>

@@ -5,13 +5,15 @@
   "type": "module",
   "scripts": {
     "dev": "vite",
-    "build": "tsc --noEmit && vite build",
+    "build": "tsc --noEmit && vite build && node scripts/size-report.mjs",
+    "size": "node scripts/size-report.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
     "test:e2e": "playwright test",
     "e2e": "playwright test",
     "e2e:mobile": "playwright test mobile.spec.ts",
+    "shots": "SHOTS=1 playwright test --project=portal-sizes --grep @shots",
     "deploy": "bash scripts/deploy.sh"
   },
   "devDependencies": {

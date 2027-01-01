@@ -1,0 +1,29 @@
+/* Small mouse-driven frames (portal iframes, small windows): keep the HUD blocks from overlapping (P1-D).
+   Touch layouts have their own rules in styles.css. */
+@media (pointer: fine) and (max-width: 1140px) {
+  #hud > .build { left: calc(14px + var(--sa-l)); transform: none; }
+}
+
+@media (pointer: fine) and (max-width: 900px) {
+  #hud > .tl { width: 168px; padding: 8px 10px; }
+  #hud > .tl .sep { margin: 8px -10px 6px; }
+  #hud > .tl .money-n { font-size: 28px; }
+  #hud > .tc { padding: 6px 8px; }
+  #hud > .tc .tc-main { gap: 8px; }
+  #hud > .tc .wave-n { font-size: 28px; }
+  #hud .card { width: 72px; }
+}
+
+@media (pointer: fine) and (max-width: 780px) {
+  #hud > .tl { top: calc(8px + var(--sa-t)); left: calc(8px + var(--sa-l)); width: 152px; }
+  #hud > .tc { top: calc(8px + var(--sa-t)); }
+  #hud > .tr { top: calc(8px + var(--sa-t)); right: calc(8px + var(--sa-r)); padding: 4px; gap: 4px; }
+  #hud .sq { width: 38px; }
+  #hud > .build { left: calc(8px + var(--sa-l)); bottom: calc(8px + var(--sa-b)); padding: 4px; gap: 4px; }
+  #hud > .abil { right: calc(8px + var(--sa-r)); bottom: calc(8px + var(--sa-b)); padding: 4px; gap: 4px; }
+  #hud .card { width: 52px; height: 72px; padding: 6px 2px 4px; }
+  #hud .card .ico { width: 28px; height: 28px; }
+  #hud .ab, #hud .cannon { width: 58px; height: 72px; padding: 4px; }
+  #hud .cannon { width: 66px; }
+  #hud .ab .nm, #hud .cannon .nm { display: none; }
+}

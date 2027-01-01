@@ -1,8 +1,18 @@
+import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
+
+function buildId(): string {
+  try {
+    return execFileSync('git', ['rev-parse', '--short', 'HEAD'], { stdio: ['ignore', 'pipe', 'ignore'] }).toString().trim();
+  } catch {
+    return new Date().toISOString();
+  }
+}
 
 export default defineConfig({
   base: './',
-  build: { target: 'es2022', chunkSizeWarningLimit: 1500 },
+  define: { __BUILD_ID__: JSON.stringify(buildId()) },
+  build: { target: 'es2022', chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
   server: { port: 5173 },
   preview: { port: 4173 },
 });
