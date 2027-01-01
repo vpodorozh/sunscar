@@ -11,7 +11,7 @@ import type { BotRole, Branch, GameState, MapId, Turret, TurretType, Vec2 } from
 import type { Bot } from './index';
 
 /** Role sequence the auto-planner cycles through (a role with no available turret falls back to 'dps'). */
-export const BOT_ROLE_MIX: readonly BotRole[] = ['dps', 'dps', 'splash', 'control', 'dps', 'air', 'line', 'splash', 'dps', 'area', 'air', 'control'];
+export const BOT_ROLE_MIX: readonly BotRole[] = ['dps', 'dps', 'splash', 'control', 'dps', 'air', 'line', 'area', 'splash', 'dps', 'line', 'area', 'air', 'control'];
 /** Lane sample spacing (world units) for pad coverage scores. */
 export const LANE_SAMPLE_STEP = 2;
 
@@ -58,9 +58,14 @@ export function autoPlan(mapId: MapId, types: readonly TurretType[] = TURRET_TYP
   const free = new Set(map.pads.map((_, i) => i));
   const plan: [number, TurretType][] = [];
   const fallback = types.find((t) => TURRETS[t].botRole === 'dps') ?? types[0];
+  const seen = new Map<BotRole, number>();
   for (let i = 0; free.size > 0 && fallback !== undefined; i++) {
     const role = BOT_ROLE_MIX[i % BOT_ROLE_MIX.length]!;
-    const type = types.find((t) => TURRETS[t].botRole === role) ?? fallback;
+    // P3-B: turrets sharing a role (Lance / Rail, Arc / Stasis) take turns instead of the first one winning every slot
+    const same = types.filter((t) => TURRETS[t].botRole === role);
+    const n = seen.get(role) ?? 0;
+    seen.set(role, n + 1);
+    const type = same.length > 0 ? same[n % same.length]! : fallback;
     let best = -1;
     let bestN = -1;
     for (const id of free) {

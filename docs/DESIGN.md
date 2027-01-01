@@ -159,6 +159,32 @@ Six types, one job each. Levels 1–3 are linear; level 4 is a choice of branch 
 | 4A Cryo Lock | 300 | 50% | 11 | every 6 s, stuns all enemies in range 1.2 s (bosses 0.3 s) |
 | 4B Resonance | 300 | 50% | 12 | enemies in the field take +30% damage (does not stack) |
 
+**Rail Driver** (key 7, phase 3, Arsenal unlock 200 Cores) — slow ground-only hitscan line from the turret through its
+target out to full range; pierces the nearest `pierce` ground enemies within 1.3 u of the line (flyers ignored). Value
+depends on pad alignment with straight lane segments. Default target mode `first`. Data: `src/sim/data/turrets/rail.ts`.
+
+| Lvl | Cost | Dmg | Rate | Range | Pierce | AP | Notes |
+|---|---|---|---|---|---|---|---|
+| 1 | 220 | 85 | 0.35 | 30 | 4 | 0.5 | |
+| 2 | 180 | 140 | 0.38 | 32 | 5 | 0.5 | |
+| 3 | 280 | 220 | 0.40 | 34 | 6 | 0.6 | |
+| 4A Skewer | 460 | 340 | 0.42 | 38 | 14 | 1.0 | |
+| 4B Shockline | 460 | 210 | 0.40 | 34 | 7 | 0.6 | leaves a burning strip along the shot line for 3 s: 48 dps (ticks every 0.25 s) to ground enemies within 1.6 u |
+
+**Mine Layer** (key 8, phase 3, Arsenal unlock 200 Cores) — never fires. After 1 s with no ground target in range it
+lobs a mine onto a lane point in range every `seed` seconds (0.5 s arm time, farthest-from-other-mines of 4 seeded
+candidates), up to `cap` live mines. A mine detonates when a ground enemy's edge comes within `trigger`; every armed
+mine within `chain r` of a blast goes off 0.12 s later with damage × (1 + `bonus` × link depth, max 4 links). Selling
+the layer sets its mines off. Data: `src/sim/data/turrets/mine.ts`.
+
+| Lvl | Cost | Dmg | Splash r | Range | Cap | Seed s | Trigger | Chain r | Bonus | Notes |
+|---|---|---|---|---|---|---|---|---|---|---|
+| 1 | 150 | 60 | 3.0 | 14 | 4 | 0.8 | 1.6 | 5.0 | 0.25 | |
+| 2 | 120 | 90 | 3.2 | 15 | 5 | 0.7 | 1.6 | 5.0 | 0.25 | |
+| 3 | 200 | 130 | 3.4 | 16 | 6 | 0.6 | 1.6 | 5.5 | 0.30 | |
+| 4A Cluster Field | 360 | 75 | 2.6 | 17 | 14 | 0.3 | 1.4 | 4.5 | 0.35 | more, smaller mines |
+| 4B Tremor Charge | 360 | 220 | 4.2 | 16 | 5 | 0.7 | 1.8 | 6.0 | 0.30 | a burrowed boss trips the mine; each blast forces a burrowed boss within 9 u to surface (`forceSurface`) before the damage lands |
+
 Synergies by construction: Stasis + Mortar (clumping + longer in splash), Arc strips shields for Pulse, Lance + Sabot
 answer armor, Resonance multiplies everything, Overload chain-reacts through swarms.
 

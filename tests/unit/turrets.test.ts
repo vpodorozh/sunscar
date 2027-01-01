@@ -13,7 +13,8 @@ import { addTurret, arena, combat, dummy, ofType, originTurret, spawnEnemy, step
 
 const lost = (e: Enemy) => e.maxHp - e.hp;
 const small = { hp: 1e6, maxHp: 1e6 };
-const attackers = TURRET_TYPES.filter((t) => t !== 'stasis');
+// stasis is an aura; the Mine Layer (P3-B) never fires (its mines do the damage: tests/unit/turrets-p3.test.ts)
+const attackers = TURRET_TYPES.filter((t) => t !== 'stasis' && t !== 'mine');
 
 describe('fire cadence', () => {
   for (const type of attackers) {
