@@ -45,6 +45,18 @@ The run autosaves at every wave clear (**CONTINUE · WAVE N** on the start scree
 **EXPORT** gives a profile code for another device (**IMPORT**); **RESET** wipes it. The first visit plays a short
 guided opening.
 
+## Steam build
+
+The desktop build for Steam (Electron shell) is separate from the web game:
+
+- `npm run desktop:dev` runs it locally with the test AppID 480.
+- `npm run package:steam` writes unpacked Windows, macOS and Linux builds to `release/` (macOS only on a Mac);
+  `npm run steam:checklist` checks them and `npm run steam:upload` sends them through SteamPipe.
+- `npm run steam:achievements` regenerates the 35 achievement rows and icons; `npm run capture:steam` regenerates the
+  store assets in `steam/store/` from the real game (needs a GPU and ffmpeg).
+
+Release steps: [docs/STEAM_RELEASE.md](docs/STEAM_RELEASE.md). Technical plan: [docs/tech/STEAM.md](docs/tech/STEAM.md).
+
 ## Development
 
 ```bash

@@ -1,7 +1,7 @@
 // Regenerates the SUNSCAR icon set from one procedural mark (a striped dusk sun sinking behind a dune ridge and the
 // fortress, in the game palette): assets/icon.svg, public/favicon.svg and the PNGs in public/ (rendered with
 // Playwright's Chromium). Run: `npm run icons`.
-import { writeFileSync } from 'node:fs';
+import { mkdirSync, writeFileSync } from 'node:fs';
 import { dirname, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium } from '@playwright/test';
@@ -67,4 +67,50 @@ for (const [out, size, src] of pngs) {
   await page.screenshot({ path: resolve(root, out), omitBackground: true, clip: { x: 0, y: 0, width: size, height: size } });
   console.log(`${out} ${size}x${size}`);
 }
+// ── desktop and Steam icons (docs/tech/STEAM.md §4, §6) ──
+/** Square PNG bytes of `src` at `size`. */
+async function render(src, size, type = 'png') {
+  await page.setViewportSize({ width: size, height: size });
+  await page.setContent(`<html><body style="margin:0;background:transparent">${src.replace('<svg ', `<svg width="${size}" height="${size}" `)}</body></html>`);
+  return page.screenshot({ type, omitBackground: type === 'png', clip: { x: 0, y: 0, width: size, height: size }, ...(type === 'jpeg' ? { quality: 92 } : {}) });
+}
+mkdirSync(resolve(root, 'desktop/build'), { recursive: true });
+mkdirSync(resolve(root, 'steam/store'), { recursive: true });
+const u32 = (n) => { const b = Buffer.alloc(4); b.writeUInt32BE(n); return b; };
+
+writeFileSync(resolve(root, 'desktop/build/icon.png'), await render(rounded, 1024));
+
+// .icns: a header and one PNG per entry type
+const entries = [];
+for (const [type, size] of [['icp4', 16], ['icp5', 32], ['ic07', 128], ['ic08', 256], ['ic09', 512], ['ic10', 1024]]) {
+  const png = await render(rounded, size);
+  entries.push(Buffer.concat([Buffer.from(type), u32(png.length + 8), png]));
+}
+const body = Buffer.concat(entries);
+writeFileSync(resolve(root, 'desktop/build/icon.icns'), Buffer.concat([Buffer.from('icns'), u32(body.length + 8), body]));
+
+// .ico: directory of PNG images (Windows Vista and later)
+const sizes = [16, 24, 32, 48, 64, 128, 256];
+const images = [];
+for (const size of sizes) images.push(await render(rounded, size));
+const dir = Buffer.alloc(6 + 16 * sizes.length);
+dir.writeUInt16LE(1, 2);
+dir.writeUInt16LE(sizes.length, 4);
+let offset = dir.length;
+sizes.forEach((size, i) => {
+  const at = 6 + 16 * i;
+  dir.writeUInt8(size % 256, at);
+  dir.writeUInt8(size % 256, at + 1);
+  dir.writeUInt16LE(1, at + 4);
+  dir.writeUInt16LE(32, at + 6);
+  dir.writeUInt32LE(images[i].length, at + 8);
+  dir.writeUInt32LE(offset, at + 12);
+  offset += images[i].length;
+});
+const ico = Buffer.concat([dir, ...images]);
+writeFileSync(resolve(root, 'desktop/build/icon.ico'), ico);
+writeFileSync(resolve(root, 'steam/store/client_icon.ico'), ico);
+writeFileSync(resolve(root, 'steam/store/community_icon_184x184.jpg'), await render(svg({ rx: 0, scale: 1 }), 184, 'jpeg'));
+console.log('desktop/build/icon.{png,icns,ico} + steam/store community and client icons');
+
 await browser.close();
