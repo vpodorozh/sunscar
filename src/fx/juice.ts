@@ -4,7 +4,7 @@ import * as THREE from 'three';
 import { ENEMIES } from '../sim/data/enemies';
 import { orbitalRadius } from '../sim/abilities';
 import { mapOf } from '../sim/map';
-import type { EnemyType, GameEvent, GameState, Turret } from '../sim/types';
+import type { EnemyType, GameEvent, GameState, ProjectileKind, Turret } from '../sim/types';
 import type { CameraRig } from '../render/camera';
 import type { EnemyViews } from '../render/enemyViews';
 import type { Fortress } from '../render/fortress';
@@ -22,6 +22,8 @@ import { LightPool } from './lights';
 import { Particles, preset, tinted, type Preset } from './particles';
 import { activePalette, type FxPalette } from '../render/palette';
 import type { Trauma } from './shake';
+import { ENEMY_FX, PROJECTILE_FX, TURRET_FX } from './kinds';
+import type { DeathEvent, FxApi } from './kinds/types';
 
 // ---------- presets ----------
 const PR = {
@@ -130,6 +132,8 @@ export class Juice {
   private frameBudget = { spark: 0, smoke: 0, debris: 0, lights: 0, tracers: 0 };
   private readonly budget: JuiceBudget;
   private readonly baseLimits = { sparks: 0, smoke: 0, debris: 0 };
+  /** Helpers handed to phase-3 fx kinds (fx/kinds, PHASE3 §P3-0). */
+  readonly api: FxApi;
 
   constructor(private readonly d: JuiceDeps) {
     const b: JuiceBudget = { ...DESKTOP_BUDGET, ...d.budget };
@@ -142,6 +146,22 @@ export class Juice {
     this.debris = new Debris(d.nofx ? Math.min(96, b.debris) : b.debris, b.wrecks);
     this.lights = new LightPool(d.scene, b.lights);
     this.numbers = new DamageNumbers(d.hudRoot, (x, y, z, out) => d.rig.project(x, y, z, out), b.numbers);
+    this.api = {
+      particles: this.particles, smoke: this.smoke, debris: this.debris, ground: this.ground, lights: this.lights,
+      hitstop: d.hitstop, turrets: d.turrets, enemies: d.enemies, PR, budget: this.frameBudget,
+      turretById: (id) => this.turretById.get(id),
+      enemyPos: (id, x, z, out) => this.enemyPos(id, x, z, out),
+      tracer: (...a) => this.tracer(...a),
+      beam: (...a) => this.beam(...a),
+      explosion: (...a) => this.explosion(...a),
+      addTrauma: (a, x, z) => this.addTrauma(a, x, z),
+      stop: (ms, boss) => this.stop(ms, boss),
+      postFlash: (a, c) => this.postFlash(a, c),
+      chroma: (a) => { this.chroma = Math.max(this.chroma, a); },
+      after: (t, fn) => this.after(t, fn),
+      deathSmall: (e, pos) => this.deathSmall(e, pos),
+      deathHeavy: (e, pos) => this.deathHeavy(e, pos),
+    };
     this.baseLimits.sparks = this.particles.limit;
     this.baseLimits.smoke = this.smoke.limit;
     this.baseLimits.debris = this.debris.limit;
@@ -329,12 +349,20 @@ export class Juice {
         case 'combo': if (e.callout) this.edge.setRGB(0.55, 0.22, 0.02); break;
         case 'waveStart': if (e.boss) this.edge.setRGB(0.6, 0.02, 0.0); break;
         case 'gameOver': this.postFlash(e.won ? 0.4 : 0.25, e.won ? 0xffe0a0 : 0xff3b30); break;
+        // reserved phase-3 events → the owning entity's fx kind (fx/kinds/types.ts)
+        case 'surface': ENEMY_FX[e.type]?.onEvent?.(this.api, e, s); break;
+        case 'split': ENEMY_FX.splitter?.onEvent?.(this.api, e, s); break;
+        case 'wallHit': ENEMY_FX.bulwark?.onEvent?.(this.api, e, s); break;
+        case 'plateBreak': case 'podLaunch': ENEMY_FX.colossus?.onEvent?.(this.api, e, s); break;
+        case 'mineSeed': TURRET_FX.mine?.onEvent?.(this.api, e, s); break;
         default: break;
       }
     }
   }
 
   private onFire(e: Extract<GameEvent, { t: 'fire' }>, s: GameState): void {
+    const kind = TURRET_FX[e.type];
+    if (kind?.onFire) { kind.onFire(this.api, e, s); return; }
     const tv = this.d.turrets;
     const mz = this.v2;
     const p = this.particles;
@@ -455,6 +483,8 @@ export class Juice {
   }
 
   private onExplode(e: Extract<GameEvent, { t: 'explode' }>, s: GameState): void {
+    const kind = PROJECTILE_FX[e.kind as ProjectileKind];
+    if (kind?.onExplode) { kind.onExplode(this.api, e, s); return; }
     const p = this.particles;
     switch (e.kind) {
       case 'mortar': {
@@ -540,28 +570,16 @@ export class Juice {
     for (let i = 0; i < motes; i++) {
       p.emit(Math.random() < 0.6 ? PR.moteO : PR.moteB, pos.x, pos.y + 0.5, pos.z, (Math.random() - 0.5) * 6, 3 + Math.random() * 4, (Math.random() - 0.5) * 6, 3, 1, 0.4 + Math.random() * 0.15);
     }
-    if (SMALL[e.type]) {
-      p.emit(PR.redPop, pos.x, pos.y, pos.z, 0, 0, 0, 0.09, ok ? 1.6 : 1);
-      if (this.frameBudget.debris > 0) { this.debris.spawn(pos.x, pos.y, pos.z, 10 * dm, 7 * sp, 0x4a3038, e.type === 'scuttler' ? 0.18 : 0.26, 0.9, 0.9, 1.1); this.frameBudget.debris -= 10 * dm; }
-      if (this.frameBudget.spark > 0) { p.burst(PR.spark, 8, pos.x, pos.y, pos.z, 6, 14 * sp, 0.35, { up: 0.6 }); this.frameBudget.spark -= 8; }
-      if (ok) {
-        this.ground.ring(pos.x, pos.z, 0.3, 3, 0.25, 0xff2e4d, 1.5, 0.3);
-        p.burst(PR.redPop, 4, pos.x, pos.y, pos.z, 4, 8, 0.15);
-      }
-      if (e.flying) this.smoke.emit(PR.darkSmoke, pos.x, pos.y, pos.z, 0, -1, 0, 1, 0.7);
-      this.addTrauma(0.02, pos.x, pos.z);
+    const kindFx = ENEMY_FX[e.type];
+    if (kindFx) {
+      if (kindFx.onDeath) kindFx.onDeath(this.api, e, pos);
+      else this.deathSmall(e, pos);
       return;
     }
+    if (SMALL[e.type]) { this.deathSmall(e, pos); return; }
     switch (e.type) {
       case 'crawler':
-      case 'gunship': {
-        this.explosion(pos.x, pos.y - 0.5, pos.z, 3, 0.9, { scorch: !e.flying, debrisColor: 0x2b1d24 });
-        this.debris.spawn(pos.x, pos.y, pos.z, 24 * dm, 9 * sp, 0x3a262e, 0.45, 1);
-        p.burst(PR.fire, 18, pos.x, pos.y, pos.z, 2, 7, 0.6, { up: 0.6 });
-        this.debris.wreck(pos.x, pos.z, 6);
-        this.addTrauma(0.1, pos.x, pos.z);
-        break;
-      }
+      case 'gunship': this.deathHeavy(e, pos); break;
       case 'walker': {
         const yaw = this.d.enemies.yawOf(e.id);
         this.d.enemies.addCorpse('walker', pos.x, pos.z, yaw, 0.25);
@@ -614,6 +632,35 @@ export class Juice {
       }
       default: break;
     }
+  }
+
+  /** Built-in small death: chitin pop, debris, sparks (scuttler / raider / shieldbearer / flitwing). */
+  private deathSmall(e: DeathEvent, pos: THREE.Vector3): void {
+    const p = this.particles;
+    const ok = e.overkill;
+    const dm = ok ? 2 : 1;
+    const sp = ok ? 1.8 : 1;
+    p.emit(PR.redPop, pos.x, pos.y, pos.z, 0, 0, 0, 0.09, ok ? 1.6 : 1);
+    if (this.frameBudget.debris > 0) { this.debris.spawn(pos.x, pos.y, pos.z, 10 * dm, 7 * sp, 0x4a3038, e.type === 'scuttler' ? 0.18 : 0.26, 0.9, 0.9, 1.1); this.frameBudget.debris -= 10 * dm; }
+    if (this.frameBudget.spark > 0) { p.burst(PR.spark, 8, pos.x, pos.y, pos.z, 6, 14 * sp, 0.35, { up: 0.6 }); this.frameBudget.spark -= 8; }
+    if (ok) {
+      this.ground.ring(pos.x, pos.z, 0.3, 3, 0.25, 0xff2e4d, 1.5, 0.3);
+      p.burst(PR.redPop, 4, pos.x, pos.y, pos.z, 4, 8, 0.15);
+    }
+    if (e.flying) this.smoke.emit(PR.darkSmoke, pos.x, pos.y, pos.z, 0, -1, 0, 1, 0.7);
+    this.addTrauma(0.02, pos.x, pos.z);
+  }
+
+  /** Built-in heavy death: fireball, debris and a burning wreck (crawler / gunship). */
+  private deathHeavy(e: DeathEvent, pos: THREE.Vector3): void {
+    const p = this.particles;
+    const dm = e.overkill ? 2 : 1;
+    const sp = e.overkill ? 1.8 : 1;
+    this.explosion(pos.x, pos.y - 0.5, pos.z, 3, 0.9, { scorch: !e.flying, debrisColor: 0x2b1d24 });
+    this.debris.spawn(pos.x, pos.y, pos.z, 24 * dm, 9 * sp, 0x3a262e, 0.45, 1);
+    p.burst(PR.fire, 18, pos.x, pos.y, pos.z, 2, 7, 0.6, { up: 0.6 });
+    this.debris.wreck(pos.x, pos.z, 6);
+    this.addTrauma(0.1, pos.x, pos.z);
   }
 
   private trauma1(): void { this.d.trauma.add(1.0, 0); }
@@ -669,7 +716,9 @@ export class Juice {
     const trail = palettePresets(activePalette()).trail;
     for (const pr of s.projectiles) {
       const y = projectileHeight(pr);
-      if (pr.kind === 'cannon') {
+      const kindTrail = PROJECTILE_FX[pr.kind]?.trail;
+      if (kindTrail) kindTrail(this.api, pr, y);
+      else if (pr.kind === 'cannon') {
         p.emit(trail, pr.x, y, pr.z, 0, 0, 0, 0.18, 0.7);
         if (Math.random() < 0.6) this.smoke.emit(PR.smoke, pr.x, y, pr.z, 0, 0.5, 0, 0.8, 0.5);
       } else if (pr.kind === 'mortar') {

@@ -2,7 +2,9 @@
 // slot purchase, unlock purchase (mutators, cosmetic palettes; phase 3 appends turrets and maps). Pure functions over
 // the `arsenal` slice; every Core movement goes through grantCores (emits `cores_changed`).
 import { PERK_SLOT_CAP, PERKS } from '../sim/data/perks';
-import { isPerkId, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
+import { TURRETS } from '../sim/data/turrets';
+import { isMapId, isPerkId, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
+import { getMap, isMapRegistered } from '../sim/map';
 import type { MutatorId, PerkId } from '../sim/types';
 import { FX_PALETTES, PALETTE_IDS, type PaletteId } from '../render/palette';
 import type { AppBus, Medal } from './bus';
@@ -29,14 +31,45 @@ export const EARN = {
   feat: { 1: 5, 2: 10, 3: 20 } as Record<1 | 2 | 3, number>,
 } as const;
 
-export type UnlockKind = 'mutator' | 'palette';
+export type UnlockKind = 'mutator' | 'palette' | 'turret' | 'map';
 export interface UnlockDef { id: string; kind: UnlockKind; price: number; free: boolean }
 
-/** Every buyable unlock (phase 3 appends turrets 200 and maps 150). Perks are separate (PERKS). */
+/** Phase-3 content prices (PHASE2 §C.2): turrets 200, maps 150. */
+export const TURRET_UNLOCK_PRICE = 200;
+export const MAP_UNLOCK_PRICE = 150;
+/** Phase-3 content behind the Arsenal (P3-0). Listed / buyable only once the content is available (contentListed). */
+export const CONTENT_UNLOCKS = {
+  turrets: ['rail', 'mine'] as const,
+  maps: ['glasspan', 'twinmaw'] as const,
+};
+
+/** Every buyable unlock. Perks are separate (PERKS). */
 export const UNLOCKS: Readonly<Record<string, UnlockDef>> = Object.fromEntries([
   ...MUTATOR_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'mutator', price: MUTATOR_PRICE, free: FREE_MUTATORS.includes(id) }]),
   ...PALETTE_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'palette', price: FX_PALETTES[id].price, free: FX_PALETTES[id].price === 0 }]),
+  ...CONTENT_UNLOCKS.turrets.map((id): [string, UnlockDef] => [id, { id, kind: 'turret', price: TURRET_UNLOCK_PRICE, free: false }]),
+  ...CONTENT_UNLOCKS.maps.map((id): [string, UnlockDef] => [id, { id, kind: 'map', price: MAP_UNLOCK_PRICE, free: false }]),
 ]);
+
+/**
+ * Is an unlock offered in the Arsenal? Mutators and palettes always; a phase-3 turret once its def is `available`,
+ * a phase-3 map once it is registered (so nobody can buy content that is not in the build yet).
+ */
+export function contentListed(u: UnlockDef): boolean {
+  if (u.kind === 'turret') return TURRETS[u.id as keyof typeof TURRETS]?.available === true;
+  if (u.kind === 'map') return isMapId(u.id) && isMapRegistered(u.id);
+  return true;
+}
+
+/** Phase-3 content the Arsenal lists (available only), turrets first. */
+export function listedContent(): { id: string; kind: 'turret' | 'map'; name: string; price: number }[] {
+  return Object.values(UNLOCKS)
+    .filter((u): u is UnlockDef & { kind: 'turret' | 'map' } => (u.kind === 'turret' || u.kind === 'map') && contentListed(u))
+    .map((u) => ({
+      id: u.id, kind: u.kind, price: u.price,
+      name: u.kind === 'turret' ? TURRETS[u.id as keyof typeof TURRETS].name : getMap(u.id as Parameters<typeof getMap>[0]).name,
+    }));
+}
 
 export type Fail = 'unknown' | 'owned' | 'cores' | 'locked' | 'slots' | 'max' | 'equipped';
 export type ArsenalResult = { ok: true } | { ok: false; reason: Fail };
@@ -117,7 +150,7 @@ export function unequip(profile: Profile, id: PerkId): ArsenalResult {
 /** Buy a mutator / palette unlock. */
 export function buyUnlock(profile: Profile, bus: AppBus, id: string): ArsenalResult {
   const u = UNLOCKS[id];
-  if (!u) return fail('unknown');
+  if (!u || !contentListed(u)) return fail('unknown');
   const d = arsenalSlice(profile).get();
   if (unlockedIn(d, id)) return fail('owned');
   if (d.cores < u.price) return fail('cores');

@@ -1,14 +1,14 @@
 // Mouse/keyboard → picking → commands, plus camera controls. Touch goes through the gesture recognizer
 // (MOBILE §A1): touch acts on release, mouse acts on press.
 import { PAD_PICK_RADIUS } from '../sim/constants';
-import { TURRET_TYPES } from '../sim/data/turrets';
+import { turretForHotkey } from './buildBar';
 import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
 import { GestureRecognizer, type GestureHandler } from './gestures';
 
 export type KeyAction =
   | 'forward' | 'back' | 'left' | 'right'
-  | 'build1' | 'build2' | 'build3' | 'build4' | 'build5' | 'build6'
+  | 'build1' | 'build2' | 'build3' | 'build4' | 'build5' | 'build6' | 'build7' | 'build8'
   | 'upgrade' | 'branchA' | 'branchB' | 'sell' | 'target' | 'orbital' | 'overcharge'
   | 'next' | 'speed' | 'pause' | 'cancel' | 'mute' | 'home';
 
@@ -16,8 +16,8 @@ export type KeyAction =
 const KEYMAP: Record<string, KeyAction> = {
   KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right',
   ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right',
-  Digit1: 'build1', Digit2: 'build2', Digit3: 'build3', Digit4: 'build4', Digit5: 'build5', Digit6: 'build6',
-  Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6',
+  Digit1: 'build1', Digit2: 'build2', Digit3: 'build3', Digit4: 'build4', Digit5: 'build5', Digit6: 'build6', Digit7: 'build7', Digit8: 'build8',
+  Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6', Numpad7: 'build7', Numpad8: 'build8',
   KeyU: 'upgrade', KeyZ: 'branchA', KeyC: 'branchB', KeyX: 'sell', KeyT: 'target', KeyQ: 'orbital', KeyE: 'overcharge',
   Space: 'next', KeyF: 'speed', KeyP: 'pause', Escape: 'cancel', KeyM: 'mute', Home: 'home',
 };
@@ -27,7 +27,7 @@ const PAN_ACTIONS: ReadonlySet<KeyAction> = new Set<KeyAction>(['forward', 'back
 /** Action for a key event. `key` is only used for digits when `code` is empty (some mobile keyboards). */
 export function keyAction(code: string, key: string): KeyAction | null {
   if (code) return Object.hasOwn(KEYMAP, code) ? KEYMAP[code]! : null;
-  return /^[1-6]$/.test(key) ? (`build${key}` as KeyAction) : null;
+  return /^[1-8]$/.test(key) ? (`build${key}` as KeyAction) : null;
 }
 
 /** Keys typed into form controls never reach the game shortcuts. */
@@ -293,7 +293,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     if (!action || (e.repeat && !PAN_ACTIONS.has(action))) return;
     const focus = game.focusTurret();
     if (action.startsWith('build')) {
-      const type = TURRET_TYPES[Number(action.slice(5)) - 1]!;
+      const type = turretForHotkey(Number(action.slice(5)), game.params, ui.lockedTurrets);
+      if (!type) return;
       const pad = ui.hoverPad ?? ui.selectedPad;
       if (pad !== null && game.state.pads[pad]!.turretId === null) {
         game.placeTurret(pad, type);

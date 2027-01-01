@@ -5,10 +5,23 @@ import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from './ids';
 export type { GameEvent };
 export type { DifficultyId, LengthId, MapId, MutatorId, PerkId };
 
-export type TurretType = 'pulse' | 'mortar' | 'arc' | 'lance' | 'flak' | 'stasis';
+/**
+ * Turret ids. 'rail' | 'mine' are reserved for phase 3 (P3-0, OVERVIEW C-7): their defs exist with
+ * `available: false` until P3-B flips them. Registry: sim/data/turrets (defs), sim/kinds/turrets (behaviour).
+ */
+export type TurretType = 'pulse' | 'mortar' | 'arc' | 'lance' | 'flak' | 'stasis' | 'rail' | 'mine';
 export type Branch = 'A' | 'B';
+/**
+ * Enemy ids. 'splitter' | 'jammer' | 'burrower' | 'bulwark' (P3-C) and 'colossus' (Sand Colossus boss, P3-E) are
+ * reserved stubs with `available: false`. Registry: sim/data/enemies (defs), sim/kinds/enemies (hooks), sim/bosses.
+ */
 export type EnemyType =
-  | 'scuttler' | 'raider' | 'shieldbearer' | 'crawler' | 'flitwing' | 'gunship' | 'walker' | 'leviathan';
+  | 'scuttler' | 'raider' | 'shieldbearer' | 'crawler' | 'flitwing' | 'gunship' | 'walker' | 'leviathan'
+  | 'splitter' | 'jammer' | 'burrower' | 'bulwark' | 'colossus';
+/** Projectile kinds; 'rail' (Shockline burning strip) and 'mine' are reserved for P3-B. Registry: sim/kinds/projectiles. */
+export type ProjectileKind = 'mortar' | 'bomblet' | 'flak' | 'missile' | 'cannon' | 'rail' | 'mine';
+/** Bot knowledge of a turret (P3-0 bot split): the auto-planner mixes roles when a map has no hand-written botPlan. */
+export type BotRole = 'dps' | 'splash' | 'air' | 'control' | 'line' | 'area';
 export type LaneId = 'A' | 'B' | 'N' | 'S';
 export type TargetMode = 'first' | 'last' | 'strongest' | 'weakest' | 'closest';
 export type Phase = 'menu' | 'countdown' | 'playing' | 'won' | 'lost'; // pause is a loop concern
@@ -40,8 +53,11 @@ export interface MapDef {
   storm: 'table' | 'alternate';
   /** First-run opening: free turrets [padId, type]. */
   opening: [number, TurretType][];
-  /** Greedy bot build order [padId, type]; covers every pad once. */
-  botPlan: [number, TurretType][];
+  /**
+   * Greedy bot build order [padId, type]; covers every pad once. Optional (P3-0): absent or empty, the bot derives a
+   * plan from lane coverage × turret botRole (sim/bot/build.ts autoPlan).
+   */
+  botPlan?: [number, TurretType][];
 }
 
 /**
@@ -90,19 +106,45 @@ export interface TurretLevelStats {
   spinUp?: number; ramp?: { perHit: number; max: number }; pierceLine?: boolean;
   bomblets?: { count: number; scatter: number }; salvo?: number;
   overload?: { pct: number; cap: number; radius: number };
+  // ---- reserved for P3-B (Rail Driver / Mine Layer). P3-B may reshape THIS block only (no other types.ts edit). ----
+  /** Rail: enemies pierced per shot (absent = all on the line). */
+  pierce?: number;
+  /** Rail Shockline: burning strip left along the shot line. */
+  strip?: { dps: number; duration: number; width: number };
+  /** Mine Layer: seeding and detonation. */
+  mines?: { cap: number; trigger: number; idleDelay: number; seedInterval: number; chainRadius: number; chainBonus: number };
+  /** Mine Layer Tremor Charge: detonations force a burrowed boss within this radius to surface (BossBehavior.forceSurface). */
+  tremorRadius?: number;
 }
 
 export interface TurretDef {
-  type: TurretType; hotkey: number; canHitAir: boolean; canHitGround: boolean; airFirst: boolean;
-  defaultMode: TargetMode; delivery: 'hitscan' | 'lob' | 'homing' | 'chain' | 'beam' | 'aura';
+  type: TurretType;
+  /** false = reserved stub: not buildable (placeTurret 'invalid'), not in TURRET_TYPES, build bar, bot or feats. */
+  available: boolean;
+  botRole: BotRole;
+  hotkey: number; canHitAir: boolean; canHitGround: boolean; airFirst: boolean;
+  defaultMode: TargetMode; delivery: 'hitscan' | 'lob' | 'homing' | 'chain' | 'beam' | 'aura' | 'line' | 'seed';
   levels: [TurretLevelStats, TurretLevelStats, TurretLevelStats];
   branches: { A: TurretLevelStats; B: TurretLevelStats };
   branchNames: { A: string; B: string };
+  /** Extra one-line branch copy for the turret panel (data-driven; phase-3 turrets). */
+  branchBlurb?: { A: string; B: string };
   name: string;
 }
 
 export interface EnemyDef {
-  type: EnemyType; hp: number; shield: number; armor: number; speed: number;
+  type: EnemyType;
+  /** Display name (boss callout, wave preview titles). */
+  name: string;
+  /** false = reserved stub: never in ENEMY_TYPES, endless weights or wave tables. */
+  available: boolean;
+  /** Endless generator weight (aggregated by sim/data/enemies in registry order); absent = never rolled. */
+  endlessWeight?: number;
+  /** Spawns burrowed (Leviathan; P3-C Burrower). `Enemy.burrowed` = untargetable and immune, for any type. */
+  spawnBurrowed?: boolean;
+  /** Lane speed while burrowed (absent: `speed`). */
+  burrowSpeed?: number;
+  hp: number; shield: number; armor: number; speed: number;
   mass: number; // Infinity = knockback immune
   bounty: number; leak: number; flying: boolean; boss: boolean; radius: number;
 }
@@ -127,8 +169,10 @@ export interface Enemy {
   dist: number; offset: number; x: number; z: number; // x,z derived each step
   hp: number; maxHp: number; shield: number; maxShield: number;
   slow: number; stunT: number; resonance: boolean; sinceHit: number;
-  burrowed: boolean; cycleT: number; // boss only
+  burrowed: boolean; cycleT: number; // burrowed: untargetable + immune (any type); cycleT: boss / hook timer
   lastHitBy: number; // turret id, -1 = player
+  /** Per-kind scratch state (P3-0): plain numbers only, serialised; keys are owned by the entity's kind file. */
+  data?: Record<string, number>;
   // kill bookkeeping, set by the killing blow, consumed in the deaths phase
   killSrc: string; overkill: boolean; overloadMark: boolean;
 }
@@ -139,13 +183,17 @@ export interface Turret {
   targetId: number; rampHits: number; spin: number; idleT: number; pulseT: number; aim: number; // aim = yaw for views (atan2(dx, dz))
   rampTarget: number; // target of the previous shot (Prism ramp)
   x: number; z: number;
+  /** Per-kind scratch state (P3-0): plain numbers only, serialised; keys are owned by the turret's kind file. */
+  data?: Record<string, number>;
 }
 
 export interface Projectile {
-  id: number; kind: 'mortar' | 'bomblet' | 'flak' | 'missile' | 'cannon';
+  id: number; kind: ProjectileKind;
   ownerId: number; x: number; z: number; tx: number; tz: number; targetId: number;
   t: number; flightTime: number; speed: number; stats: TurretLevelStats;
   ox: number; oz: number; // launch point, for views
+  /** Per-kind scratch state (P3-0): plain numbers only, serialised; keys are owned by the projectile's kind file. */
+  data?: Record<string, number>;
 }
 
 export interface Abilities {
@@ -181,6 +229,10 @@ export interface GameState {
   gameOverEmitted: boolean;
   /** Run modifiers built from config at createGame (buildMods); serialised with the state. */
   mods: RunMods;
+  /** P3-A (`MapDef.storm === 'alternate'`): ground lane the current storm sweeps; absent = whole map (table storms). */
+  stormSide?: LaneId;
+  /** P3-D Gauntlet boon draft; absent / null = no draft open. Option ids are P3-D's BoonId strings. */
+  draft?: { options: string[]; wave: number } | null;
 }
 
 export interface GameConfig {

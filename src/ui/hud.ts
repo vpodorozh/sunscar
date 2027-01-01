@@ -3,12 +3,14 @@
 // Plain DOM; text nodes and classes change only when their value changes.
 import { orbitalCooldown, overchargeActive, overchargeCooldown } from '../sim/abilities';
 import { CANNON_LEVELS } from '../sim/data/abilities';
-import { TURRETS, TURRET_TYPES } from '../sim/data/turrets';
+import { ENEMIES } from '../sim/data/enemies';
+import { TURRETS } from '../sim/data/turrets';
 import { buildCost, earlyCallBonus } from '../sim/economy';
 import { finalWaveOf } from '../sim/score';
 import { pregameCountdown } from '../sim/state';
-import { nextWaveTimer } from '../sim/waves';
+import { nextWaveTimer, waveDefFor } from '../sim/waves';
 import type { GameEvent, Result, TurretType } from '../sim/types';
+import { barTurrets } from '../app/buildBar';
 import type { Game } from '../app/game';
 import { el, elHtml, Flag, retrigger, Text } from './dom';
 import { Flyers } from './flyers';
@@ -17,6 +19,7 @@ import { Screens } from './screens';
 import { TurretPanel } from './turretPanel';
 import { WavePreview } from './wavePreview';
 import './styles.css';
+import './css/buildbar.css';
 
 export interface HudHooks {
   toggleMute(): void;
@@ -52,7 +55,9 @@ export class Hud {
   private pauseFlag: Flag;
   private muteBtn: HTMLButtonElement;
   private muteLast: boolean | null = null;
-  private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag; cost: Text }>();
+  private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag; locked: Flag; cost: Text }>();
+  private bar!: HTMLElement;
+  private lockedSeen: ReadonlySet<TurretType> | null = null;
   private orb: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private over: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private cannonBtn: HTMLButtonElement;
@@ -146,15 +151,18 @@ export class Hud {
     tr.append(speedBtn, pauseBtn, this.muteBtn, recenter);
 
     // ---- bottom-center: build bar ----
-    const bar = el('div', { class: 'blk build' });
-    for (const type of TURRET_TYPES) {
+    // cards from the turret registry (P3-0); > 6 visible cards switch the phone layouts (styles.css `.build.many`)
+    const bar = el('div', { class: 'blk build', 'data-testid': 'build-bar' });
+    this.bar = bar;
+    for (const type of barTurrets(game.params)) {
       const def = TURRETS[type];
       const b = el('button', { class: `card t-${type}`, 'data-testid': `build-${type}`, title: `${def.name} (${def.hotkey})` });
       b.innerHTML = `<kbd>${def.hotkey}</kbd><span class="ico">${TURRET_ICON[type]}</span><span class="nm">${def.name.replace(' Cannon', '').replace(' Emitter', '').replace(' Battery', '').toUpperCase()}</span><span class="cost num">${def.levels[0].cost}</span>`;
       b.addEventListener('click', () => this.onCard(type));
       bar.appendChild(b);
-      this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed'), cost: new Text(b.querySelector<HTMLElement>('.cost')!) });
+      this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed'), locked: new Flag(b, 'locked'), cost: new Text(b.querySelector<HTMLElement>('.cost')!) });
     }
+    this.syncLocks(game.ui.lockedTurrets);
 
     // ---- bottom-right: abilities + cannon ----
     const ab = el('div', { class: 'blk abil' });
@@ -217,6 +225,24 @@ export class Hud {
     return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
+  /** Boss callout: the first boss of the wave by name (LEVIATHAN, SAND COLOSSUS). */
+  private bossName(wave: number): string {
+    const g = waveDefFor(this.game.state, wave).groups.find((x) => ENEMIES[x.type].boss);
+    return (g ? ENEMIES[g.type].name : 'Boss').toUpperCase();
+  }
+
+  /** Hide Arsenal-locked cards; tag the bar with its visible card count. */
+  private syncLocks(locked: ReadonlySet<TurretType>): void {
+    this.lockedSeen = locked;
+    let n = 0;
+    for (const [type, c] of this.cards) {
+      c.locked.set(locked.has(type));
+      if (!locked.has(type)) n++;
+    }
+    this.bar.dataset.cards = String(n);
+    this.bar.classList.toggle('many', n > 6);
+  }
+
   private onCard(type: TurretType): void {
     const ui = this.game.ui;
     const pad = ui.selectedPad;
@@ -270,7 +296,7 @@ export class Hud {
           if (e.callout) this.showCallout(e.callout, 'combo');
           break;
         case 'waveStart':
-          if (e.boss) this.showCallout('LEVIATHAN', 'boss');
+          if (e.boss) this.showCallout(this.bossName(e.wave), 'boss');
           else if (e.storm) this.showCallout('SANDSTORM', 'storm');
           else this.showCallout(`WAVE ${e.wave}`, 'wave');
           break;
@@ -357,6 +383,7 @@ export class Hud {
       this.muteBtn.classList.toggle('on', ui.muted);
     }
 
+    if (ui.lockedTurrets !== this.lockedSeen) this.syncLocks(ui.lockedTurrets);
     for (const [type, c] of this.cards) {
       const cost = buildCost(s, type); // mods: buildCostMult (run price, not the table price)
       c.cost.set(String(cost));

@@ -2,11 +2,13 @@
 import {
   BOSS_STUN_CAP, OVERKILL_FRACTION, RESONANCE_MULT, SHIELD_BREAK_STAGGER, SPLASH_EDGE, SPLASH_INNER,
 } from './constants';
-import { ENEMIES } from './data/enemies';
+import { ENEMIES, ENEMY_TYPES } from './data/enemies';
+import { BOSSES } from './bosses';
 import { emit } from './events';
+import { ENEMY_HOOKS } from './kinds/enemies';
 import { dist2 } from './math';
 import { enemyArmor, updateEnemyPosition } from './enemies';
-import type { Enemy, GameState, TurretType } from './types';
+import type { Enemy, EnemyType, GameState, TurretType } from './types';
 
 export type HitSrc = TurretType | 'cannon' | 'orbital' | 'overload';
 
@@ -18,6 +20,26 @@ export interface DamageOpts {
   armorPierce?: number;
   falloff?: number;
   overload?: boolean; // kills get chain-explosion mark
+  /** Set by applySplash for its hits (EnemyHooks.interceptDamage: splash bypasses the Bulwark wall). */
+  splash?: boolean;
+}
+
+let interceptorTypes: EnemyType[] | null = null;
+/** Available enemy types with an interceptDamage hook (computed once; registries are static per build). */
+function interceptors(): EnemyType[] {
+  return (interceptorTypes ??= ENEMY_TYPES.filter((t) => ENEMY_HOOKS[t].interceptDamage !== undefined));
+}
+
+/** P3-0 hook: let live interceptor enemies (Bulwark) absorb part of a hit on `e`. Identity while none exist. */
+function intercept(s: GameState, e: Enemy, d: number, o: DamageOpts): number {
+  const types = interceptors();
+  if (types.length === 0) return d;
+  for (const x of s.enemies) {
+    if (d <= 0) break;
+    if (x === e || x.hp <= 0 || !types.includes(x.type)) continue;
+    d = ENEMY_HOOKS[x.type].interceptDamage!(s, x, e, d, o);
+  }
+  return d;
 }
 
 /**
@@ -30,6 +52,9 @@ export function applyDamage(s: GameState, e: Enemy, base: number, o: DamageOpts)
   const shieldMult = o.shieldMult ?? 1;
   const ap = o.armorPierce ?? 0;
   let d = base * (def.flying ? (o.airMult ?? 1) : 1) * (e.resonance ? RESONANCE_MULT : 1) * (o.falloff ?? 1);
+  d = intercept(s, e, d, o); // P3-0 hook: EnemyHooks.interceptDamage
+  if (def.boss) { const b = BOSSES[e.type]; if (b?.onHit) d = b.onHit(s, e, d, o); } // P3-0 hook: BossBehavior.onHit
+  if (d <= 0) return 0;
   let dealt = 0;
   let hitShield = false;
   e.sinceHit = 0;
@@ -96,6 +121,7 @@ export function applySplash(s: GameState, x: number, z: number, r: number, base:
     if (d2 > r2) continue;
     const f = splashFalloff(Math.sqrt(d2), r);
     o.falloff = f;
+    o.splash = true;
     applyDamage(s, e, base, o);
     if (e.hp <= 0) kills++;
     else {
@@ -104,6 +130,7 @@ export function applySplash(s: GameState, x: number, z: number, r: number, base:
     }
   }
   o.falloff = 1;
+  o.splash = false;
   return kills;
 }
 

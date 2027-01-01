@@ -14,7 +14,7 @@ import { ArsenalView } from '../../ui/arsenal';
 import { el } from '../../ui/dom';
 import {
   activePerks, buyPerk, buySlot, buyUnlock, equip, medalCores, MUTATOR_ORDER, nextSlotPrice, PERK_ORDER, perkPrice, runCores,
-  sanitizeArsenal, setPalette, SLOT_PRICES, UNLOCKS, unequip, unlockedIn, type ArsenalResult,
+  sanitizeArsenal, setPalette, SLOT_PRICES, UNLOCKS, unequip, unlockedIn, contentListed, listedContent, type ArsenalResult,
 } from '../arsenal';
 import type { CoresReason } from '../bus';
 import { featCores, lifetimeOf } from '../feats';
@@ -39,7 +39,7 @@ export function canBuySomething(d: Readonly<ArsenalData>): boolean {
   if (PERK_ORDER.some((id) => !d.perks.includes(id) && perkPrice(id) <= d.cores)) return true;
   const slot = nextSlotPrice(d);
   if (slot !== null && slot <= d.cores) return true;
-  return Object.values(UNLOCKS).some((u) => !unlockedIn(d, u.id) && u.price <= d.cores);
+  return Object.values(UNLOCKS).some((u) => contentListed(u) && !unlockedIn(d, u.id) && u.price <= d.cores);
 }
 
 function init(ctx: AppContext): void {
@@ -169,6 +169,7 @@ function init(ctx: AppContext): void {
     featProgress,
     featCores,
     maps: registeredMaps,
+    content: listedContent,
     medal: (map, len, dif) => medals.get().cells[medalCell(map, len, dif)] ?? null,
     buyPerk: (id) => buyPerk(profile, bus, id),
     toggleEquip: (id: PerkId): ArsenalResult => (slice.get().equipped.includes(id) ? unequip(profile, id) : equip(profile, id)),

@@ -1,0 +1,33 @@
+/* Build bar with more than six cards (P3-0, `.build.many` set by Hud.syncLocks). Six or fewer cards keep the phase-2
+   layout in styles.css untouched. Desktop: one row, anchored left so it clears the ability block; narrow desktop:
+   2 × 4 grid; phone portrait: 2 rows × 4; phone landscape: one row, horizontally scrollable with snap. */
+.card.locked { display: none !important; }
+
+.build.many { left: calc(14px + var(--sa-l)); transform: none; }
+
+@media (pointer: fine) and (max-width: 960px) {
+  .build.many { display: grid; grid-template-columns: repeat(4, 64px); gap: 6px; }
+  .build.many .card { width: 64px; height: 60px; padding: 4px 2px; }
+  .build.many .card .nm { display: none; }
+  .build.many .card .ico { width: 26px; height: 26px; margin-top: 0; }
+}
+
+/* phone portrait: two rows of four; abilities, hint and the camera inset move up by one row */
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .build.many { display: grid; grid-template-columns: repeat(4, 1fr); gap: 4px; }
+  .build.many .card { width: auto; height: 52px; }
+  #hud:has(> .build.many) > .abil { bottom: calc(136px + var(--sa-b)); }
+  #hud:has(> .build.many) > .hint { bottom: calc(136px + var(--sa-b)); }
+  #hud:has(> .build.many) ~ #hud-insets { padding-bottom: calc(140px + var(--sa-b)); }
+}
+
+/* phone landscape: one scrollable row that stops short of the ability block */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .build.many {
+    max-width: calc(100vw - 16px - 198px - var(--sa-l) - var(--sa-r));
+    overflow-x: auto; overscroll-behavior-x: contain; scroll-snap-type: x mandatory; scrollbar-width: none;
+    touch-action: pan-x;
+  }
+  .build.many::-webkit-scrollbar { display: none; }
+  .build.many .card { flex: none; scroll-snap-align: start; }
+}

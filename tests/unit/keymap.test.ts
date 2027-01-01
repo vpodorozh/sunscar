@@ -10,11 +10,11 @@ describe('keyAction', () => {
   });
 
   it('maps digits from the top row and the numpad', () => {
-    for (let i = 1; i <= 6; i++) {
+    for (let i = 1; i <= 8; i++) { // 7 / 8: phase-3 Rail Driver / Mine Layer hotkeys (P3-0)
       expect(keyAction(`Digit${i}`, '&')).toBe(`build${i}`);
       expect(keyAction(`Numpad${i}`, String(i))).toBe(`build${i}`);
     }
-    expect(keyAction('Digit7', '7')).toBeNull();
+    expect(keyAction('Digit9', '9')).toBeNull();
   });
 
   it('falls back to key for digits only when code is empty', () => {

@@ -4,6 +4,10 @@ import * as THREE from 'three';
 import type { Branch, GameState, Turret, TurretType } from '../sim/types';
 import { turretBaseGeometry, turretParts, type TurretParts } from './geometry/builders';
 import { glowMaterial, type GlowMaterial } from './materials';
+import { TURRET_MODELS } from './models/turrets';
+import type { TurretModel } from './models/types';
+
+const modelOf = (type: TurretType): TurretModel | undefined => (TURRET_MODELS as Partial<Record<TurretType, TurretModel>>)[type];
 
 interface View {
   id: number;
@@ -151,6 +155,9 @@ export class TurretViews {
       } else if (t.type === 'stasis') {
         v.spin += dt * (t.stunT > 0 ? 0.2 : 1.1);
         v.head.rotation.y = v.spin;
+      } else if (modelOf(t.type)?.idleSpin) {
+        v.spin += dt * (t.stunT > 0 ? 0.2 : modelOf(t.type)!.idleSpin!);
+        v.head.rotation.y = v.spin;
       }
       // recoil (easeOutBack return)
       if (v.recoil > 0) v.recoil = Math.max(0, v.recoil - dt / v.recoilDur);
@@ -166,7 +173,7 @@ export class TurretViews {
         yOff = 6 * (1 - k * k);
         if (v.drop === 0) { v.squash = 2.5; this.onLand?.(t.x, t.z); }
       }
-      const float = t.type === 'stasis' ? Math.sin(time * 2 + t.id) * 0.25 : 0;
+      const float = t.type === 'stasis' || modelOf(t.type)?.float ? Math.sin(time * 2 + t.id) * 0.25 : 0;
       v.head.position.y = p.headY + yOff + float - (t.stunT > 0 ? 0.15 : 0);
       v.head.scale.set(1 + sq, 1 - sq, 1 + sq);
       v.head.rotation.x = t.stunT > 0 ? 0.22 + Math.sin(time * 30) * 0.03 : 0;
@@ -179,7 +186,7 @@ export class TurretViews {
       } else { u.uSweep.value = -100; u.uFlash.value = 0; }
       // stun dims, overcharge tints
       u.uDim.value = t.stunT > 0 ? 0.12 + 0.2 * Math.max(0, Math.sin(time * 23)) : 1;
-      if (overcharge && t.type !== 'stasis' && t.stunT <= 0) u.uTint.value.copy(this.ocTint).multiplyScalar(0.8 + 0.2 * Math.sin(time * 12 + t.id));
+      if (overcharge && t.type !== 'stasis' && !modelOf(t.type)?.noOverchargeTint && t.stunT <= 0) u.uTint.value.copy(this.ocTint).multiplyScalar(0.8 + 0.2 * Math.sin(time * 12 + t.id));
       else u.uTint.value.setRGB(0, 0, 0);
       // plinth
       this.m.makeTranslation(t.x, 0.3, t.z);

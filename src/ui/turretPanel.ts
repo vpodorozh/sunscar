@@ -108,6 +108,13 @@ export class TurretPanel {
     if (st.airMult && st.airMult > 2.5) bits.push(`air ×${st.airMult}`);
     if (st.cryoPulse) bits.push('freeze pulse');
     if (st.resonance) bits.push('+30% dmg taken');
+    // phase-3 stat fields (P3-0, data-driven so P3-B never edits this file)
+    if (st.pierce) bits.push(`pierce ${st.pierce}`);
+    if (st.strip) bits.push('burning strip');
+    if (st.mines) bits.push(`${st.mines.cap} mines`);
+    if (st.tremorRadius) bits.push('forces surfacing');
+    const blurb = TURRETS[type].branchBlurb?.[b];
+    if (blurb) bits.push(blurb);
     const core = type === 'stasis' ? `rng ${st.range}` : `${Math.round(dps(st, type))} dps · rng ${st.range}`;
     return `${core}${bits.length ? ' · ' + bits.join(' · ') : ''}`;
   }

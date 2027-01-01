@@ -1,11 +1,12 @@
 // GameEvent -> sound mapping (DESIGN §11, §8.4).
 import type { GameEvent } from '../sim/events';
-import type { EnemyType } from '../sim/types';
+import type { EnemyType, ProjectileKind } from '../sim/types';
 import { MORTAR_FLIGHT_TIME } from '../sim/data/turrets';
 import type { Engine } from './engine';
 import { clampPan } from './ambience';
 import * as S from './synth';
 import type { AudioView } from './index';
+import { ENEMY_SFX, PROJECTILE_SFX, TURRET_SFX } from './kinds';
 
 const SMALL: ReadonlySet<EnemyType> = new Set<EnemyType>(['scuttler', 'raider', 'shieldbearer', 'flitwing']);
 const OVERCHARGE_PITCH = Math.pow(2, 3 / 12);
@@ -41,6 +42,8 @@ export class Sfx {
           if (fast && Math.random() > 1.5 / speed) break;
           used.fire++;
           const p: S.P = { pan: pan(ev.x, ev.z), pitch: weapon() * (overcharged ? OVERCHARGE_PITCH : 1) };
+          const kindFire = TURRET_SFX[ev.type]?.fire;
+          if (kindFire) { kindFire(e, p, ev); break; }
           switch (ev.type) {
             case 'pulse':
               if (ev.branch === 'A') S.gatlingShot(e, p);
@@ -70,6 +73,8 @@ export class Sfx {
           if (used.explode >= FRAME_CAP.explode) break;
           if (fast && ev.kind !== 'cannon' && Math.random() > 2 / speed) break;
           used.explode++;
+          const kindExplode = PROJECTILE_SFX[ev.kind as ProjectileKind]?.explode;
+          if (kindExplode) { kindExplode(e, p, ev); break; }
           switch (ev.kind) {
             case 'mortar': case 'cannon': case 'overload': S.explosionMed(e, p); break;
             case 'bomblet': S.bomblet(e, p); break;
@@ -97,7 +102,9 @@ export class Sfx {
           if (ev.type === 'leviathan') { S.deathGiant(e, p); break; }
           if (used.death >= FRAME_CAP.death) break;
           used.death++;
-          if (SMALL.has(ev.type)) {
+          const kindDeath = ENEMY_SFX[ev.type]?.death;
+          if (kindDeath) kindDeath(e, p, ev);
+          else if (SMALL.has(ev.type)) {
             const steps = Math.min(12, Math.max(0, ev.combo - 1));
             S.deathSmall(e, { pan: p.pan, pitch: p.pitch * semi(steps) });
           } else {
@@ -140,6 +147,12 @@ export class Sfx {
         case 'money':
           if (ev.delta > 0 && hadKill) this.pickup();
           break;
+        // reserved phase-3 events → the owning entity's sound kind (audio/kinds/types.ts)
+        case 'surface': ENEMY_SFX[ev.type]?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: 1 }, ev); break;
+        case 'split': ENEMY_SFX.splitter?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: impact() }, ev); break;
+        case 'wallHit': ENEMY_SFX.bulwark?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: impact() }, ev); break;
+        case 'plateBreak': case 'podLaunch': ENEMY_SFX.colossus?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: 1 }, ev); break;
+        case 'mineSeed': TURRET_SFX.mine?.onEvent?.(e, { pan: pan(ev.x, ev.z), pitch: weapon() }, ev); break;
         default:
           break;
       }

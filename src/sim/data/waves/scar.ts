@@ -1,15 +1,6 @@
-// Wave table 1–20 and endless-generator parameters (DESIGN §6).
-import type { EnemyType, LaneId, WaveDef, WaveGroup } from '../types';
-
-type LaneSpec = 'A' | 'B' | 'AB' | 'N' | 'S' | 'NS';
-
-function g(type: EnemyType, count: number, interval: number, lanes: LaneSpec, delay = 0, hpScale?: number): WaveGroup {
-  const group: WaveGroup = { type, count, interval, delay, lanes: lanes.split('') as LaneId[] };
-  if (hpScale !== undefined) group.hpScale = hpScale;
-  return group;
-}
-
-const w = (groups: WaveGroup[], storm = false): WaveDef => ({ groups, storm });
+// The Scar wave table 1–20 (DESIGN §6). Registered in ./index.ts as table 'scar'.
+import type { WaveDef } from '../../types';
+import { g, w } from './dsl';
 
 /** HP scale of the wave-20 Elder (lane A) and of the young Leviathan that follows it on lane B. */
 export const ELDER_HP_SCALE = 3.4;
@@ -19,7 +10,7 @@ export const VETERAN_HP_SCALE = 1.25;
 const V = VETERAN_HP_SCALE;
 
 /** WAVES[i] is wave i+1. */
-export const WAVES: WaveDef[] = [
+export const SCAR_WAVES: WaveDef[] = [
   /* 1 */ w([g('raider', 10, 1.2, 'A')]),
   /* 2 */ w([g('raider', 8, 1.2, 'A'), g('raider', 8, 1.2, 'B')]),
   /* 3 */ w([g('scuttler', 24, 0.35, 'AB'), g('raider', 6, 1.0, 'A', 6)]),
@@ -49,24 +40,3 @@ export const WAVES: WaveDef[] = [
   ]),
 ];
 
-export const ENDLESS = {
-  baseBudget: 1340,
-  growth: 1.15,
-  weights: { scuttler: 3, raider: 2, shieldbearer: 3, crawler: 3, flitwing: 2, gunship: 2, walker: 2 } as Partial<Record<EnemyType, number>>,
-  shareMin: 0.2,
-  shareMax: 0.35,
-  stopFraction: 0.05,
-  maxCount: 120,
-  intervalBase: 12,
-  intervalMin: 0.1,
-  intervalMax: 3,
-  bossEvery: 5,
-  stormEvery: 6,
-  groupDelayMin: 2,
-  groupDelayMax: 6,
-};
-
-/** Clear bonus for wave w (DESIGN §7). */
-export function clearBonus(wave: number): number {
-  return 40 + 6 * wave;
-}

@@ -97,12 +97,12 @@ describe('bot', () => {
     const bot = createBot({ callEarly: false });
     botTick(bot, s);
     expect(s.phase).toBe('countdown');
-    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual([SCAR.botPlan[0]]);
+    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual([SCAR.botPlan![0]]);
     const n = s.events.length;
     botTick(bot, s);
     expect(s.events).toHaveLength(n);
     expect(bot.nextAt).toBeCloseTo(s.time + BOT_INTERVAL);
-    expect(new Set(SCAR.botPlan.map(([p]) => p)).size).toBe(s.pads.length);
+    expect(new Set(SCAR.botPlan!.map(([p]) => p)).size).toBe(s.pads.length);
   });
 
   it('densestCluster picks the enemy with the most neighbours, ignoring burrowed', () => {

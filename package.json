@@ -10,6 +10,8 @@
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
     "test": "vitest run",
+    "balance": "vitest run --config vitest.balance.config.ts",
+    "balance:table": "node scripts/balance-matrix.mjs",
     "test:e2e": "playwright test",
     "e2e": "playwright test",
     "e2e:mobile": "playwright test mobile.spec.ts",

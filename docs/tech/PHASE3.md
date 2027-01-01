@@ -1,7 +1,7 @@
 # Phase 3 — Expand: technical plan
 
-Roadmap items: 3.1 Two maps, 3.2 Two turrets, 3.3 Four enemies, 3.4 Dune Strider, 3.5 Gauntlet (boon draft),
-3.6 Balance harness v2. Medium detail: **refine against post-phase-2 code before dispatch.**
+Roadmap items: 3.1 Two maps, 3.2 Two turrets, 3.3 Four enemies, 3.4 Sand Colossus, 3.5 Gauntlet (boon draft),
+3.6 Balance harness v2. Refined against the post-P3-0 code: file ownership, function names and insertion points below are exact.
 
 Exit criteria (roadmap): 3 maps × 2 lengths × 3 difficulties = 18 medal cells inside their balance bands; 8 turrets and
 12 enemies with unique silhouettes and death effects; wave-20 frame-rate gates on all three maps; bundle under the gate.
@@ -12,7 +12,7 @@ P3-0 Registries, hooks, bot split, 8-card bar, harness skeleton (opus, sequentia
    ├─ P3-B Turrets: Rail Driver + Mine Layer  (opus)   merge 2nd
    ├─ P3-C Enemies: Splitter, Jammer, Burrower, Bulwark (opus)  merge 3rd
    └─ P3-D Gauntlet boon draft                (opus)   merge 4th
-P3-E Dune Strider (opus, sequential, after the four) ──▶ P3-F Balance matrix + perf sweep + tuning (opus) ──▶ verify + deploy
+P3-E Sand Colossus (opus, sequential, after the four) ──▶ P3-F Balance matrix + perf sweep + tuning (opus) ──▶ verify + deploy
 ```
 
 Merge rationale: maps first (new wave tables and the map list the balance tests iterate); turrets before enemies
@@ -29,7 +29,7 @@ a build bar that fits eight cards, and the balance matrix runner.
 ### Scope
 
 1. **Id reservation.** Extend unions now: `TurretType += 'rail' | 'mine'`; `EnemyType += 'splitter' | 'jammer' |
-   'burrower' | 'bulwark' | 'strider'`; `Projectile.kind += 'rail' | 'mine'`; `MapId` already has all three. Each new
+   'burrower' | 'bulwark' | 'colossus'`; `Projectile.kind += 'rail' | 'mine'`; `MapId` already has all three. Each new
    id gets a stub file flagged `available: false` (excluded from `TURRET_TYPES`, endless weights, wave tables, build
    bar, select strip). `Record<…>` tables become `registry` objects assembled in an `index.ts` per kind.
 2. **Sim registries** (pure):
@@ -77,82 +77,184 @@ a build bar that fits eight cards, and the balance matrix runner.
 Golden unchanged; all six turrets and eight enemies live in per-entity files; stubs invisible in a normal build; matrix
 runner prints today's Scar rows; 8-card layout screenshots pass.
 
+### P3-0 deviations (as built; the packages below follow these, not the scope text above)
+
+1. **Data and behaviour are separate folders.** Defs live in `src/sim/data/turrets/<id>.ts`, `data/enemies/<id>.ts`,
+   `data/waves/<map>.ts` (import types only); behaviour lives in `src/sim/kinds/turrets/<id>.ts` (`TurretKind`),
+   `kinds/enemies/<id>.ts` (`EnemyHooks`), `kinds/projectiles/<kind>.ts` (`ProjectileKindDef`), `src/sim/bosses/<id>.ts`
+   (`BossBehavior`). Contracts and their only call sites: `src/sim/kinds/types.ts`. Reason: one `{def, fire}` module per
+   entity created ESM cycles (`turrets.ts` ↔ kinds ↔ `damage.ts`). `botRole` is a `TurretDef` field.
+2. **`isTargetable` hook dropped.** `Enemy.burrowed` is now generic: untargetable and immune, set at spawn from
+   `EnemyDef.spawnBurrowed`, moving at `EnemyDef.burrowSpeed`. A Burrower clears `e.burrowed` in its `onStep` and
+   emits the reserved `surface` event. Targeting and damage stay single-rule (no per-hit hook cost).
+3. **Presentation registries are override-first.** `builders.ts`, `juice.ts`, `sfx.ts`, `icons.ts`, `enemyViews.ts`
+   consult `TURRET_MODELS`/`ENEMY_MODELS`/`PROJECTILE_MODELS`, `TURRET_FX`/`ENEMY_FX`/`PROJECTILE_FX`,
+   `TURRET_SFX`/`ENEMY_SFX`/`PROJECTILE_SFX`, `TURRET_ICONS_P3`/`ENEMY_ICONS_P3` first; the original 14 entities keep
+   their built-in branches (moving them gained nothing and risked visual drift). Model files import `Geo`, `P`,
+   `BRANCH_ACCENT` from `src/render/geometry/geo.ts`, never from `builders.ts` (cycle).
+4. **Reserved fields and events.** `types.ts`: `Enemy/Turret/Projectile.data?: Record<string, number>` (per-entity
+   state for new kinds), `GameState.stormSide?`, `GameState.draft?`, the P3-B block in `TurretLevelStats`
+   (`pierce`, `strip`, `mines`, `tremorRadius`), `TurretDef.branchBlurb?`. `events.ts`: `surface`, `split`,
+   `wallHit`, `mineSeed`, `plateBreak`, `podLaunch`, `draftOpen`, `boonPick` (already routed to fx/sfx registries).
+   Packages fill these; they do not add new `types.ts`/`events.ts` members except where their section says so.
+5. **Ids.** Stubs: turrets `rail` (hotkey 7), `mine` (hotkey 8); enemies `splitter`, `jammer`, `burrower`, `bulwark`,
+   `colossus` (name "Sand Colossus", `boss: true`; renamed from the earlier working title); projectile kinds `rail`,
+   `mine`. `ENEMIES` key order is part of determinism (phase-3 ids appended). The boss callout text comes from
+   `EnemyDef.name`.
+6. **Availability.** `TURRET_TYPES` / `ENEMY_TYPES` / `endlessWeights()` list only `available: true`;
+   `placeTurret` returns `invalid` for an unavailable type. Arsenal content unlocks (`CONTENT_UNLOCKS` in
+   `src/app/arsenal.ts`: `rail`, `mine` 200 cores; `glasspan`, `twinmaw` 150) are listed only once their content is
+   available / registered (`contentListed`). Locked turrets are hidden on the bar via `ui.lockedTurrets`
+   (`src/app/features/turret-unlocks.ts`); locked maps are hidden on the select strip; an explicit `?map=` ignores
+   the lock.
+7. **Bot.** `src/sim/bot/build.ts`: `botPlan(s)` = the map's hand plan if non-empty, else `autoPlan(mapId, types)`
+   (pad coverage × `BOT_ROLE_MIX`). `MapDef.botPlan` is optional. `botBoons` (stub) runs every tick.
+8. **Endless generator is map-aware** (`generateEndlessWave(seed, w, mapId)`: lane options from the map's ground
+   lanes; Scar order unchanged). `getWaveDef` resolves `waveTable(getMap(config.map).waves)`; an empty table falls
+   back to Scar.
+9. **Balance harness.** `npm run balance` = `vitest run --config vitest.balance.config.ts` (`tests/balance/`);
+   `npm run balance:table` (`scripts/balance-matrix.mjs`) writes the markdown table. Bands are printed always and
+   **enforced only with `BALANCE_ENFORCE=1`** until P3-F (today Scar Skirmish Veteran wins with full core and
+   Skirmish Scorched never loses, both outside bands v2). `BALANCE_SEEDS=1,2,3` narrows seeds. The fast subset in
+   `tests/unit/balance.test.ts` runs Siege Veteran on seeds 1–3 for every registered map (passes today).
+10. **Perf spec** `tests/e2e/perf.spec.ts` gates draw calls ≤ 180 and live particles ≤ the `mobile-low` caps
+    (1120); fps is logged only (SwiftShader). Scar wave 20: ~36 draw calls, ~260 particles.
+11. **8-card layout tests** run inside the `chromium` project with emulated phone contexts
+    (`tests/e2e/p3-0-registries.spec.ts`; `?allturrets` shows stubs). Layout CSS: `src/ui/css/buildbar.css`.
+12. **Unlock data** lives in `src/app/arsenal.ts` (`UNLOCKS`), not `src/app/unlocks.ts`.
+
 ---
 
-## P3-A — Maps: Glasspan and Twin Maw (opus)
+## Rules for the four parallel packages (A, B, C, D)
 
-**OWNS:** `src/sim/data/maps/glasspan.ts`, `twinmaw.ts`, `src/sim/data/waves/glasspan.ts`, `twinmaw.ts`, map register
-lines in `maps/index.ts` and `waves/index.ts`; `src/render/looks/glass.ts`, `looks/maw.ts` (terrain shading params,
-prop set builders, sky tint, weather tint); `src/render/fortress.ts` (two-gate variant: fortress centred with gates on
-opposite flanks, `yaw` from `MapDef`); `src/sim/waves.ts` **only** the `storm: 'alternate'` rule (storm side alternates
-— expose `s.stormSide` used by weather); band rows for the two maps; unlock flip for maps; `rotation.ts` new epoch
-(`from` = deploy date of phase 3) adding the maps to the daily pool.
+- **Speed rule:** package agents run typecheck, vitest, build and only the desktop Playwright project
+  (`--project=chromium`); full mobile e2e and screenshot review happen at integration.
+- Golden fixture must stay unchanged (no package touches Scar Veteran behaviour with the content off). New content is
+  off until its own `available: true` flip, which happens in the same package.
+- Shared files nobody edits in A–D: `src/sim/types.ts` (except the exceptions named below), `src/sim/events.ts`,
+  `src/sim/ids.ts`, `src/sim/kinds/types.ts`, every registry `index.ts` except the lines named below, `hud.ts`,
+  `builders.ts`, `juice.ts`, `sfx.ts`, `icons.ts`, `enemyViews.ts`, `turretViews.ts`, `projectileViews.ts`,
+  `src/app/arsenal.ts`, `tests/balance/bands.ts` (except A's override rows). Need a new hook or field? Put it in
+  `Enemy.data` / `Turret.data` / `Projectile.data`, or stop and report.
+- Every registry index already imports every stub; a package replaces stub bodies, it does not add index lines.
+
+---
+
+## P3-A — Maps: Glasspan and Twin Maw (opus) — speed rule applies
+
+**OWNS (exclusive):**
+- `src/sim/data/maps/glasspan.ts`, `twinmaw.ts` (new) and the two `MAPS` lines + re-exports in
+  `src/sim/data/maps/index.ts`.
+- `src/sim/data/waves/glasspan.ts`, `twinmaw.ts` (stubs exist, already in `WAVE_TABLES`; fill `GLASSPAN_WAVES`,
+  `TWINMAW_WAVES` with 20 waves using `g`/`w` from `dsl.ts`; boss `leviathan` on 10 and 20 until P3-E).
+- `src/sim/waves.ts`: **only** `startNextWave` (set `s.stormSide` when `mapOf(s).storm === 'alternate'`, alternating
+  between `groundLanes` per storm wave; leave it `undefined` for table storms) plus any helper it needs.
+- Render: new `src/render/looks/{index,scar,glass,maw}.ts` (`Look` = terrain colours/noise params, prop set, sky and
+  fog tint, weather tint, keyed by `MapDef.look`; `scar.ts` holds today's values verbatim), and the readers
+  `src/render/world.ts` (`buildWorld`), `terrain.ts` (`buildTerrain`), `props.ts` (`buildProps`), `sky.ts`
+  (`buildSky`), `weather.ts` (storm side from `snapshot`/`s.stormSide`), `fortress.ts` (`buildFortress` /
+  `placeFortress`: gate per `map.gates` entry, `fortress.yaw`), `camera.ts` only if the hull needs it.
+- `src/app/rotation.ts`: append a new epoch (`from` = phase-3 deploy date) whose map list adds both maps.
+- `tests/balance/bands.ts`: `OVERRIDES` rows for the two maps only (with reasons), if needed.
+- Tests: `tests/unit/maps-p3.test.ts`, `tests/e2e/p3-a-maps.spec.ts`.
+
+Unlocks need no code: `CONTENT_UNLOCKS.maps` lists a map as soon as it is registered; the select strip hides it until
+bought (`allowed` in `src/app/runConfig.ts`), `?map=glasspan` bypasses the lock for tests.
 
 Specs: Glasspan — one long switchback ground lane (`A`), 14 pads, air lanes `N`/`S` crossing perpendicular; Twin Maw —
-ground `A` and `B` ending at two gates on opposite sides of the fortress, 24 pads split 12/12, storms alternate sides.
-Each map: `opening` pads, `botPlan`, camera hull, palette/sky/prop set, wave table (20 waves, boss on 10 and 20 — the
-Strider replaces the Leviathan on wave 20 after P3-E; until then Leviathan). Procedural only.
+ground `A` and `B` ending at two gates on opposite sides of the fortress (`gates[0]`, `gates[1]`; `fortress.yaw`),
+24 pads split 12/12, `storm: 'alternate'`. Each map: `opening` pads, `botPlan` (or rely on `autoPlan` — hand plan
+preferred for band stability), `cameraHull`, `look`, `terrainSeed`, wave table (20 waves, boss on 10 and 20 — P3-E
+swaps wave 20 to `colossus`). Add P3-C enemies to the new tables only after P3-C merges (integration step), or gate
+the entries on `isEnemyAvailable` — never reference an unavailable type in a table (spawns would ignore it silently).
+Procedural only.
 
 Tests: map validity (every lane ends at a gate, pads ≥ laneWidth from lanes and from each other, all inside bounds,
-`botPlan` pads exist), bot band rows (fast subset), e2e map switch from the select strip renders without errors and
-fits the camera (`camera().distance` within the zoom clamp), screenshots per map.
+`botPlan` pads exist), endless on each map (`generateEndlessWave(seed, w, id)` uses only that map's lanes), bot fast
+subset appears automatically in `tests/unit/balance.test.ts` (iterates `registeredMaps()`), e2e map switch from the
+select strip renders without errors and fits the camera (`camera().distance` within the zoom clamp), perf spec picks
+the new maps up automatically.
 
 ---
 
-## P3-B — Turrets: Rail Driver and Mine Layer (opus)
+## P3-B — Turrets: Rail Driver and Mine Layer (opus) — speed rule applies
 
-**OWNS:** `src/sim/kinds/turrets/rail.ts`, `mine.ts`; `src/sim/kinds/projectiles/rail.ts`, `mine.ts`;
-`src/render/models/turrets/rail.ts`, `mine.ts`; `src/render/models/projectiles/*` for both; `src/fx/kinds/rail.ts`,
-`mine.ts` (beam/trail/detonation presets registered into juice via a registry P3-0 adds); `src/audio/kinds/rail.ts`,
-`mine.ts`; `src/ui/icons/rail.ts`, `mine.ts`; turret panel branch copy for both (data-driven); unlock flip; bot roles.
+**OWNS (exclusive):**
+- Sim: `src/sim/data/turrets/rail.ts`, `mine.ts` (numbers, `available: true`, `botRole`, `branchBlurb`);
+  `src/sim/kinds/turrets/rail.ts` (`fire`: hitscan line via `applyDamage`, strip via `Turret.data`/a `rail`
+  projectile), `mine.ts` (`onIdle`: seed mines as `mine` projectiles, emit `mineSeed`; `fire` optional);
+  `src/sim/kinds/projectiles/rail.ts` (burning strip DoT: `update` ticks, returns true on expiry), `mine.ts`
+  (`update`: stationary, trigger radius, chain; `detonate`: splash, Tremor → `forceSurface(s, e)` from `sim/boss.ts`).
+- `src/sim/types.ts`: **only** the reserved P3-B block of `TurretLevelStats` (may rename/extend those fields).
+- Presentation: `src/render/models/turrets/rail.ts`, `mine.ts`; `src/render/models/projectiles/rail.ts`, `mine.ts`;
+  `src/fx/kinds/rail.ts`, `mine.ts`; `src/audio/kinds/rail.ts`, `mine.ts`; `src/ui/icons/rail.ts`, `mine.ts`.
+- `src/ui/turretPanel.ts`: only the P3-B stat rows (pierce/strip/mines/tremor) if the data-driven rows need polish.
+- `src/sim/bot/build.ts`: only `BOT_ROLE_MIX` weights for `line`/`area`.
+- Docs: `docs/DESIGN.md` §4 rows for both turrets. Tests: `tests/unit/turrets-p3.test.ts`, `tests/e2e/p3-b-turrets.spec.ts`.
 
 Specs: Rail Driver — slow, hitscan line through the whole lane segment in its facing (pierces all ground enemies on the
 line within range); Skewer (+pierce count, +armor pierce), Shockline (leaves a 3 s burning strip applying DoT).
-Mine Layer — when no target is in range for 1 s, seeds mines on lane points within range (cap per turret); contact
-detonation with chain bonus when another mine is within chain radius; Cluster Field (more, smaller mines), Tremor
-Charge (detonation calls `forceSurface` on a burrowed boss in radius). All numbers in the def files; DESIGN §4 rows
-added.
+Mine Layer — when no target is in range for 1 s (`t.idleT`), seeds mines on lane points within range (cap per turret);
+contact detonation with chain bonus when another mine is within chain radius; Cluster Field (more, smaller mines),
+Tremor Charge (detonation calls `forceSurface` on a burrowed boss in radius). All numbers in the def files.
+The arsenal unlock (`CONTENT_UNLOCKS.turrets`) and the locked bar card light up automatically on `available: true`.
 
 Tests: mechanics with fixtures (line pierce hits only enemies on the line; burning strip DoT; mine seeding only when
 idle; chain detonation; Tremor forces surface via the boss hook); determinism with both turrets; bot uses them when
-unlocked (`available`); e2e build both from the 8-card bar on desktop and `iphone-15`.
+available; e2e build both from the 8-card bar on desktop (hotkeys 7/8, `?test` + arsenal unlock granted via
+`__game`/profile seeding).
 
 ---
 
-## P3-C — Enemies: Splitter, Jammer, Burrower, Bulwark (opus)
+## P3-C — Enemies: Splitter, Jammer, Burrower, Bulwark (opus) — speed rule applies
 
-**OWNS:** `src/sim/kinds/enemies/splitter.ts`, `jammer.ts`, `burrower.ts`, `bulwark.ts`; `src/render/models/enemies/*`
-for the four; `src/fx/kinds/*` death styles; `src/audio/kinds/*`; `src/ui/icons/*`; endless weights entries (in each
-enemy's def file, aggregated by the registry); wave-table insertions **only** in `src/sim/data/waves/scar.ts` (P3-A
-owns the new maps' tables and adds these enemies there itself, reading availability from the registry).
+**OWNS (exclusive):** for each of `splitter`, `jammer`, `burrower`, `bulwark`:
+- `src/sim/data/enemies/<id>.ts` (numbers, `name`, `available: true`, `endlessWeight`; Burrower keeps
+  `spawnBurrowed: true` + `burrowSpeed`);
+- `src/sim/kinds/enemies/<id>.ts` (`EnemyHooks`): Splitter `onDeath` → `spawnEnemy(s, 'scuttler', e.lane, e.wave,
+  1, e.dist)` ×4 + `split` event (children count toward `s.waveRemaining[e.wave]`); Jammer `rangeAura`; Burrower
+  `onStep` clears `e.burrowed` past a third of its lane + `surface` event; Bulwark `interceptDamage` (wall HP in
+  `e.data`, bypassed when `hit.splash` or from the side) + `wallHit` event;
+- `src/render/models/enemies/<id>.ts`, `src/fx/kinds/<id>.ts`, `src/audio/kinds/<id>.ts`, `src/ui/icons/<id>.ts`;
+- **no wave-table edits.** The golden replays the Scar table, so Scar insertions would change it: P3-C ships the
+  four enemies into endless via `endlessWeight` (endless is outside the golden) and writes the proposed Scar
+  insertions as a list in its merge notes; P3-F applies them with the golden re-baseline. P3-A adds them to the new
+  maps' tables at integration.
+- `src/sim/targeting.ts`: only a Jammer priority tie-break if needed. Tests: `tests/unit/enemies-p3.test.ts`,
+  `tests/e2e/p3-c-enemies.spec.ts`.
 
-Specs: Splitter bursts into 4 scuttlers on death (`onDeath`; children inherit wave id and count toward wave
-remaining); Jammer aura `rangeAura { radius, mult < 1 }` and a high target priority under `strongest`/`first`
-ties; Burrower untargetable and invisible for the first third of its lane (`isTargetable`), surfaces with a debris
-burst; Bulwark projects a frontal wall that absorbs hits for enemies within a cone behind it (`interceptDamage`) until
-its wall HP is broken or it is hit from the side/splash. Distinct silhouette, death effect and sound for each.
+Specs: Splitter bursts into 4 scuttlers on death; Jammer aura `rangeAura { radius, mult < 1 }` and a high target
+priority under `strongest`/`first` ties; Burrower untargetable and invisible for the first third of its lane
+(generic `burrowed`; `enemyViews` already hides burrowed enemies), surfaces with a debris burst; Bulwark projects a
+frontal wall that absorbs hits for enemies within a cone behind it until its wall HP is broken or it is hit from the
+side/splash. Distinct silhouette, death effect and sound for each.
 
 Tests: hooks with fixtures (splitter children count and wave accounting; jammer reduces `effectiveRange` only inside
 radius; burrower not targetable before the threshold; bulwark absorbs for enemies behind and not for those in front;
-splash bypass); purity; determinism; wave-preview shows the new glyphs; e2e spawn each via `?test` helper and kill it
-without console errors.
+splash bypass); purity; determinism; wave-preview shows the new glyphs (`ORDER` already lists them); e2e spawn each
+in endless (`?test&wave=21`) and kill it without console errors.
 
 ---
 
-## P3-D — Gauntlet: endless boon draft (opus)
+## P3-D — Gauntlet: endless boon draft (opus) — speed rule applies
 
-**OWNS:** `src/sim/data/boons.ts`, `src/sim/boons.ts`, `src/sim/bot/boons.ts`, `src/sim/commands.ts`
-(`chooseBoon` only), the `// mods:` hook sites in `damage.ts`, `turrets.ts`, `abilities.ts`, `economy.ts`, `commands.ts`
-(the only package allowed to add hook sites in phase 3), `src/ui/draft.ts` + css, `src/app/features/gauntlet.ts`,
-`bests` slice extension (per-map Gauntlet row: best wave, best score; slice version bump + migration).
+**OWNS (exclusive):** `src/sim/data/boons.ts`, `src/sim/boons.ts` (new: `openDraft`, `drawOptions(s, wave)` with
+`mixSeed`, `applyBoon`), `src/sim/bot/boons.ts` (`botBoons` body), `src/sim/commands.ts` (`chooseBoon` only), the
+`// mods:` hook sites in `damage.ts`, `turrets.ts`, `abilities.ts`, `economy.ts`, `commands.ts`, plus the draft
+gate in `src/sim/step.ts` (open the draft after a boss wave clears in endless; skip the countdown while `s.draft` is
+set) and `src/sim/waves.ts` **only** `updateSpawners`/`checkWaveClears` (P3-A owns `startNextWave`) — P3-D is the only package allowed to add hook sites in phase 3;
+`src/sim/types.ts` **only** `RunMods` boon fields (`GameState.draft` is already reserved) and `src/sim/mods.ts`
+identity values; `src/ui/draft.ts` + `src/ui/css/draft.css`; `src/app/features/gauntlet.ts` (overlay, slow-mo 0.2
+via the game's speed API while `snapshot.draft` is open, keys 1/2/3 — capture them before the build hotkeys); the
+`bests` slice in `src/app/features/bests.ts` (per-map Gauntlet row, version bump + migrate); `src/app/debugHook.ts`
+(`chooseBoon` write method); `Snapshot.draft` in `types.ts`/`snapshot.ts`. Tests: `tests/unit/boons.test.ts`,
+`tests/e2e/p3-d-gauntlet.spec.ts`.
 
-Specs: After each boss wave in endless (every 5 waves), the sim enters a draft state (`s.draft = { options: BoonId[3] }`,
-`phase` stays `playing`; the app loop applies slow-mo 0.2 while a draft is open — app-layer only, sim just waits for
-`chooseBoon` with the countdown frozen). Options drawn with `mixSeed(seed, wave)` (no game-rng consumption), never a
-boon already at its stack cap, never a dead pick (filter by predicates: e.g. mortar boon only if a mortar exists or is
-affordable). ~24 boons as data writing into `s.mods` fields (extend `RunMods` with boon fields — `types.ts` edit
-allowed for `RunMods` only) plus a few event hooks (cannon chain lightning, explode on sell, overcharge until wave end,
-mortar double fire, storm kills ×2 bounty). One tap or keys 1/2/3. Bot picks by a fixed priority list.
+Specs: After each boss wave in endless (every 5 waves), the sim enters a draft state (`s.draft = { options, wave }`,
+`phase` stays `playing`; emit `draftOpen`; sim waits for `chooseBoon` with the countdown frozen; emit `boonPick`).
+Options drawn with `mixSeed(seed, wave)` (no game-rng consumption), never a boon at its stack cap, never a dead pick.
+~24 boons as data writing into `s.mods` plus a few event hooks (cannon chain lightning, explode on sell, overcharge
+until wave end, mortar double fire, storm kills ×2 bounty). One tap or keys 1/2/3. Bot picks by a fixed priority list.
 
 Tests: draft appears only on boss waves in endless; options deterministic per seed and wave; no dead picks (property
 test over 200 random states); each boon changes its target mechanic (fixtures); determinism with drafts; e2e draft
@@ -160,14 +262,19 @@ overlay pick by tap and by key, no pause screen shown, Gauntlet best saved.
 
 ---
 
-## P3-E — Dune Strider (opus, after the four packages merge)
+## P3-E — Sand Colossus (opus, after the four packages merge)
 
-**OWNS:** `src/sim/kinds/enemies/strider.ts`, `src/sim/bosses/strider.ts`, `src/render/models/enemies/strider.ts`,
-fx/audio kinds, `src/audio/music.ts` (boss stinger variant), wave 10/20 boss entries in the Glasspan and Twin Maw tables.
+**OWNS:** `src/sim/data/enemies/colossus.ts` (numbers, `available: true`), `src/sim/kinds/enemies/colossus.ts`,
+`src/sim/bosses/colossus.ts` (`update`: cycle, pod launches via `spawnEnemy(..., dist)` + `podLaunch`; `onHit`:
+plate HP in `e.data`, core damage gating, `plateBreak`), `src/render/models/enemies/colossus.ts` (`parts` for plates),
+`src/fx/kinds/colossus.ts` (hit-stop via `FxApi`), `src/audio/kinds/colossus.ts`, `src/ui/icons/colossus.ts`,
+`src/audio/music.ts` (boss stinger variant), the wave 10/20 boss entries in `data/waves/glasspan.ts` / `twinmaw.ts`,
+and the `enemyViews.ts` boss branch (today `e.type === 'leviathan'`) if the Colossus needs one.
 
 Specs: always visible walker-fortress; three armour plates with their own HP (damage to the core is reduced to a small
 fraction until all plates are gone); each plate break triggers hit-stop, debris and a callout; every N seconds launches
 scuttler pods that land mid-lane (spawns at a lane distance, not at the start). Stun capped like the Leviathan.
+`forceSurface` is not implemented (never burrows).
 
 Tests: plate order/HP accounting, core damage gating, pod spawns land on-lane and count toward the wave, determinism,
 e2e boss wave on Glasspan via `?map=glasspan&wave=10&test&god` runs 60 s without errors.
@@ -178,9 +285,11 @@ e2e boss wave on Glasspan via `?map=glasspan&wave=10&test&god` runs 60 s without
 
 ### F.1 Scope
 
-Teach the bot the new turrets (roles), mutators and boon choice; run the full matrix; tune **data files only** until
-every cell is inside its band; performance sweep on `mobile-low` for each map's worst wave; append results to
-`docs/BALANCE.md` §8 and re-baseline the golden fixture only if Scar Veteran numbers changed (reason in commit).
+Teach the bot the new turrets (roles), mutators and boon choice; run the full matrix; tune **data files only**
+(`src/sim/data/**`, `tests/balance/bands.ts` overrides with reasons) until every cell is inside its band; make
+enforcement the default in `tests/balance/matrix.test.ts` (drop the `BALANCE_ENFORCE` gate); add the P3-C Scar
+wave insertions; performance sweep on `mobile-low` for each map's worst wave (`tests/e2e/perf.spec.ts`); append results
+to `docs/BALANCE.md` §8 and re-baseline the golden fixture only if Scar Veteran numbers changed (reason in commit).
 
 ### F.2 Bands (data in `tests/balance/bands.ts`, seeds 1–10)
 
@@ -192,7 +301,8 @@ every cell is inside its band; performance sweep on `mobile-low` for each map's 
 | Veteran Siege, build-only bot | loses 10/10 |
 
 (Percentages replace the roadmap's "core ≥ 12 / 1–16" so the bands stay valid across difficulties with different
-`startCore`; at Veteran's 20 they are the same numbers.)
+`startCore`; at Veteran's 20 they are the same numbers.) Out of band at P3-0: `scar:skirmish:veteran` (core 20/20),
+`scar:skirmish:scorched` (0 losses).
 
 ### F.3 Acceptance
 
@@ -203,8 +313,8 @@ every cell is inside its band; performance sweep on `mobile-low` for each map's 
 ## Phase 3 — Integration and verification
 
 1. P3-0 merged alone with full gate. Worktrees `p3/a-maps`, `p3/b-turrets`, `p3/c-enemies`, `p3/d-gauntlet`.
-2. Merge order **A → B → C → D**, full unit suite after each. Expected conflicts: registry `index.ts` lines (each adds
-   its own ids — resolve by keeping all), `unlocks.ts` data lines.
+2. Merge order **A → B → C → D**, full unit suite and the full Playwright matrix (all projects) after each. Expected
+   conflicts are small: registry indexes are pre-filled, so only `tests/balance/bands.ts` overrides and docs rows.
 3. P3-E, then P3-F, each in its own worktree from updated `main`.
 4. Gate (OVERVIEW §6) plus `npm run balance` (18 cells) and `npx playwright test perf.spec.ts`. Bundle: confirm still
    ≤ 400 KB target (content adds code, not assets).

@@ -19,17 +19,19 @@ export function cleanMutators(v: unknown, allowed: (id: MutatorId) => boolean = 
 
 /**
  * Options for the next run. Invalid remembered values fall back to the default; an unregistered map falls back to
- * 'scar'. URL mutators replace the remembered list when any are given. `allowed` filters mutators (unlock gate).
+ * 'scar'. URL mutators replace the remembered list when any are given. `allowed` is the unlock gate (mutators, and
+ * since P3-0 phase-3 maps: a locked map resolves to 'scar').
  */
 export function resolveRunOptions(
   params: RunParams,
   lastRun: Partial<LastRunData> | null | undefined,
-  allowed: (id: MutatorId) => boolean = () => true,
+  allowed: (id: string) => boolean = () => true,
 ): LastRunData {
   const last = (lastRun ?? {}) as Record<string, unknown>;
   const pickMap = params.map ?? (isMapId(last.map) ? last.map : DEFAULT_LAST_RUN.map);
   return {
-    map: isMapRegistered(pickMap) ? pickMap : 'scar',
+    // P3-0: a remembered map that is locked falls back too; an explicit ?map= (links, tests) ignores the lock
+    map: isMapRegistered(pickMap) && (params.map !== null || allowed(pickMap)) ? pickMap : 'scar',
     length: params.length ?? (isLengthId(last.length) ? last.length : DEFAULT_LAST_RUN.length),
     difficulty: params.difficulty ?? (isDifficultyId(last.difficulty) ? last.difficulty : DEFAULT_LAST_RUN.difficulty),
     mutators: cleanMutators(params.mutators.length ? params.mutators : last.mutators, allowed),

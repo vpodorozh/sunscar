@@ -10,6 +10,10 @@ import {
   ENEMY_SCALE, ENEMY_TINT, FLYER_ALTITUDE, enemyGeometry, leviathanSegmentGeometry, walkerLegGeometry, wingGeometry,
 } from './geometry/builders';
 import { glowMaterial } from './materials';
+import { ENEMY_MODELS } from './models/enemies';
+import type { EnemyModel, EnemyParts } from './models/types';
+
+const modelOf = (type: EnemyType): EnemyModel | undefined => (ENEMY_MODELS as Partial<Record<EnemyType, EnemyModel>>)[type];
 
 const MAX_BOSSES = 8;
 const CORPSE_CAP = 32;
@@ -76,15 +80,19 @@ export class EnemyViews {
   private tmpN: Vec2 = { x: 0, z: 0 };
   private tmpD: Vec2 = { x: 0, z: 0 };
   private counts: Record<string, number> = {};
+  /** Extra instanced parts of phase-3 models (render/models/types.ts EnemyParts). */
+  private extraParts = new Map<EnemyType, EnemyParts>();
 
   constructor(scene: THREE.Scene) {
     const mat = glowMaterial({ instanced: true, roughness: 0.6, metalness: 0.35, glowIntensity: 3.2, rim: 0xc0603a });
     for (const type of ENEMY_TYPES) {
-      const cap = type === 'leviathan' ? MAX_BOSSES : ENEMY_CAP + (type === 'walker' ? CORPSE_CAP : 0);
+      const cap = ENEMIES[type].boss ? MAX_BOSSES : ENEMY_CAP + (type === 'walker' ? CORPSE_CAP : 0);
       const { mesh, flash } = instanced(enemyGeometry(type), mat, cap, !(type in FLYER_ALTITUDE));
       scene.add(mesh);
       this.meshes.set(type, mesh);
       this.flashes.set(type, flash);
+      const parts = modelOf(type)?.parts?.(scene, mat);
+      if (parts) this.extraParts.set(type, parts);
     }
     ({ mesh: this.legs, flash: this.legFlash } = instanced(walkerLegGeometry(), mat, (ENEMY_CAP + CORPSE_CAP) * 2));
     ({ mesh: this.wings, flash: this.wingFlash } = instanced(wingGeometry(), mat, ENEMY_CAP * 2, false));
@@ -187,6 +195,7 @@ export class EnemyViews {
     const wingF = this.wingFlash.array as Float32Array;
     const segF = this.segFlash.array as Float32Array;
     const shA = this.shieldA.array as Float32Array;
+    for (const parts of this.extraParts.values()) parts.begin();
 
     for (const e of s.enemies) {
       if (e.hp <= 0) continue;
@@ -217,6 +226,7 @@ export class EnemyViews {
       else if (e.type === 'raider' || e.type === 'shieldbearer') y += Math.abs(Math.sin(ph * 7)) * 0.18 * slowK;
       else if (e.type === 'scuttler') y += Math.abs(Math.sin(ph * 14)) * 0.1 * slowK;
       else if (e.type === 'walker') y += Math.abs(Math.sin(ph * 2.6)) * 0.35 * slowK;
+      else { const bob = modelOf(e.type)?.bob; if (bob) y += bob(ph) * slowK; }
       const scale = ENEMY_SCALE[e.type];
       const sq = f.squash > 0 ? f.squash / 0.08 : 0;
       this.sc.set(scale * (1 + 0.15 * sq), scale * (1 - 0.12 * sq), scale * (1 + 0.15 * sq));
@@ -231,7 +241,7 @@ export class EnemyViews {
       let lp = this.lastPos.get(e.id);
       if (!lp) { lp = new THREE.Vector3(); this.lastPos.set(e.id, lp); }
 
-      if (def.boss) {
+      if (e.type === 'leviathan') {
         const burrowed = e.burrowed;
         // surfacing animation: rise during the first second; sink during the last 0.8 s
         let rise = 1;
@@ -286,6 +296,7 @@ export class EnemyViews {
         this.p.set(x, y, z);
         this.m.compose(this.p, this.q, this.sc);
         this.put(e.type, this.m, this.col, flash);
+        this.extraParts.get(e.type)?.put(e, this.m, this.col, flash, time);
         lp.set(x, def.flying ? y : 1.1 * scale + (e.type === 'walker' ? 3.5 : e.type === 'crawler' ? -0.3 : 0), z);
         if (e.type === 'walker') {
           legN = this.walkerLegs(x, y, z, f.yaw, scale, ph * 2.6 * slowK, flash, legN, legF);
@@ -370,6 +381,7 @@ export class EnemyViews {
       if (mesh.instanceColor) mesh.instanceColor.needsUpdate = true;
       this.flashes.get(type)!.needsUpdate = true;
     }
+    for (const parts of this.extraParts.values()) parts.end();
     this.fin(this.legs, legN, this.legFlash);
     this.fin(this.wings, wingN, this.wingFlash);
     this.fin(this.segments, segN, this.segFlash);

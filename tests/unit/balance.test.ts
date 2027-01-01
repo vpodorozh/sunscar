@@ -4,6 +4,8 @@ import { startGame } from '../../src/sim/commands';
 import { createGame } from '../../src/sim/state';
 import { buildMods } from '../../src/sim/mods';
 import { run, runBot } from './helpers';
+import { registeredMaps } from '../../src/sim/map';
+import { FAST_SEEDS, SEEDS as BAND_SEEDS, bandFor, coreInBand } from '../balance/bands';
 
 const SEEDS = [1, 2, 3, 4, 5];
 
@@ -71,4 +73,18 @@ describe('balance: difficulty and length', () => {
       expect(['won', 'lost']).toContain(s.phase);
     }
   });
+});
+
+// P3-0 fast balance subset (PHASE3 §F.2): every registered map, Siege Veteran, seeds 1–3, against bands v2
+// (tests/balance/bands.ts). Win counts scale the 10-seed band minimum to the subset (floor). Full matrix: npm run balance.
+describe('balance: bands v2 fast subset', () => {
+  for (const map of registeredMaps()) {
+    it(`${map}: Siege Veteran greedy bot is inside its band on the fast seeds`, () => {
+      const band = bandFor(map, 'siege', 'veteran');
+      const runs = FAST_SEEDS.map((seed) => runBot({ seed, map, length: 'siege', difficulty: 'veteran' }));
+      const won = runs.filter((s) => s.phase === 'won');
+      if (band.minWins !== null) expect(won.length).toBeGreaterThanOrEqual(Math.floor((band.minWins * FAST_SEEDS.length) / BAND_SEEDS.length));
+      if (band.winCoreFrac) for (const s of won) expect(coreInBand(s.coreHp, s.mods.startCore, band.winCoreFrac), `core ${s.coreHp}`).toBe(true);
+    });
+  }
 });

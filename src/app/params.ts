@@ -21,6 +21,8 @@ export interface Params {
   test: boolean;
   /** `?stats`: show the local telemetry overlay. */
   stats: boolean;
+  /** `?allturrets` (P3-0, layout tests): the build bar shows every turret id, reserved stubs included. */
+  allturrets: boolean;
   // ── phase 2 (P2-A parses; consumers: P2-B runConfig, P2-D daily/challenge). null / [] = not given or invalid ──
   /** `?map=scar` — any id in MAP_IDS (registration is checked by the consumer). */
   map: MapId | null;
@@ -114,6 +116,7 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     touch: flag(q, 'touch'),
     test: flag(q, 'test'),
     stats: flag(q, 'stats'),
+    allturrets: flag(q, 'allturrets'),
     map: ((v) => (isMapId(v) ? v : null))(lower(q, 'map')),
     length: ((v) => (isLengthId(v) ? v : null))(lower(q, 'len')),
     difficulty: ((v) => (isDifficultyId(v) ? v : null))(lower(q, 'diff')),

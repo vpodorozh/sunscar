@@ -4,17 +4,16 @@ import { getMap, mapOf } from '../sim/map';
 import type { GameState, Projectile } from '../sim/types';
 import { Geo } from './geometry/builders';
 import { glowMaterial } from './materials';
+import { PROJECTILE_MODELS } from './models/projectiles';
 
 const CAP = 600;
-const COLORS: Record<Projectile['kind'], number> = {
-  mortar: 0xff9a3a, bomblet: 0xffb060, flak: 0xffe14a, missile: 0xfff0d0, cannon: 0xffd080,
-};
-const SIZES: Record<Projectile['kind'], number> = { mortar: 0.75, bomblet: 0.45, flak: 0.45, missile: 0.55, cannon: 1.0 };
 
 const DEFAULT_MUZZLE_Y = getMap().cannonMuzzle.y;
 
 /** Visual altitude of a projectile. `muzzleY` = the run map's cannonMuzzle.y (cannon shells start there). */
 export function projectileHeight(pr: Projectile, muzzleY = DEFAULT_MUZZLE_Y): number {
+  const custom = PROJECTILE_MODELS[pr.kind].height;
+  if (custom) return custom(pr, muzzleY);
   const k = pr.flightTime > 0 ? Math.min(1, pr.t / pr.flightTime) : 0;
   if (pr.kind === 'mortar' || pr.kind === 'bomblet') return 2.4 * (1 - k) + 60 * k * (1 - k) + 0.3;
   if (pr.kind === 'cannon') return muzzleY * (1 - k) + 14 * k * (1 - k) + 0.4;
@@ -57,10 +56,10 @@ export class ProjectileViews {
       this.d.subVectors(this.p, pv);
       if (this.d.lengthSq() > 1e-6) this.q.setFromUnitVectors(this.z, this.d.normalize());
       pv.copy(this.p);
-      this.s.setScalar(SIZES[pr.kind]);
+      this.s.setScalar(PROJECTILE_MODELS[pr.kind].size);
       this.m.compose(this.p, this.q, this.s);
       this.mesh.setMatrixAt(n, this.m);
-      this.c.setHex(COLORS[pr.kind]);
+      this.c.setHex(PROJECTILE_MODELS[pr.kind].color);
       this.mesh.setColorAt(n, this.c);
       n++;
     }

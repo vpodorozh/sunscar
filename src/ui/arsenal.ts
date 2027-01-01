@@ -28,6 +28,7 @@ const S = {
   free: 'FREE',
   perksNote: 'Perks are off on Scorched and in the Daily Strike',
   mutators: 'MUTATORS',
+  content: 'CONTENT',
   featsDone: 'UNLOCKED',
   medalsNote: 'First win +15 · flawless +15 more',
   groups: { skill: 'SKILL', style: 'STYLE', volume: 'VOLUME', discovery: 'DISCOVERY' },
@@ -56,6 +57,8 @@ export interface ArsenalDeps {
   featProgress(f: FeatDef): [number, number] | null;
   featCores(id: string): number;
   maps(): readonly MapId[];
+  /** Phase-3 turrets / maps on sale (available content only; empty hides the section). */
+  content(): readonly { id: string; kind: 'turret' | 'map'; name: string; price: number }[];
   medal(map: MapId, length: string, difficulty: string): Medal | null;
   buyPerk(id: PerkId): ArsenalResult;
   toggleEquip(id: PerkId): ArsenalResult;
@@ -218,7 +221,21 @@ export class ArsenalView {
       muts.append(this.card(`unlock-${id}`, `mut ${state}`, `<b>${MUTATOR_NAMES[id]}</b>${foot}`,
         () => (have ? undefined : this.act(`unlock-${id}`, () => this.d.buyUnlock(id))), `${MUTATOR_NAMES[id]} mutator. ${have ? S.unlocked : `${pr} ${S.cores}`}`));
     }
-    return [this.section(S.slots, S.perksNote), slots, grid, this.section(S.mutators), muts];
+    const out = [this.section(S.slots, S.perksNote), slots, grid, this.section(S.mutators), muts];
+    const items = this.d.content();
+    if (items.length) {
+      const content = el('div', { class: 'ars-grid small' });
+      for (const c of items) {
+        const have = this.d.isUnlocked(c.id);
+        const state = have ? 'owned' : l.cores >= c.price ? 'afford' : 'locked';
+        const foot = have ? `<span class="ars-state">${S.unlocked}</span>` : `<span class="ars-price">${price(c.price)}</span>`;
+        const name = c.name.toUpperCase();
+        content.append(this.card(`unlock-${c.id}`, `mut ${state}`, `<b>${name}</b>${foot}`,
+          () => (have ? undefined : this.act(`unlock-${c.id}`, () => this.d.buyUnlock(c.id))), `${name} ${c.kind}. ${have ? S.unlocked : `${c.price} ${S.cores}`}`));
+      }
+      out.push(this.section(S.content), content);
+    }
+    return out;
   }
 
   // ---- FEATS ----

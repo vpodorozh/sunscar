@@ -1,5 +1,6 @@
 // Inline SVG glyphs (no asset files). Sharp geometric silhouettes matching the 3D shapes.
 import type { EnemyType, TurretType } from '../sim/types';
+import { ENEMY_ICONS_P3, TURRET_ICONS_P3 } from './icons/index';
 
 const svg = (body: string, vb = '0 0 32 32') => `<svg viewBox="${vb}" aria-hidden="true" fill="currentColor">${body}</svg>`;
 
@@ -10,6 +11,7 @@ export const TURRET_ICON: Record<TurretType, string> = {
   lance: svg('<polygon points="4,15 11,12 11,24 4,22"/><rect x="11" y="14" width="18" height="2.2"/><rect x="11" y="19" width="18" height="2.2"/><rect x="26" y="13" width="3" height="9"/><rect x="4" y="25" width="16" height="3"/>'),
   flak: svg('<rect x="5" y="15" width="14" height="11"/><rect x="15" y="9" width="12" height="2.4" transform="rotate(-25 15 10)"/><rect x="15" y="13" width="12" height="2.4" transform="rotate(-25 15 14)"/><rect x="15" y="17" width="12" height="2.4" transform="rotate(-25 15 18)"/><rect x="3" y="26" width="18" height="3"/>'),
   stasis: svg('<polygon points="16,6 21,12 16,18 11,12"/><ellipse cx="16" cy="12" rx="12" ry="4" fill="none" stroke="currentColor" stroke-width="2.2"/><rect x="9" y="24" width="14" height="3"/><rect x="15" y="18" width="2" height="6"/>'),
+  ...TURRET_ICONS_P3,
 };
 
 export const ENEMY_ICON: Record<EnemyType, string> = {
@@ -21,6 +23,7 @@ export const ENEMY_ICON: Record<EnemyType, string> = {
   gunship: svg('<polygon points="12,5 20,5 22,27 10,27"/><rect x="2" y="13" width="28" height="4"/><rect x="3" y="17" width="4" height="6"/><rect x="25" y="17" width="4" height="6"/>'),
   walker: svg('<rect x="7" y="4" width="18" height="10"/><rect x="9" y="14" width="4" height="13"/><rect x="19" y="14" width="4" height="13"/><rect x="11" y="7" width="10" height="2" fill="#ff2e4d"/>'),
   leviathan: svg('<circle cx="9" cy="16" r="7"/><circle cx="18" cy="17" r="5.5"/><circle cx="25" cy="18" r="4"/><polygon points="2,16 8,9 8,23" fill="#ff2e4d"/>'),
+  ...ENEMY_ICONS_P3,
 };
 
 export const GLYPH = {

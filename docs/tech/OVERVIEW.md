@@ -65,7 +65,7 @@ Every arrow below is a one-way dependency. Nothing in `src/sim` imports from `sr
 | `src/sim/data/{modes,mutators,perks,feats}.ts` | P2-B, P2-C | Data tables |
 | `src/app/rotation.ts` | P2-D (daily), P4-D (weekly) | Pure UTC date → run config |
 | `src/app/runCode.ts`, `src/app/share.ts` | P2-D | `?c=` compact run code; Web Share / clipboard |
-| registries `src/sim/kinds/turrets/*`, `src/sim/kinds/enemies/*`, `src/sim/bosses/*`, `src/render/models/*` | P3-0 | One file per entity so content packages do not share tables |
+| registries `src/sim/data/{turrets,enemies,waves}/*`, `src/sim/kinds/{turrets,enemies,projectiles}/*`, `src/sim/bosses/*`, `src/render/models/*`, `src/fx/kinds/*`, `src/audio/kinds/*`, `src/ui/icons/*` | P3-0 | One file per entity so content packages do not share tables |
 | `src/sim/boons.ts` | P3-D | Boon draft; writes into `s.mods` |
 | `src/app/portal/*` | P4-0 (types), P4-A | Portal adapter (`none` / `crazygames` / `poki`) selected by Vite mode |
 | `public/sw.js`, `src/app/pwa.ts` | P4-B | Service worker, Pages build only |
@@ -139,7 +139,10 @@ app-layer choice, not a sim default.
 
 **C-7 Entity registries (P3-0).** New turrets, enemies, bosses and maps are added as new files plus one line in a
 registry index that the step-0 package pre-fills with the new ids (stubbed, `available: false`). Content packages flip
-their own stub.
+their own stub. As built (PHASE3 §P3-0 deviations): sim data in `src/sim/data/{turrets,enemies,waves}/<id>.ts`, sim
+behaviour in `src/sim/kinds/{turrets,enemies,projectiles}/<id>.ts` and `src/sim/bosses/<id>.ts`; presentation in
+`src/render/models/*`, `src/fx/kinds/*`, `src/audio/kinds/*`, `src/ui/icons/*` (override-first). The second boss is the
+Sand Colossus, id `colossus`.
 
 **C-8 Debug hook split (P1-0).** `window.__game` read methods (`ready`, `errors`, `getState`, `perf`,
 `padScreenPos`, `worldToScreen`, `device`, `camera`, new `telemetry()`, new `profile()`) are always present.
@@ -211,7 +214,7 @@ content, tests, tooling. Stated per package.
 P1  [P1-0 Foundations] ─▶ { P1-A Score+Resume | P1-B Onboarding | P1-C Settings+A11y | P1-D Boot+Telemetry } ─▶ verify+deploy
 P2  [P2-A Map-as-data + contracts] ─▶ { P2-B Modes+Mutators+Medals | P2-C Arsenal+Feats | P2-D Daily+Share } ─▶ verify+deploy
 P3  [P3-0 Registries + harness skeleton] ─▶ { P3-A Maps | P3-B Turrets | P3-C Enemies | P3-D Gauntlet }
-        ─▶ [P3-E Dune Strider] ─▶ [P3-F Balance matrix + perf sweep] ─▶ verify+deploy
+        ─▶ [P3-E Sand Colossus] ─▶ [P3-F Balance matrix + perf sweep] ─▶ verify+deploy
 P4  [P4-0 Portal contract, 1 h] ─▶ { P4-A Portal | P4-B PWA+Discoverability | P4-C Replays+Rivals | P4-D Operations }
         ─▶ [P4-E Localisation] ─▶ [P4-F Shifting Sands, stretch] ─▶ verify+deploy
 ```
@@ -236,7 +239,7 @@ Producer's intent is kept in every case.
 | 8 | **2.7 image card deferred** to 4.4 as optional | defer | Needs a render-to-blob path that fights the quality ladder on mobile; the text block and link carry the feature |
 | 9 | **Phase 3 gets a prep package (P3-0)**: per-entity registries, hook points for enemy/turret/boss behaviours, bot split with per-map plans and per-turret roles, build bar that fits 8 cards, balance harness v2 skeleton | reorder | The producer's "recommended" half-size prep. Without it six content packages collide in `types.ts`, `turrets.ts`, `bot.ts`, `builders.ts`, `sfx.ts`, `icons.ts`, `hud.ts` |
 | 10 | **Phase 3 content runs as four packages**: both maps in one, both turrets in one, all four enemies in one, Gauntlet (3.5) in parallel with them | merge | Keeps to four concurrent agents; each pair shares its render/audio modules anyway. 3.5 can run alongside because boons act through `RunMods` and the hook sites P3-0 installs |
-| 11 | **3.4 Dune Strider after the content wave**, then the **3.6 matrix and tuning last** | reorder | The Strider is the finale of maps that do not exist until P3-A lands; tuning must see every new entity |
+| 11 | **3.4 Sand Colossus after the content wave**, then the **3.6 matrix and tuning last** | reorder | The Colossus is the finale of maps that do not exist until P3-A lands; tuning must see every new entity |
 | 12 | **Balance matrix moves out of `npm test`** into `npm run balance` (~180 bot runs) | decision | Keeps the unit suite under a minute; the integrator runs the matrix at each phase gate |
 | 13 | **3.6 "Scorched greedy bot loses between 60% and 95% of the run"** interpreted as: on Scorched, the greedy bot loses in ≥ 8/10 seeds and its defeat wave lies between 60% and 95% of the run length | clarification | The sentence is ambiguous; this reading keeps Scorched hard but not hopeless |
 | 14 | **4.3 verification is same-engine exact; cross-engine mismatch shows "UNVERIFIED", never "FAKE"** | decision | `Math.sin/cos/atan2/pow` may differ in the last bit between V8 and JavaScriptCore; P4-C adds a WebKit spot check and, if it diverges, a contingency to route sim trig through deterministic polynomials in `sim/math.ts` |

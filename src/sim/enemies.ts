@@ -1,7 +1,8 @@
 // Enemy spawning, statuses, shield regen, movement and leaks.
 import { AIR_OFFSET, BOSS_SLOW_FACTOR, GROUND_OFFSET, SHIELD_REGEN_DELAY, SHIELD_REGEN_RATE } from './constants';
-import { BOSS, ENEMIES, hpMult } from './data/enemies';
+import { ENEMIES, hpMult } from './data/enemies';
 import { emit } from './events';
+import { ENEMY_HOOKS } from './kinds/enemies';
 import { laneOf } from './map';
 import { normalAt, pointAt } from './path';
 import { randRange } from './rng';
@@ -29,7 +30,7 @@ export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: nu
     dist, offset: off > 0 ? randRange(s, -off, off) : 0, x: 0, z: 0,
     hp: def.hp * m, maxHp: def.hp * m, shield: def.shield * m, maxShield: def.shield * m,
     slow: 0, stunT: 0, resonance: false, sinceHit: 0,
-    burrowed: def.boss, cycleT: 0,
+    burrowed: def.spawnBurrowed === true, cycleT: 0,
     lastHitBy: -1, killSrc: '', overkill: false, overloadMark: false,
   };
   updateEnemyPosition(s, e);
@@ -37,6 +38,7 @@ export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: nu
   s.waveRemaining[wave] = (s.waveRemaining[wave] ?? 0) + 1;
   s.stats.spawned++;
   emit(s, { t: 'spawn', id: e.id, type, lane });
+  ENEMY_HOOKS[type].onSpawn?.(s, e); // P3-0 hook
   return e;
 }
 
@@ -46,13 +48,13 @@ export function enemyArmor(s: GameState, e: Enemy): number {
   return def.flying || def.boss ? def.armor : def.armor + s.mods.enemyArmorAdd; // mods: enemyArmorAdd
 }
 
-/** Current movement speed including burrow state, slow and stun. */
+/** Current movement speed including burrow state (def.burrowSpeed), slow and stun. */
 export function enemySpeed(e: Enemy): number {
   const def = ENEMIES[e.type];
-  if (def.boss && e.burrowed) return BOSS.burrowedSpeed;
+  if (e.burrowed) return def.burrowSpeed ?? def.speed;
   if (e.stunT > 0) return 0;
   const slow = def.boss ? e.slow * BOSS_SLOW_FACTOR : e.slow;
-  return (def.boss ? BOSS.surfacedSpeed : def.speed) * (1 - slow);
+  return def.speed * (1 - slow);
 }
 
 /** Step 5: statuses, shield regen, movement, leaks. */
@@ -76,6 +78,7 @@ export function moveEnemies(s: GameState, dt: number): void {
       continue;
     }
     updateEnemyPosition(s, e);
+    ENEMY_HOOKS[e.type].onStep?.(s, e, dt); // P3-0 hook
   }
 }
 

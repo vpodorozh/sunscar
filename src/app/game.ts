@@ -18,6 +18,8 @@ export interface UiState {
   targeting: 'orbital' | null;
   branchPrompt: boolean;
   muted: boolean;
+  /** Turrets hidden from the build bar and hotkeys until bought in the Arsenal (features/turret-unlocks.ts). */
+  lockedTurrets: ReadonlySet<TurretType>;
 }
 
 export type ResultListener = (action: string, r: Result) => void;
@@ -38,7 +40,7 @@ export class Game {
   state: GameState;
   bot: Bot | null;
   readonly loop: GameLoop;
-  readonly ui: UiState = { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false, muted: false };
+  readonly ui: UiState = { hoverPad: null, selectedPad: null, armed: null, targeting: null, branchPrompt: false, muted: false, lockedTurrets: new Set() };
   /** Events produced outside the frame loop that the presentation should still see. */
   private pending: GameEvent[] = [];
   simMs = 0;

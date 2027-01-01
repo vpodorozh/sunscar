@@ -1,5 +1,5 @@
 // GameEvent union — the only channel from sim to presentation.
-import type { Branch, EnemyType, GameState, LaneId, TurretType } from './types';
+import type { Branch, EnemyType, GameState, LaneId, ProjectileKind, TurretType } from './types';
 
 export type GameEvent =
   | { t: 'waveStart'; wave: number; storm: boolean; boss: boolean }
@@ -8,7 +8,7 @@ export type GameEvent =
   | { t: 'fire'; turretId: number; type: TurretType; branch: Branch | null; x: number; z: number; tx: number; tz: number; targetIds: number[] }
   | { t: 'hit'; id: number; x: number; z: number; dmg: number; shield: boolean; armored: boolean; src: TurretType | 'cannon' | 'orbital' | 'overload' }
   | { t: 'shieldBreak'; id: number; x: number; z: number }
-  | { t: 'explode'; x: number; z: number; r: number; kind: 'mortar' | 'bomblet' | 'flak' | 'missile' | 'cannon' | 'overload' | 'orbital'; kills: number }
+  | { t: 'explode'; x: number; z: number; r: number; kind: ProjectileKind | 'overload' | 'orbital'; kills: number }
   | { t: 'death'; id: number; type: EnemyType; x: number; z: number; flying: boolean; overkill: boolean; bounty: number; combo: number; src: string }
   | { t: 'leak'; id: number; type: EnemyType; dmg: number; coreHp: number }
   | { t: 'knockback'; id: number; amount: number }
@@ -21,7 +21,23 @@ export type GameEvent =
   | { t: 'combo'; count: number; tier: number; callout: string | null }
   | { t: 'earlyCall'; bonus: number }
   | { t: 'money'; delta: number; total: number }
-  | { t: 'gameOver'; won: boolean };
+  | { t: 'gameOver'; won: boolean }
+  // ---- reserved by P3-0 for the phase-3 packages (emitted only once their content is available) ----
+  /** P3-C Burrower surfaces. */
+  | { t: 'surface'; id: number; type: EnemyType; x: number; z: number }
+  /** P3-C Splitter bursts into `n` children. */
+  | { t: 'split'; id: number; x: number; z: number; n: number }
+  /** P3-C Bulwark wall absorbed `dmg` (wallHp left) / broke (wallHp 0). */
+  | { t: 'wallHit'; id: number; x: number; z: number; dmg: number; wallHp: number }
+  /** P3-B Mine Layer seeded a mine (projectile id). */
+  | { t: 'mineSeed'; turretId: number; id: number; x: number; z: number }
+  /** P3-E Sand Colossus lost armour plate `plate` (0..2). */
+  | { t: 'plateBreak'; id: number; plate: number; x: number; z: number }
+  /** P3-E Sand Colossus launched a scuttler pod landing at (tx, tz). */
+  | { t: 'podLaunch'; id: number; x: number; z: number; tx: number; tz: number }
+  /** P3-D Gauntlet draft opened / boon picked. */
+  | { t: 'draftOpen'; wave: number; options: string[] }
+  | { t: 'boonPick'; id: string; wave: number };
 
 export type GameEventType = GameEvent['t'];
 

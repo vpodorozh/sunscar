@@ -12,6 +12,7 @@ import { applySplash } from './damage';
 import { addMoney, killBounty } from './economy';
 import { moveEnemies, removeEnemyAt } from './enemies';
 import { emit } from './events';
+import { ENEMY_HOOKS } from './kinds/enemies';
 import { updateProjectiles } from './projectiles';
 import { applyAuras, updateTurrets } from './turrets';
 import { WAVE_BOSS, WAVE_FELL, logWave } from './waveLog';
@@ -82,6 +83,7 @@ export function processDeaths(s: GameState): void {
         t: 'death', id: e.id, type: e.type, x: e.x, z: e.z, flying: def.flying, overkill: e.overkill,
         bounty, combo: s.combo.count, src: e.killSrc,
       });
+      ENEMY_HOOKS[e.type].onDeath?.(s, e); // P3-0 hook (Splitter children are appended; index i still holds e)
       removeEnemyAt(s, i);
       if (e.overloadMark) {
         const dmg = Math.min(OVERLOAD.pct * e.maxHp, OVERLOAD.cap);

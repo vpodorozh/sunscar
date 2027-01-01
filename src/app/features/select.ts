@@ -35,6 +35,7 @@ function init(ctx: AppContext): void {
     mutators: MUTATOR_IDS.map((id) => ({ id, name: MUTATORS[id].name, glyph: MUTATORS[id].glyph, scoreMult: MUTATORS[id].scoreMult })),
     value: opts,
     isAvailable: (id) => allowed(id),
+    isMapAvailable: (id) => allowed(id), // P3-0: Arsenal-locked maps are hidden until bought
     medal: (map, length, difficulty) => medals.get().cells[medalCell(map, length, difficulty)] ?? null,
     onChange: (v) => {
       opts = { ...v, mutators: cleanMutators(v.mutators, allowed) };

@@ -36,7 +36,7 @@ export function startGame(s: GameState): Result {
 
 export function placeTurret(s: GameState, padId: number, type: TurretType): Result {
   if (!active(s)) return fail('phase');
-  if (!isInt(padId) || padId < 0 || padId >= s.pads.length || !Object.prototype.hasOwnProperty.call(TURRETS, type)) return fail('invalid');
+  if (!isInt(padId) || padId < 0 || padId >= s.pads.length || !Object.prototype.hasOwnProperty.call(TURRETS, type) || !TURRETS[type].available) return fail('invalid');
   const pad = s.pads[padId]!;
   if (pad.turretId !== null) return fail('occupied');
   if (s.mods.padLimit !== null && s.turrets.length >= s.mods.padLimit) return fail('limit'); // mods: padLimit

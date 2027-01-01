@@ -30,6 +30,8 @@ export interface SelectStripOptions {
   value: LastRunData;
   /** Mutators shown as toggles (unlock gate), re-read on refresh(). */
   isAvailable(id: MutatorId): boolean;
+  /** Maps shown (unlock gate, P3-0), re-read on refresh(); absent = all. */
+  isMapAvailable?(id: MapId): boolean;
   medal(map: MapId, length: LengthId, difficulty: DifficultyId): Medal | null;
   onChange(v: LastRunData): void;
   /** Enter on a row: press START. */
@@ -112,6 +114,7 @@ export class SelectStrip {
       }
       if (!this.rows[key].some((b) => b.tabIndex === 0) && this.rows[key][0]) this.rows[key][0].tabIndex = 0;
     }
+    for (const b of this.rows.map) b.hidden = this.o.isMapAvailable ? !this.o.isMapAvailable(b.dataset.id as MapId) : false;
     for (const { diff, badge } of this.badges) {
       badge.setTestId(`medal-${v.map}-${v.length}-${diff}`);
       badge.set(this.o.medal(v.map, v.length, diff));

@@ -53,7 +53,7 @@ describe('The Scar as data', () => {
     expect(scar.bounds.max.z - CAMERA_PAN_INSET).toBe(40);
   });
   it('botPlan covers every pad exactly once', () => {
-    expect(new Set(scar.botPlan.map(([id]) => id)).size).toBe(scar.pads.length);
+    expect(new Set(scar.botPlan!.map(([id]) => id)).size).toBe(scar.pads.length);
   });
 });
 

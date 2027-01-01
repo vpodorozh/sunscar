@@ -1,5 +1,5 @@
 // Next-wave composition (HUD icons + counts) and in-world lane-entrance holograms.
-import { ENEMIES } from '../sim/data/enemies';
+import { ALL_ENEMY_TYPES, ENEMIES } from '../sim/data/enemies';
 import { mapOf, type CompiledMap } from '../sim/map';
 import { finalWaveOf } from '../sim/score';
 import { isBossWave, scaledCount, waveDefFor } from '../sim/waves';
@@ -7,7 +7,13 @@ import type { EnemyType, GameState, LaneId } from '../sim/types';
 import { el } from './dom';
 import { ENEMY_ICON, GLYPH } from './icons';
 
-const ORDER: EnemyType[] = ['leviathan', 'walker', 'gunship', 'crawler', 'shieldbearer', 'flitwing', 'raider', 'scuttler'];
+const PHASE1_ORDER: EnemyType[] = ['leviathan', 'walker', 'gunship', 'crawler', 'shieldbearer', 'flitwing', 'raider', 'scuttler'];
+/** Preview order: bosses first, then the phase-1 order, then phase-3 enemies in registry order (P3-0). */
+const ORDER: EnemyType[] = [
+  ...ALL_ENEMY_TYPES.filter((t) => ENEMIES[t].boss && !PHASE1_ORDER.includes(t)),
+  ...PHASE1_ORDER,
+  ...ALL_ENEMY_TYPES.filter((t) => !ENEMIES[t].boss && !PHASE1_ORDER.includes(t)),
+];
 
 /** Shape cues, not colour only: flyers get a chevron, bosses a frame (styles.css). */
 const shapeClass = (t: EnemyType): string => `${ENEMIES[t].boss ? 'boss' : ''} ${ENEMIES[t].flying ? 'air' : ''}`.trim();

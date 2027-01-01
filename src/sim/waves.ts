@@ -1,16 +1,17 @@
 // Wave scheduler, spawners, clear detection, endless generator.
 import { ENEMY_CAP, NEXT_WAVE_TIMER } from './constants';
-import { ENEMIES } from './data/enemies';
+import { ENEMIES, endlessWeights } from './data/enemies';
 import { OPENING } from './data/opening';
-import { ENDLESS, WAVES, clearBonus } from './data/waves';
+import { ENDLESS, WAVES, clearBonus, waveTable } from './data/waves';
 import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
+import { getMap } from './map';
 import { clamp } from './math';
 import { transformWave } from './mutators';
 import { WAVE_CLEAN, logWave } from './waveLog';
 import { mixSeed, mulberry32 } from './rng';
-import type { EnemyType, GameConfig, GameState, LaneId, WaveDef, WaveGroup } from './types';
+import type { EnemyType, GameConfig, GameState, LaneId, MapId, WaveDef, WaveGroup } from './types';
 
 export function budget(w: number): number {
   return ENDLESS.baseBudget * Math.pow(ENDLESS.growth, w - WAVES.length); // table length, not the run length
@@ -18,16 +19,27 @@ export function budget(w: number): number {
 
 const endlessCache = new Map<string, WaveDef>();
 
-/** Deterministic per (seed, wave); does not consume game-state randomness. */
-export function generateEndlessWave(seed: number, w: number): WaveDef {
-  const key = `${seed}:${w}`;
+/** Lane choices for an endless group: each lane alone, then all together (The Scar: [A], [B], [A, B]). */
+function laneOptions(lanes: readonly LaneId[]): LaneId[][] {
+  return lanes.length > 1 ? [...lanes.map((l) => [l]), [...lanes]] : [[...lanes]];
+}
+
+/**
+ * Deterministic per (seed, wave, map); does not consume game-state randomness. Enemy weights come from the registry
+ * (available enemies with `endlessWeight`, registry order); lanes from the map (P3-0: The Scar reproduces phase 1).
+ */
+export function generateEndlessWave(seed: number, w: number, mapId?: MapId): WaveDef {
+  const map = getMap(mapId);
+  const key = `${seed}:${w}:${map.id}`;
   const cached = endlessCache.get(key);
   if (cached) return cached;
   const r = mulberry32(mixSeed(seed, w));
   const range = (a: number, b: number) => a + (b - a) * r();
   const pick = <T,>(arr: T[]): T => arr[Math.floor(r() * arr.length)]!;
-  const entries = Object.entries(ENDLESS.weights) as [EnemyType, number][];
+  const entries = endlessWeights();
   const totalW = entries.reduce((a, [, v]) => a + v, 0);
+  const groundOpts = laneOptions(map.groundLanes);
+  const airOpts = map.airLanes.length ? laneOptions(map.airLanes) : groundOpts;
   const total = budget(w);
   let remaining = total;
   let delay = 0;
@@ -43,14 +55,15 @@ export function generateEndlessWave(seed: number, w: number): WaveDef {
     const def = ENEMIES[type];
     const share = range(ENDLESS.shareMin, ENDLESS.shareMax) * remaining;
     const count = clamp(Math.round(share / def.bounty), 1, ENDLESS.maxCount);
-    const lanes: LaneId[] = def.flying ? pick([['N'], ['S'], ['N', 'S']]) : pick([['A'], ['B'], ['A', 'B']]);
+    const lanes: LaneId[] = def.flying ? pick(airOpts) : pick(groundOpts);
     groups.push({ type, count, interval: clamp(ENDLESS.intervalBase / count, ENDLESS.intervalMin, ENDLESS.intervalMax), delay, lanes });
     remaining -= count * def.bounty;
     delay += range(ENDLESS.groupDelayMin, ENDLESS.groupDelayMax);
   }
   if (w % ENDLESS.bossEvery === 0) {
-    groups.push({ type: 'leviathan', count: 1, interval: 0, delay: 0, lanes: ['A'] });
-    groups.push({ type: 'leviathan', count: 1, interval: 0, delay: 10, lanes: ['B'] });
+    const gl = map.groundLanes;
+    groups.push({ type: 'leviathan', count: 1, interval: 0, delay: 0, lanes: [gl[0]!] });
+    groups.push({ type: 'leviathan', count: 1, interval: 0, delay: 10, lanes: [gl[1 % gl.length]!] });
   }
   const def: WaveDef = { groups, storm: w % ENDLESS.stormEvery === 0 };
   if (endlessCache.size > 256) endlessCache.clear();
@@ -61,8 +74,9 @@ export function generateEndlessWave(seed: number, w: number): WaveDef {
 /** Wave definition. `config` is optional so every existing caller is unchanged; the first-run opening overrides wave 1. */
 export function getWaveDef(seed: number, w: number, config?: GameConfig): WaveDef {
   if (w === 1 && config?.opening === 'firstRun') return OPENING.wave1;
-  if (w >= 1 && w <= WAVES.length) return WAVES[w - 1]!;
-  return generateEndlessWave(seed, w);
+  const table = config?.map !== undefined ? waveTable(getMap(config.map).waves) : WAVES;
+  if (w >= 1 && w <= table.length) return table[w - 1]!;
+  return generateEndlessWave(seed, w, config?.map);
 }
 
 /**
