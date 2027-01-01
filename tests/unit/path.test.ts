@@ -2,6 +2,7 @@ import { describe, expect, it } from 'vitest';
 import { LANES, LANE_POINTS, PAD_POSITIONS, GROUND_LANES } from '../../src/sim/data/map';
 import { pointSegmentDistance } from '../../src/sim/math';
 import { buildPath, pointAt, normalAt } from '../../src/sim/path';
+import { createGame } from '../../src/sim/state';
 import { FORTRESS_MAX, FORTRESS_MIN } from '../../src/sim/constants';
 
 describe('path', () => {
@@ -49,5 +50,13 @@ describe('path', () => {
     for (let i = 0; i < PAD_POSITIONS.length; i++)
       for (let j = i + 1; j < PAD_POSITIONS.length; j++)
         expect(Math.hypot(PAD_POSITIONS[i]!.x - PAD_POSITIONS[j]!.x, PAD_POSITIONS[i]!.z - PAD_POSITIONS[j]!.z)).toBeGreaterThanOrEqual(6);
+  });
+});
+
+describe('pads in a new game', () => {
+  it('have unique ids 0..21 and start empty', () => {
+    const pads = createGame({ seed: 1 }).pads;
+    expect(pads.map((p) => p.id)).toEqual(Array.from({ length: 22 }, (_, i) => i));
+    expect(pads.every((p) => p.turretId === null)).toBe(true);
   });
 });
