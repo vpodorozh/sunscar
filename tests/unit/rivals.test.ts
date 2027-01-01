@@ -7,7 +7,7 @@ import { resetStorageForTests } from '../../src/app/storage';
 import { MemoryStorage, installStorage, removeStorage } from './fakeStorage';
 
 const entry = (i: number, patch: Partial<RivalEntry> = {}): RivalEntry => ({
-  id: i.toString(16).padStart(8, '0'), key: 'map:scar', map: 'scar', length: 'siege', difficulty: 'veteran', mutators: [],
+  id: i.toString(16).padStart(8, '0'), key: 'map:scar', map: 'scar', length: 'siege', difficulty: 'veteran', mutators: [], perks: [],
   score: 1000 + i, grade: 'B', wave: 20, won: true, at: 1_800_000_000_000 + i, code: 'AQABAAAAAAAA', ...patch,
 });
 
@@ -53,6 +53,15 @@ describe('rivals slice', () => {
     expect(seven).toMatchObject({ grade: 'D', code: '', mutators: ['swarm'], wave: 0, won: false });
     expect(sanitizeRivals('nope')).toEqual({ entries: [] });
     expect(sanitizeRivals({ entries: 'nope' })).toEqual({ entries: [] });
+  });
+
+  it('perks: kept (known ids only) for map entries, forced empty for daily entries', () => {
+    const out = sanitizeRivals({ entries: [
+      entry(1, { perks: ['veins', 'evil' as never, 'breech'] }),
+      entry(2, { key: 'daily:3', perks: ['veins'] }),
+    ] });
+    expect(out.entries.find((e) => e.id === entry(1).id)!.perks).toEqual(['veins', 'breech']);
+    expect(out.entries.find((e) => e.id === entry(2).id)!.perks).toEqual([]);
   });
 
   it('addRival replaces by id, keeps newest first, caps at RIVALS_CAP', () => {

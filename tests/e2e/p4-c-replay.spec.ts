@@ -3,6 +3,9 @@
 import { expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
 import { bootUrl, waitReady } from './helpers';
+import { encodeReplay } from '../../src/app/replayCode';
+import { dailyConfig } from '../../src/app/rotation';
+import { SIM_VERSION, replayConfigOf } from '../../src/sim/replay';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/replay-scar.json', import.meta.url), 'utf8')) as {
   code: string; hash: string; score: number; tick: number; phase: string; wave: number;
@@ -80,6 +83,17 @@ test('BEAT IT starts the replay seed as a challenge run', async ({ page }) => {
 });
 
 test.describe('hostile links', () => {
+  test('a replay labelled as a daily it is not: UNVERIFIED, no daily label, nothing stored', async ({ page }) => {
+    const real = replayConfigOf(dailyConfig('2027-01-01'));
+    const hash = await encodeReplay({ simVersion: SIM_VERSION, config: { ...real, difficulty: 'recruit', perks: ['veins'] }, log: [], claim: { tick: 0, score: 999_999, rngState: real.seed } });
+    await open(page, replayUrl(hash!, 3));
+    await expect(page.getByTestId('replay-status')).toHaveText('UNVERIFIED · NOT THAT DAY\u2019S DAILY');
+    await expect(page.getByTestId('replay-panel')).not.toContainText('DAILY #');
+    await expect(page.getByTestId('replay-panel')).toContainText('PERKS VEINS');
+    const entries = await page.evaluate(() => ((window.__game.profile() as { slices: Record<string, { d: { entries: unknown[] } }> }).slices.rivals?.d.entries ?? []));
+    expect(entries).toEqual([]);
+  });
+
   test('tampered claim → UNVERIFIED (never "fake"), nothing stored; garbage → unreadable; no errors', async ({ page }) => {
     // flip one character inside the compressed body: either unreadable or a mismatch, never verified
     const i = Math.floor(fixture.hash.length / 2);

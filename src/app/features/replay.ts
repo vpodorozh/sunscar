@@ -11,7 +11,7 @@ import { Flag } from '../../ui/dom';
 import { RivalsBoard, rivalsButton } from '../../ui/rivals';
 import { ReplayPanel, WatchBar, type ReplayStatus } from '../../ui/watch';
 import type { AppContext, Feature } from '../features';
-import { decodeReplay, replayFromHash, replayId } from '../replayCode';
+import { checkDaily, decodeReplay, replayFromHash, replayId } from '../replayCode';
 import { decode, encode } from '../runCode';
 import { addRival, rivalKey, rivalsSlice } from '../slices/rivals';
 
@@ -164,9 +164,13 @@ function init(ctx: AppContext): void {
     const length = c.length ?? 'siege';
     const difficulty = c.difficulty ?? 'veteran';
     const mutators = c.mutators ?? [];
-    panel.setInfo({ map, length, difficulty, mutators, score: r.claim.score, daily: c.daily });
+    const perks = c.perks ?? [];
+    // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
+    const daily = checkDaily(c, Date.now());
+    panel.setInfo({ map, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined });
     panel.setButtons(false, true);
     if (r.simVersion !== SIM_VERSION) { panel.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
+    if (daily === 'mismatch' || daily === 'future') { panel.setStatus('daily'); panel.setButtons(true, true); return; }
     panel.setStatus('verifying');
     const v = await verifyAsync(r);
     panel.setStatus(statusOf(v), v.wave);
@@ -174,7 +178,7 @@ function init(ctx: AppContext): void {
     if (v.status !== 'verified') return;
     rivals.update((d) => {
       const next = addRival(d, {
-        id: replayId(text), key: rivalKey(map, c.daily), map, length, difficulty, mutators: [...mutators],
+        id: replayId(text), key: rivalKey(map, c.daily), map, length, difficulty, mutators: [...mutators], perks: c.daily !== undefined ? [] : [...perks],
         score: r.claim.score, grade: v.grade ?? 'D', wave: v.wave ?? 0, won: v.won === true, at: Date.now(),
         code: encode({ map, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
       });

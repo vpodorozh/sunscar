@@ -71,7 +71,7 @@ export class RivalsBoard {
         const li = el('li', { class: 'rv-row', 'data-testid': 'rivals-entry' });
         const score = formatScore(e.score);
         const info = el('span', { class: 'rv-info micro' },
-          `${e.length.toUpperCase()} · ${e.difficulty.toUpperCase()}${e.mutators.length ? ` · ${e.mutators.join(' ').toUpperCase()}` : ''} · ${day(e.at)}`);
+          `${e.length.toUpperCase()} · ${e.difficulty.toUpperCase()}${e.mutators.length ? ` · ${e.mutators.join(' ').toUpperCase()}` : ''}${e.perks.length ? ` · PERKS ${e.perks.join(' ').toUpperCase()}` : ''} · ${day(e.at)}`);
         li.append(
           el('b', { class: 'num rv-score' }, score),
           el('span', { class: 'rv-grade' }, e.grade),

@@ -1,7 +1,7 @@
 // `rivals` slice (OVERVIEW C-3) — OWNER P4-C. Verified results from friends' replay links, per daily and per map.
 // Only VERIFIED replays are stored; watching one never writes here. Entries carry no free text (no names), so nothing
 // user-typed ever reaches the DOM from this slice; every field is validated on load and import.
-import { MAP_IDS, MUTATOR_IDS, isDifficultyId, isLengthId, isMutatorId, type DifficultyId, type LengthId, type MapId, type MutatorId } from '../../sim/ids';
+import { MAP_IDS, MUTATOR_IDS, PERK_IDS, isDifficultyId, isLengthId, isMutatorId, type DifficultyId, type LengthId, type MapId, type MutatorId, type PerkId } from '../../sim/ids';
 import { sharedSlice } from './define';
 import { int, isGrade, isObj } from './sanitize';
 
@@ -14,6 +14,8 @@ export interface RivalEntry {
   length: LengthId;
   difficulty: DifficultyId;
   mutators: MutatorId[];
+  /** Arsenal perks the rival ran with (always [] for dailies). */
+  perks: PerkId[];
   score: number;
   grade: string;
   wave: number;
@@ -50,6 +52,7 @@ export function sanitizeRival(v: unknown): RivalEntry | null {
     length: v.length,
     difficulty: v.difficulty,
     mutators: MUTATOR_IDS.filter((m) => Array.isArray(v.mutators) && v.mutators.includes(m) && isMutatorId(m)),
+    perks: v.key.startsWith('daily:') ? [] : PERK_IDS.filter((p) => Array.isArray(v.perks) && v.perks.includes(p)),
     score: int(v.score, 0),
     grade: isGrade(v.grade) ? v.grade : 'D',
     wave: int(v.wave, 0, 0, 100_000),

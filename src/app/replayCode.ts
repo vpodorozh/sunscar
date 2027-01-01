@@ -13,8 +13,9 @@
 // past MAX_RAW_BYTES: no decompression bombs), the command count, every varint's width and value, rejects trailing
 // bytes, and finishes with sim/replay.validateReplay. It never throws; it returns null.
 import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, PERK_IDS } from '../sim/ids';
+import { dailyConfig, dayIndex, dayOfIndex, todayUTC } from './rotation';
 import {
-  BOON_CODES, COMMAND_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay,
+  BOON_CODES, COMMAND_CODES, MAX_COMMANDS, MODE_CODES, TURRET_CODES, validateReplay, type Command, type LoggedCommand, type Replay, type ReplayConfig,
 } from '../sim/replay';
 
 /** Longest share link that carries a replay; longer runs share the plain `?c=` link. */
@@ -278,6 +279,26 @@ export async function decodeReplay(text: string): Promise<Replay | DecodeFailure
 export function replayFromHash(hash: string): string | null {
   const m = /^#r=([DR][A-Za-z0-9_-]+)$/.exec(hash);
   return m && m[1]!.length <= MAX_CODE_CHARS ? m[1]! : null;
+}
+
+// ---------- daily binding ----------
+
+/**
+ * A replay that claims a Daily Strike (`config.daily`) must BE that day's daily: seed, map, length, difficulty and
+ * mutators exactly as rotation.dailyConfig(day) derives them, no perks, no first-run opening, and a day no later than
+ * today (UTC). Otherwise anyone could label an easier run "DAILY #n". 'none' = not a daily replay.
+ */
+export type DailyCheck = 'none' | 'ok' | 'mismatch' | 'future';
+
+export function checkDaily(c: ReplayConfig, now: number): DailyCheck {
+  if (c.daily === undefined) return 'none';
+  if (c.daily > dayIndex(todayUTC(now))) return 'future';
+  const want = dailyConfig(dayOfIndex(c.daily));
+  const same = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
+    (a ?? []).length === (b ?? []).length && (a ?? []).every((x, i) => x === (b ?? [])[i]);
+  const ok = c.seed === want.seed && c.map === want.map && c.length === want.length && c.difficulty === want.difficulty
+    && same(c.mutators, want.mutators) && (c.perks ?? []).length === 0 && c.opening === undefined;
+  return ok ? 'ok' : 'mismatch';
 }
 
 /** FNV-1a of the link text: a stable id for a received replay (Rivals de-duplication). */

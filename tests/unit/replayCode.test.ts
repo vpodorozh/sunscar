@@ -5,6 +5,8 @@ import {
   replayFromHash, replayId, toBase64Url, unpackReplay,
 } from '../../src/app/replayCode';
 import { shareUrl } from '../../src/app/share';
+import { dailyConfig } from '../../src/app/rotation';
+import { checkDaily } from '../../src/app/replayCode';
 import { encode } from '../../src/app/runCode';
 import { botTick, createBot } from '../../src/sim/bot';
 import { createGame } from '../../src/sim/state';
@@ -145,5 +147,47 @@ describe('committed e2e fixture', () => {
     expect(typeof r).toBe('object');
     const v = verifyReplay(r);
     expect(v).toMatchObject({ status: 'verified', score: fixture.score });
+  });
+});
+
+describe('daily binding (spoofed daily replays)', () => {
+  const now = Date.UTC(2027, 0, 5, 12); // day index 4
+  const real = replayConfigOf(dailyConfig('2027-01-03')); // day index 2
+
+  it("a genuine past or today's daily is accepted; a non-daily replay is 'none'", () => {
+    expect(checkDaily(real, now)).toBe('ok');
+    expect(checkDaily(replayConfigOf(dailyConfig('2027-01-05')), now)).toBe('ok');
+    const { daily: _d, ...plain } = real;
+    expect(checkDaily(plain, now)).toBe('none');
+  });
+
+  it('any field off the derived daily config is a mismatch', () => {
+    const other = dailyConfig('2027-01-04');
+    const spoofs = [
+      { ...real, seed: real.seed + 1 },
+      { ...real, seed: other.seed }, // another day's seed under this day's label
+      { ...real, map: real.map === 'scar' ? 'glasspan' : 'scar' },
+      { ...real, length: real.length === 'siege' ? 'skirmish' : 'siege' },
+      { ...real, difficulty: 'recruit' },
+      { ...real, mutators: [] },
+      { ...real, mutators: [...(real.mutators ?? [])].reverse() },
+      { ...real, mutators: [...(real.mutators ?? []), 'overclock', 'budget'] },
+      { ...real, perks: ['veins'] },
+      { ...real, opening: 'firstRun' },
+      { ...real, map: undefined },
+    ] as const;
+    for (const s of spoofs) expect(checkDaily(s as never, now), JSON.stringify(s)).toBe('mismatch');
+  });
+
+  it('a day later than today (UTC) is rejected, even when its config is genuine', () => {
+    expect(checkDaily(replayConfigOf(dailyConfig('2027-01-06')), now)).toBe('future');
+    expect(checkDaily({ ...real, daily: 99_999 }, now)).toBe('future');
+  });
+
+  it('a spoofed daily survives the codec round trip and is still caught', async () => {
+    const r: Replay = { simVersion: SIM_VERSION, config: { ...real, difficulty: 'recruit' }, log: [], claim: { tick: 0, score: 0, rngState: real.seed } };
+    const back = await decodeReplay((await encodeReplay(r))!);
+    expect(typeof back).toBe('object');
+    expect(checkDaily((back as Replay).config, now)).toBe('mismatch');
   });
 });

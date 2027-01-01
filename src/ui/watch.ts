@@ -2,7 +2,7 @@
 // features/replay.ts. Everything decoded from a link is rendered with el()/textContent, and only after validation
 // (ids are checked against the known lists, numbers are bounded integers).
 import { getMap } from '../sim/map';
-import type { DifficultyId, LengthId, MapId, MutatorId } from '../sim/types';
+import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from '../sim/types';
 import { el, Flag, Text } from './dom';
 import { formatScore } from './scoreCard';
 import './css/watch.css';
@@ -24,6 +24,7 @@ const S = {
     newer: 'UNVERIFIED · NEWER VERSION',
     unreadable: 'UNVERIFIED · UNREADABLE LINK',
     unsupported: 'UNVERIFIED · NOT SUPPORTED HERE',
+    daily: 'UNVERIFIED · NOT THAT DAY\u2019S DAILY',
   },
   added: 'ADDED TO RIVALS',
 } as const;
@@ -35,6 +36,8 @@ export interface ReplayView {
   length: LengthId;
   difficulty: DifficultyId;
   mutators: readonly MutatorId[];
+  /** Arsenal perks of a non-daily run (dailies are perk-free by rule). */
+  perks: readonly PerkId[];
   score: number;
   daily?: number;
 }
@@ -75,7 +78,8 @@ export class ReplayPanel {
     this.title.set(`${S.head} · ${formatScore(v.score)}`);
     const where = v.daily !== undefined ? S.daily(v.daily) : getMap(v.map).name;
     const muts = v.mutators.length ? ` · ${v.mutators.join(' ').toUpperCase()}` : '';
-    this.meta.set(`${where} · ${v.length.toUpperCase()} · ${v.difficulty.toUpperCase()}${muts}`);
+    const perks = v.perks.length ? ` · PERKS ${v.perks.join(' ').toUpperCase()}` : '';
+    this.meta.set(`${where} · ${v.length.toUpperCase()} · ${v.difficulty.toUpperCase()}${muts}${perks}`);
   }
 
   setStatus(st: ReplayStatus, wave?: number): void {
