@@ -5,6 +5,7 @@ import * as THREE from 'three';
 import { pointSegmentDistance } from '../sim/math';
 import type { MapDef, Vec2 } from '../sim/types';
 import { lookOf, type Look } from './looks';
+import { waterAt, wetDistance, type WaterHit } from './waterShape';
 
 const SIZE_X = 360;
 const SIZE_Z = 300;
@@ -144,10 +145,23 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
   const crackCol = new THREE.Color(T.glass?.crack ?? 0);
   const strataA = new THREE.Color(T.strata?.a ?? 0);
   const strataB = new THREE.Color(T.strata?.b ?? 0);
+  const grassA = new THREE.Color(T.green?.grass ?? 0);
+  const grassB = new THREE.Color(T.green?.grass2 ?? 0);
+  const wetCol = new THREE.Color(T.green?.wet ?? 0);
+  // dry riverbed mud (MAPS2 Drowned Wadi): pale lit mud, damp patches, dark crack lines
+  const mudLit = new THREE.Color(0xd2bb90);
+  const mudDamp = new THREE.Color(0xa48a64);
+  const mudCrack = new THREE.Color(0x5f4f3c);
   const tmp2 = new THREE.Color();
   const tmp = new THREE.Color();
   const p: Vec2 = { x: 0, z: 0 };
   const laneD = new Float32Array(pos.count);
+  // MAPS2 water / green (absent on the phase-1..4 looks: every factor below is then identity)
+  const W = T.water;
+  const G = T.green;
+  const hit: WaterHit = { d: Infinity, depth: 0, mud: false };
+  const waterD = W ? new Float32Array(pos.count) : null;
+  const mudK = W ? new Float32Array(pos.count) : null;
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i);
     const z = pos.getZ(i);
@@ -163,6 +177,20 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const fortD = Math.hypot(fx, fz);
     clear = Math.min(clear, fortD);
     const flat = THREE.MathUtils.smoothstep(clear, 0.5, 11);
+    // MAPS2: carve pools / channels (lanes stay at y = 0, so a stream crossing a lane is an ankle-deep ford) and
+    // flatten the dunes toward the water
+    let carve = 0;
+    let waterFlat = 1;
+    if (W) {
+      waterAt(W, x, z, hit);
+      waterD![i] = hit.d;
+      mudK![i] = hit.mud ? THREE.MathUtils.smoothstep(-hit.d, -1.5, 2.5) : 0;
+      waterFlat = THREE.MathUtils.smoothstep(hit.d, 0, 9);
+      if (hit.depth > 0) {
+        const keep = THREE.MathUtils.smoothstep(ld - LANE_WIDTH / 2, 0.2, 2.2) * THREE.MathUtils.smoothstep(padD, 3.0, 4.6);
+        carve = hit.depth * THREE.MathUtils.smoothstep(-hit.d, -1.2, 2.4) * keep;
+      }
+    }
     const outer = Math.max(Math.abs(x) - EDGE.x, Math.abs(z) - EDGE.z, 0);
     const edge = THREE.MathUtils.smoothstep(outer, 0, 50) * T.edgeRamp;
     // the look's dune amplitude applies inside the play area; the outer dunes keep their full height
@@ -170,7 +198,7 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const dunes = duneHeight(x, z) * amp * (0.55 + 0.45 * THREE.MathUtils.smoothstep(Math.abs(x) + Math.abs(z) * 1.2, 20, 90)) + ridgeHeight(look, x, z);
     // low berm along lane edges
     const berm = Math.exp(-Math.pow((ld - LANE_WIDTH / 2 - 1.2) / 0.9, 2)) * 0.35;
-    const h = dunes * flat + edge * flat + berm * (1 - THREE.MathUtils.smoothstep(fortD, 0, 1) * 0);
+    const h = dunes * flat * waterFlat + edge * flat + berm * (1 - THREE.MathUtils.smoothstep(fortD, 0, 1) * 0) - carve;
     pos.setY(i, h - 0.04);
     heights[i] = h - 0.04;
   }
@@ -194,6 +222,32 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
       tmp2.copy(strataA).lerp(strataB, band).multiplyScalar(0.75 + Math.max(0, sunFacing) * 0.45);
       tmp.lerp(tmp2, THREE.MathUtils.smoothstep(h, T.strata.from, T.strata.from + 2.5) * 0.75);
     }
+    // MAPS2 green: grass near water and inside patches (ragged by noise, thinning up the dune slopes), a wet shore
+    // ring, a darker bed under the water, cracked pale mud in dry beds
+    let greenK = 0;
+    if (G) {
+      const wd = W ? wetDistance(W, x, z) : Infinity;
+      if (G.reach > 0 && wd < G.reach) greenK = 1 - THREE.MathUtils.smoothstep(wd, G.reach * 0.45, G.reach);
+      for (const [px, pz, pr] of G.patches) {
+        const d = Math.hypot(x - px, z - pz);
+        if (d < pr) greenK = Math.max(greenK, 1 - THREE.MathUtils.smoothstep(d, pr * 0.55, pr));
+      }
+      const n2 = vnoise(x * 0.11 + 17, z * 0.11 - 5);
+      greenK = THREE.MathUtils.clamp(greenK * 1.35 - (1 - n2) * 0.45, 0, 1) * (1 - THREE.MathUtils.smoothstep(h, 3.5, 7));
+      if (greenK > 0) {
+        tmp2.copy(grassA).lerp(grassB, vnoise(x * 0.07 - 3, z * 0.07 + 8)).multiplyScalar(0.82 + Math.max(0, sunFacing) * 0.3 + (n - 0.5) * 0.18);
+        tmp.lerp(tmp2, greenK * 0.94);
+      }
+      if (W && wd < 3 && wd > -3) tmp.lerp(wetCol, Math.exp(-Math.pow((wd - 0.2) / 1.3, 2)) * 0.75);
+      if (W && wd <= -0.5) tmp.lerp(wetCol, 0.6).multiplyScalar(0.7);
+    }
+    if (mudK && mudK[i]! > 0) {
+      const crackN = Math.abs(vnoise(x * 0.45 + 3, z * 0.45 - 7) - 0.5);
+      const crack = 1 - THREE.MathUtils.smoothstep(crackN, 0.0, 0.04);
+      tmp2.copy(mudLit).lerp(mudDamp, THREE.MathUtils.smoothstep(vnoise(x * 0.05 + 2, z * 0.05), 0.55, 0.8));
+      tmp2.lerp(mudCrack, crack * 0.6);
+      tmp.lerp(tmp2, mudK[i]! * 0.9);
+    }
     // fused-glass plates: smoky teal / amber, pale crack lines; glossy (see the gloss attribute)
     const gl = glassAt(look, x, z);
     let glassK = 0;
@@ -208,11 +262,12 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const laneK = 1 - THREE.MathUtils.smoothstep(ld, LANE_WIDTH / 2 - 0.6, LANE_WIDTH / 2 + 0.9);
     if (laneK > 0) {
       const centre = Math.exp(-Math.pow(ld / 1.2, 2));
-      tmp.lerp(lane, laneK);
-      tmp.lerp(laneDark, laneK * centre * 0.45);
+      const bed = mudK ? 1 - mudK[i]! * 0.7 : 1; // MAPS2: a lane down a dry riverbed stays mostly mud
+      tmp.lerp(lane, laneK * bed);
+      tmp.lerp(laneDark, laneK * centre * 0.45 * bed);
     }
     const edgeLine = Math.exp(-Math.pow((ld - LANE_WIDTH / 2) / 0.45, 2));
-    tmp.lerp(edgeCol, edgeLine * 0.7);
+    tmp.lerp(edgeCol, edgeLine * 0.7 * (mudK ? 1 - mudK[i]! * 0.6 : 1));
     // fortress plaza
     const fx = Math.max(FORTRESS_MIN.x - 6 - x, 0, x - FORTRESS_MAX.x - 4);
     const fz = Math.max(FORTRESS_MIN.z - 4 - z, 0, z - FORTRESS_MAX.z - 4);
@@ -222,7 +277,7 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const far = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - EDGE.x - 4, Math.abs(z) - EDGE.z - 4, 0), 0, 60);
     tmp.lerp(lit, far * 0.25);
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
-    ripple[i] = THREE.MathUtils.clamp(1 - laneK * 0.85 - plazaK - glassK, 0.1, 1);
+    ripple[i] = THREE.MathUtils.clamp(1 - laneK * 0.85 - plazaK - glassK - greenK * 0.75 - (mudK ? mudK[i]! * 0.7 : 0), 0.1, 1);
     gloss[i] = glassK * (1 - plazaK);
     k = 0;
   }

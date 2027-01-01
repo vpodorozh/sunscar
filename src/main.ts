@@ -64,7 +64,7 @@ if (!preset.grain) gfx.setGrain(false);
 
 const rig = new CameraRig();
 rig.setMap(mapOf(game.state));
-const world = buildWorld(mapOf(game.state), { shadowMapSize: preset.shadowMapSize });
+const world = buildWorld(mapOf(game.state), { shadowMapSize: preset.shadowMapSize, flora: preset.flora, lowQuality: device.tier === 'mobile-low', reducedMotion: matchMedia('(prefers-reduced-motion: reduce)').matches });
 const scene = world.scene;
 if (!preset.shadows) gfx.setShadows(false, scene);
 const turretViews = new TurretViews(scene);
@@ -317,9 +317,10 @@ function frame(now: number): void {
   stormTarget.copy(FOG_COLOR).lerp(FOG_STORM_COLOR, stormK);
   world.fog.color.copy(stormTarget);
   (scene.background as THREE.Color).copy(stormTarget);
-  world.sun.intensity = 3.0 - stormK * 1.3;
+  world.sun.intensity = world.sunIntensity - stormK * 1.3;
   (world.sky.material as THREE.ShaderMaterial).uniforms.uStorm!.value = stormK;
   world.weather.update(realDt, time, rig.focus, s.storm, world.stormArea(s.stormSide)); // P3-A: one-sided storms
+  world.update(s, realDt, time); // MAPS2: wind, water, map mechanic view, lightning
 
   juice.update(realDt, s, time);
   trauma.update(realDt);

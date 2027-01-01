@@ -264,6 +264,8 @@ export class Game {
     return this.exec('orbital', { c: 'castOrbital', x: qx, z: qz }, () => cmd.castOrbital(this.state, dequantize(qx), dequantize(qz)));
   }
   castOvercharge(): Result { return this.exec('overcharge', { c: 'castOvercharge' }, () => cmd.castOvercharge(this.state)); }
+  /** MAPS2: the map's player action (Nightbloom: 0 = toggle the sand gate). */
+  mapAction(id: number): Result { return this.exec('mapAction', { c: 'mapAction', id }, () => cmd.mapAction(this.state, id)); }
   /** P3-D Gauntlet: take a boon from the open draft (features/gauntlet.ts, debug hook). */
   chooseBoon(id: string): Result { return this.exec('boon', { c: 'chooseBoon', id }, () => cmd.chooseBoon(this.state, id)); }
   continueEndless(): Result { return this.exec('continue', { c: 'continueEndless' }, () => cmd.continueEndless(this.state)); }

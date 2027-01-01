@@ -1,6 +1,7 @@
 // Next-wave composition (HUD icons + counts) and in-world lane-entrance holograms.
 import { t, td } from './i18n';
 import { ALL_ENEMY_TYPES, ENEMIES } from '../sim/data/enemies';
+import { isFloodWave } from '../sim/mechanics/flood';
 import { mapOf, type CompiledMap } from '../sim/map';
 import { finalWaveOf } from '../sim/score';
 import { isBossWave, scaledCount, waveDefFor } from '../sim/waves';
@@ -85,7 +86,9 @@ export class WavePreview {
         }
         const boss = isBossWave(def);
         this.root.classList.toggle('boss', boss);
-        this.list.innerHTML = (def.storm || s.mods.stormAlways ? `<span class="wi storm" title="${t('wave.sandstormTitle')}">${GLYPH.storm}</span>` : '')
+        const mech = map.mechanic; // MAPS2: FLOOD tag on flood waves
+        const flood = mech?.kind === 'flood' && isFloodWave(s, mech, w) ? `<span class="wi floodtag" data-testid="flood-tag">${t('mech.flood.tag')}</span>` : '';
+        this.list.innerHTML = flood + (def.storm || s.mods.stormAlways ? `<span class="wi storm" title="${t('wave.sandstormTitle')}">${GLYPH.storm}</span>` : '')
           + ORDER.filter((t) => counts.has(t)).map((type) => {
             const name = td(`enemy.${type}`, ENEMIES[type].name);
             return `<span class="wi ${shapeClass(type)}" title="${name}" data-enemy="${type}" role="img" aria-label="${counts.get(type)} ${name}">${ENEMY_ICON[type]}<b class="num">${counts.get(type)}</b></span>`;

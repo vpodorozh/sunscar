@@ -9,6 +9,7 @@ import { lookOf, type Look } from './looks';
 import { glowMaterial } from './materials';
 import { C } from './palette';
 import { groundHeight, laneDistance, vnoise } from './terrain';
+import { wetDistance } from './waterShape';
 
 export interface Pads { pads: THREE.InstancedMesh; rims: THREE.InstancedMesh }
 
@@ -63,8 +64,10 @@ function mulberry(seed: number): () => number {
   };
 }
 
-function clearOf(map: MapDef, x: number, z: number, margin: number): boolean {
+/** True when (x, z) is free of lanes, pads, the fortress and (MAPS2) water; `water: false` skips the water test. */
+export function clearOf(map: MapDef, x: number, z: number, margin: number, water = true): boolean {
   if (laneDistance(map, { x, z }) < 2.5 + margin) return false;
+  if (water && wetDistance(lookOf(map).terrain.water, x, z) < 0.5) return false; // MAPS2: nothing stands in the water
   for (const p of map.pads) if (Math.hypot(p.x - x, p.z - z) < 3.2 + margin) return false;
   const FORTRESS_MIN = map.fortress.min;
   const FORTRESS_MAX = map.fortress.max;
@@ -73,18 +76,25 @@ function clearOf(map: MapDef, x: number, z: number, margin: number): boolean {
 }
 
 /**
- * Where a lane's chevrons stop: the first vertex it shares with an earlier ground lane (the merge point; The Scar's
- * lane B joins A at (8, 0), 66 before its end), else 3 short of the gate.
+ * The section of a lane that draws chevrons: [start, stop]. It stops at the first vertex it shares with an earlier
+ * ground lane (the merge point; The Scar's lane B joins A at (8, 0), 66 before its end), else 3 short of the gate.
+ * MAPS2: a lane whose first vertices are shared with an earlier lane (a common spawn trunk that forks) starts at the
+ * last vertex of that shared prefix, so the trunk is not drawn twice.
  */
-function chevronStop(map: MapDef, index: number, lane: Path): number {
+function chevronSpan(map: MapDef, index: number, lane: Path): [number, number] {
   const pts = map.lanes[map.groundLanes[index]!]!;
-  for (let i = 0; i < pts.length; i++) {
+  const shared = (i: number): boolean => {
     for (let j = 0; j < index; j++) {
       const other = map.lanes[map.groundLanes[j]!];
-      if (other && other.some((q) => q.x === pts[i]!.x && q.z === pts[i]!.z)) return lane.cum[i]!;
+      if (other && other.some((q) => q.x === pts[i]!.x && q.z === pts[i]!.z)) return true;
     }
-  }
-  return lane.length - 3;
+    return false;
+  };
+  let first = 0;
+  while (first < pts.length && shared(first)) first++;
+  const start = first > 0 ? lane.cum[first - 1]! : 0;
+  for (let i = first; i < pts.length; i++) if (shared(i)) return [start, lane.cum[i]!];
+  return [start, lane.length - 3];
 }
 
 export function buildProps(map: MapDef): THREE.Object3D[] {
@@ -169,8 +179,11 @@ export function buildProps(map: MapDef): THREE.Object3D[] {
   map.groundLanes.forEach((id, index) => {
     const lane = paths[id];
     if (!lane) return;
-    const stop = chevronStop(map, index, lane);
-    for (let d = 6; d < stop; d += 7) {
+    const [start, stop0] = chevronSpan(map, index, lane);
+    // MAPS2 gate maps: the gate view draws the branch chevrons (open branch bright, shut branch dim)
+    const gates = map.mechanic?.kind === 'gates' ? map.mechanic : null;
+    const stop = gates ? Math.min(stop0, gates.fork) : stop0;
+    for (let d = Math.max(6, start + 4); d < stop; d += 7) {
       pointAt(lane, d, pt);
       directionAt(lane, d, dir);
       const yaw = Math.atan2(dir.x, dir.z);

@@ -327,6 +327,27 @@ export const uk: Catalog = {
   'map.glasspan.short': 'СКЛО', // review
   'map.twinmaw': 'ДВІ ПАЩІ', // review
   'map.twinmaw.short': 'ПАЩІ', // review
+  // ── MAPS2 ──
+  'map.mirage': 'УЛОГОВИНА МІРАЖУ', // review
+  'map.mirage.short': 'МІРАЖ', // review
+  'map.wadi': 'ЗАТОПЛЕНЕ ВАДІ', // review
+  'map.wadi.short': 'ВАДІ', // review
+  'map.nightbloom': 'НІЧНИЙ ЦВІТ', // review
+  'map.nightbloom.short': 'НІЧНИЙ ЦВІТ', // review
+  'mech.grove.row': 'ГАЙ {stage}/{max} · +{pct}% ШКОДИ', // review
+  'mech.grove.hint': 'Платформи гаю ростуть з кожною відбитою хвилею', // review
+  'mech.ford': 'БРІД', // review
+  'mech.flood.warn': 'ПАВОДОК {time}', // review
+  'mech.flood.on': 'ЗАТОПЛЕНО {time}', // review
+  'mech.flood.tag': 'ПАВОДОК', // review
+  'mech.flood.low': 'НИЗИНА · затоплюється', // review
+  'mech.flood.hint': 'Русло затоплює: низькі платформи йдуть під воду, колона йде берегом', // review
+  'mech.gate': 'ШЛЮЗ', // review
+  'mech.gate.title': 'Перемкнути піщаний шлюз (G)', // review
+  'mech.gate.north': 'ПІВНІЧ', // review
+  'mech.gate.south': 'ПІВДЕНЬ', // review
+  'mech.bloom.row': 'ЦВІТІННЯ +{pct}% ШКОДИ', // review
+  'mech.gate.hint': 'Порожня гілка розквітає: її турелі б\'ють сильніше', // review
   'map.gen': 'НЕЗВІДАНЕ', // review
   'map.gen.short': 'НЕЗВІДАНЕ', // review
   'map.gen.code': 'НЕЗВІДАНЕ {code}', // review

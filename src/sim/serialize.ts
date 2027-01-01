@@ -8,7 +8,7 @@
 import { isMapId } from './ids';
 import { getMap } from './map';
 import { buildMods, identityMods } from './mods';
-import type { GameState, Phase } from './types';
+import type { GameState, MapDef, Phase } from './types';
 
 export const SERIAL_VERSION = 1;
 const MARK = '$n';
@@ -41,6 +41,37 @@ export function serialize(s: GameState): string {
 const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
 const isNum = (v: unknown): v is number => typeof v === 'number' && !Number.isNaN(v);
 
+const isFin = (v: unknown): v is number => typeof v === 'number' && Number.isFinite(v);
+/** Array of `n` finite numbers, each inside [lo, hi]. */
+const numArr = (v: unknown, n: number, lo: number, hi: number): boolean =>
+  Array.isArray(v) && v.length === n && v.every((x) => isFin(x) && x >= lo && x <= hi);
+const LANES = ['A', 'B', 'N', 'S'];
+
+/**
+ * MAPS2: the mechanic state must match the map's mechanic exactly (kind, array lengths, finite bounded numbers), and
+ * be absent on maps without one. A save that fails is rejected whole (it would otherwise reach HUD text).
+ */
+function isMechShape(m: unknown, def: MapDef['mechanic'], pads: number): boolean {
+  if (!def) return m === undefined;
+  if (!isObj(m) || m.kind !== def.kind) return false;
+  if (m.padDmg !== undefined && !numArr(m.padDmg, pads, 0, 10)) return false;
+  if (m.padRange !== undefined && !numArr(m.padRange, pads, 0, 10)) return false;
+  if (m.fork !== undefined) {
+    const f = m.fork;
+    if (!isObj(f) || !isFin(f.d) || !(f.to === null || LANES.includes(f.to as string))) return false;
+  }
+  switch (def.kind) {
+    case 'grove':
+      return numArr(m.stage, pads, 0, def.maxStage) && (m.stage as number[]).every(Number.isInteger)
+        && numArr(m.owner, pads, -1, 1e9) && isFin(m.cleared);
+    case 'flood':
+      return [0, 1, 2, 3, 4].includes(m.phase as number) && ['t', 'next', 'front', 'wave', 'swept', 'floodKills', 'floods'].every((k) => isFin(m[k]))
+        && numArr(m.under, def.lowPads.length, 0, 1);
+    case 'gates':
+      return (m.open === 0 || m.open === 1) && isFin(m.cd) && numArr(m.charge, 2, 0, 1) && isFin(m.toggles);
+  }
+}
+
 /** Cheap structural sanity check: enough to reject garbage and states from an incompatible build. */
 function isStateShape(s: unknown): s is GameState {
   if (!isObj(s)) return false;
@@ -51,7 +82,9 @@ function isStateShape(s: unknown): s is GameState {
   if (!isObj(s.waveRemaining) || !isObj(s.config) || !isNum(s.config.seed)) return false;
   if (s.config.map !== undefined && !isMapId(s.config.map)) return false;
   if (s.config.mapSeed !== undefined && !(Number.isInteger(s.config.mapSeed) && (s.config.mapSeed as number) >= 0 && (s.config.mapSeed as number) <= 0xffffffff)) return false;
-  if ((s.pads as unknown[]).length !== getMap(s.config.map as GameState['config']['map'], s.config.mapSeed as number | undefined).pads.length) return false;
+  const map = getMap(s.config.map as GameState['config']['map'], s.config.mapSeed as number | undefined);
+  if ((s.pads as unknown[]).length !== map.pads.length) return false;
+  if (!isMechShape(s.mech, map.mechanic, map.pads.length)) return false; // MAPS2
   const a = s.abilities;
   if (!isObj(a) || !isObj(a.cannon) || !isObj(a.orbital) || !isObj(a.overcharge)) return false;
   if (!isObj(s.combo) || !isNum(s.combo.best) || !isNum(s.combo.count)) return false;

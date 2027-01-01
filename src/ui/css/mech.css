@@ -1,0 +1,32 @@
+/* MAPS2 mechanic HUD: flood chip (top centre, under the wave row) and the Nightbloom GATE ability button. */
+.mech-flood { display: none; align-self: center; margin-top: 4px; padding: 3px 10px; border: 1px solid rgba(120, 200, 255, 0.6);
+  background: rgba(20, 60, 90, 0.72); color: #cdeeff; font-size: 13px; font-weight: 800; letter-spacing: 0.08em; white-space: nowrap; }
+.mech-flood.on { display: block; }
+.mech-flood.warn { border-color: rgba(255, 190, 90, 0.75); background: rgba(90, 56, 12, 0.78); color: #ffd58a; animation: floodblink 0.9s steps(2) infinite; }
+@keyframes floodblink { 50% { border-color: rgba(255, 190, 90, 0.25); } }
+
+.ab.gate .garrow { color: #7fe8ff; transition: transform 0.35s ease; }
+.ab.gate.south .garrow { transform: translateX(-50%) rotate(180deg); }
+.ab.gate.ready { border-color: rgba(127, 232, 255, 0.6); }
+.ab.gate .gmeters { position: absolute; top: 8px; right: 5px; display: flex; gap: 3px; pointer-events: none; }
+.ab.gate .gm { position: relative; width: 6px; height: 40px; background: rgba(255, 255, 255, 0.1); overflow: hidden; }
+.ab.gate .gm i { position: absolute; inset: 0; background: linear-gradient(#b6fff0, #3dd6a0); transform-origin: 50% 100%; transform: scaleY(0); }
+.ab.gate .gm b { position: absolute; bottom: -1px; left: 0; right: 0; font: 700 6px/1 var(--mono); color: #0b1020; text-align: center; }
+
+@media (prefers-reduced-motion: reduce) {
+  .mech-flood.warn { animation: none; }
+  .ab.gate .garrow { transition: none; }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .mech-flood { position: absolute; top: calc(100% + 4px); left: 0; margin: 0; font-size: 12px; }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .mech-flood { position: absolute; top: calc(100% + 24px); left: 50%; transform: translateX(-50%); margin: 0; font-size: 12px; }
+  .ab.gate .gm { height: 30px; }
+}
+
+/* turret panel: pad bonus row (grove stage, bloom bonus, low ground) */
+.tpanel .mechrow { font: 700 11px/1.3 var(--mono); letter-spacing: 0.06em; color: #9ff0b0; padding: 3px 6px; border-left: 2px solid #5fd08a; background: rgba(60, 140, 90, 0.14); }
+
+/* wave preview: FLOOD tag */
+.wi.floodtag { font: 800 10px/1 var(--mono); letter-spacing: 0.1em; color: #bfe8ff; padding: 2px 5px; border: 1px solid rgba(120, 200, 255, 0.6); background: rgba(20, 60, 90, 0.6); align-self: center; }

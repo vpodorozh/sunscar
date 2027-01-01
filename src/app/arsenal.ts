@@ -37,10 +37,12 @@ export interface UnlockDef { id: string; kind: UnlockKind; price: number; free: 
 /** Phase-3 content prices (PHASE2 §C.2): turrets 200, maps 150. */
 export const TURRET_UNLOCK_PRICE = 200;
 export const MAP_UNLOCK_PRICE = 150;
+/** MAPS2 §6: per-map prices (Mirage Hollow is free: not in CONTENT_UNLOCKS). Absent = MAP_UNLOCK_PRICE. */
+export const MAP_PRICES: Readonly<Record<string, number>> = { glasspan: 150, twinmaw: 150, wadi: 200, nightbloom: 250 };
 /** Phase-3 content behind the Arsenal (P3-0). Listed / buyable only once the content is available (contentListed). */
 export const CONTENT_UNLOCKS = {
   turrets: ['rail', 'mine'] as const,
-  maps: ['glasspan', 'twinmaw'] as const,
+  maps: ['glasspan', 'twinmaw', 'wadi', 'nightbloom'] as const,
 };
 
 /** Every buyable unlock. Perks are separate (PERKS). */
@@ -48,7 +50,7 @@ export const UNLOCKS: Readonly<Record<string, UnlockDef>> = Object.fromEntries([
   ...MUTATOR_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'mutator', price: MUTATOR_PRICE, free: FREE_MUTATORS.includes(id) }]),
   ...PALETTE_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'palette', price: FX_PALETTES[id].price, free: FX_PALETTES[id].price === 0 }]),
   ...CONTENT_UNLOCKS.turrets.map((id): [string, UnlockDef] => [id, { id, kind: 'turret', price: TURRET_UNLOCK_PRICE, free: false }]),
-  ...CONTENT_UNLOCKS.maps.map((id): [string, UnlockDef] => [id, { id, kind: 'map', price: MAP_UNLOCK_PRICE, free: false }]),
+  ...CONTENT_UNLOCKS.maps.map((id): [string, UnlockDef] => [id, { id, kind: 'map', price: MAP_PRICES[id] ?? MAP_UNLOCK_PRICE, free: false }]),
 ]);
 
 /**

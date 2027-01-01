@@ -61,6 +61,7 @@ export function enemySpeed(e: Enemy): number {
 /** Step 5: statuses, shield regen, movement, leaks. */
 export function moveEnemies(s: GameState, dt: number): void {
   const list = s.enemies;
+  const f = s.mech?.fork; // mech: MAPS2 fork rerouting (shared lane prefix, so the position does not jump)
   for (let i = list.length - 1; i >= 0; i--) {
     const e = list[i]!;
     if (e.hp <= 0) continue; // dead, handled in the deaths phase
@@ -70,7 +71,9 @@ export function moveEnemies(s: GameState, dt: number): void {
     if (e.maxShield > 0 && e.shield < e.maxShield && e.sinceHit >= SHIELD_REGEN_DELAY) {
       e.shield = Math.min(e.maxShield, e.shield + e.maxShield * SHIELD_REGEN_RATE * dt);
     }
+    const prev = e.dist;
     e.dist += v * dt;
+    if (f && f.to !== null && prev < f.d && e.dist >= f.d && e.lane !== f.to && !ENEMIES[e.type].flying) e.lane = f.to; // mech:
     const len = laneOf(s, e.lane).length;
     if (e.dist >= len) {
       e.dist = len;

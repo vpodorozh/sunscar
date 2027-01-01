@@ -11,6 +11,7 @@ import { comboBonus, registerKill, updateCombo } from './combo';
 import { applySplash } from './damage';
 import { addMoney, killBounty } from './economy';
 import { moveEnemies, removeEnemyAt } from './enemies';
+import { mechAuras, updateMech } from './mechanics';
 import { emit } from './events';
 import { ENEMY_HOOKS } from './kinds/enemies';
 import { updateProjectiles } from './projectiles';
@@ -31,12 +32,14 @@ export function step(s: GameState, dt: number): void {
     s.countdown -= dt;
     if (s.countdown <= 0) startNextWave(s);
   }
+  if (s.mech) updateMech(s, dt); // mech: MAPS2 map mechanic timers
   // 2 spawners
   updateSpawners(s, dt);
   // 3 boss cycle
   updateBosses(s, dt);
   // 4 auras
   applyAuras(s, dt);
+  if (s.mech) mechAuras(s); // mech: lane slow zones (fords, flood wading)
   // 5 movement + leaks
   moveEnemies(s, dt);
   // 6 turrets

@@ -91,3 +91,56 @@ test('perf: worst case (colossus + splitter swarms + cluster mines) on mobile-lo
   expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
   expect(errs).toEqual([]);
 });
+
+// MAPS2 worst cases on mobile-low: Drowned Wadi through a whole flood (surge foam, spray, swept tumbles) and Nightbloom
+// with the gate toggled every cooldown while a swarm walks both branches. Same budgets as above.
+for (const map of ['wadi', 'nightbloom'] as const) {
+  test(`perf: ${map} mechanic worst case on mobile-low stays inside the budgets`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const errs: string[] = [];
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(`/?q=low&map=${map}&wave=18&autoplay&speed=1&god&seed=1&mute&test&money=20000`);
+    await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+    await page.evaluate(() => window.__game.start());
+    const samples: { drawCalls: number; particles: number; phase: number }[] = [];
+    for (let i = 0; i < SAMPLE_S; i++) {
+      await page.evaluate((i) => {
+        const g = window.__game;
+        if (i % 5 === 0) g.spawn('scuttler', 14);
+        g.mapAction(0); // the gate (refused on the Wadi: no map action)
+        g.advance(1.5);
+      }, i);
+      await page.waitForTimeout(700);
+      samples.push(await page.evaluate(() => {
+        const p = window.__game.perf();
+        const m = window.__game.getState().mech as { phase?: number } | null;
+        return { drawCalls: p.drawCalls, particles: p.particles, phase: m?.phase ?? 0 };
+      }));
+    }
+    const maxCalls = Math.max(...samples.map((x) => x.drawCalls));
+    const maxParticles = Math.max(...samples.map((x) => x.particles));
+    console.log(`[perf] ${map} mechanic: max draw calls ${maxCalls}, max particles ${maxParticles}`);
+    test.info().annotations.push({ type: 'perf', description: `${map} mechanic: draw calls ${maxCalls}, particles ${maxParticles}` });
+    if (map === 'wadi') expect(samples.some((x) => x.phase >= 2)).toBe(true); // a flood ran during the sample
+    expect(maxCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+    expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
+    expect(errs).toEqual([]);
+  });
+}
+
+// MAPS2 §5: flora, water and the mechanic view cost at most 14 draw calls over The Scar's static scene.
+test('perf: a new map\'s static scene costs at most Scar + 14 draw calls on mobile-low', async ({ page }) => {
+  test.setTimeout(90_000);
+  const calls = async (map: string) => {
+    await page.goto(`/?q=low&map=${map}&seed=1&mute&test`);
+    await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+    await page.waitForTimeout(1200);
+    return page.evaluate(() => window.__game.perf().drawCalls);
+  };
+  const scar = await calls('scar');
+  for (const map of ['mirage', 'wadi', 'nightbloom']) {
+    const n = await calls(map);
+    console.log(`[perf] static ${map}: ${n} draw calls (scar ${scar})`);
+    expect(n).toBeLessThanOrEqual(scar + 14);
+  }
+});

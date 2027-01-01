@@ -327,6 +327,27 @@ export const ja: Catalog = {
   'map.glasspan.short': '硝子原', // review
   'map.twinmaw': '双顎', // review
   'map.twinmaw.short': '双顎', // review
+  // ── MAPS2 ──
+  'map.mirage': 'ミラージュ・ホロウ', // review
+  'map.mirage.short': 'ミラージュ', // review
+  'map.wadi': 'ドラウンド・ワジ', // review
+  'map.wadi.short': 'ワジ', // review
+  'map.nightbloom': 'ナイトブルーム', // review
+  'map.nightbloom.short': 'ナイトブルーム', // review
+  'mech.grove.row': '木立 {stage}/{max} · ダメージ+{pct}%', // review
+  'mech.grove.hint': '木立パッドはウェーブを突破するたびに育つ', // review
+  'mech.ford': '浅瀬', // review
+  'mech.flood.warn': '洪水 {time}', // review
+  'mech.flood.on': '冠水 {time}', // review
+  'mech.flood.tag': '洪水', // review
+  'mech.flood.low': '低地 · 冠水する', // review
+  'mech.flood.hint': '川床が冠水：低いパッドは水没し、敵は岸の道を進む', // review
+  'mech.gate': '水門', // review
+  'mech.gate.title': '砂の水門を切り替え (G)', // review
+  'mech.gate.north': '北', // review
+  'mech.gate.south': '南', // review
+  'mech.bloom.row': '開花 ダメージ+{pct}%', // review
+  'mech.gate.hint': '空いた分岐は開花し、そのタレットの威力が上がる', // review
   'map.gen': '未踏', // review
   'map.gen.short': '未踏', // review
   'map.gen.code': '未踏 {code}', // review

@@ -37,7 +37,12 @@ export type GameEvent =
   | { t: 'podLaunch'; id: number; x: number; z: number; tx: number; tz: number }
   /** P3-D Gauntlet draft opened / boon picked. */
   | { t: 'draftOpen'; wave: number; options: string[] }
-  | { t: 'boonPick'; id: string; wave: number };
+  | { t: 'boonPick'; id: string; wave: number }
+  /** MAPS2 map mechanics (sim/mechanics); `a`, `b` per kind are documented in docs/tech/MAPS2.md. */
+  | { t: 'mech'; k: MechEventKind; a: number; b: number; x: number; z: number };
+
+export type MechEventKind =
+  | 'grow' | 'wither' | 'ford' | 'floodWarn' | 'floodSurge' | 'swept' | 'floodHold' | 'floodDrain' | 'floodDry' | 'submerge' | 'gate' | 'bloom';
 
 export type GameEventType = GameEvent['t'];
 

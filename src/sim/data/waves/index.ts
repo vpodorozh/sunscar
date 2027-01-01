@@ -4,9 +4,12 @@
 // Endless weights live in each enemy's def (`endlessWeight`), aggregated by sim/data/enemies endlessWeights().
 import type { MapDef, WaveDef } from '../../types';
 import { GLASSPAN_WAVES } from './glasspan';
+import { MIRAGE_WAVES } from './mirage';
+import { NIGHTBLOOM_WAVES } from './nightbloom';
 import { SCAR_WAVES } from './scar';
 import { TWINMAW_WAVES } from './twinmaw';
 import { UNCHARTED_WAVES } from './uncharted';
+import { WADI_WAVES } from './wadi';
 
 export { ELDER_HP_SCALE, YOUNG_HP_SCALE, VETERAN_HP_SCALE } from './scar';
 export { g, w, type LaneSpec } from './dsl';
@@ -18,6 +21,9 @@ export const WAVE_TABLES: Record<WaveTableId, WaveDef[]> = {
   glasspan: GLASSPAN_WAVES,
   twinmaw: TWINMAW_WAVES,
   uncharted: UNCHARTED_WAVES, // P4-F generated one-lane maps
+  mirage: MIRAGE_WAVES, // MAPS2
+  wadi: WADI_WAVES,
+  nightbloom: NIGHTBLOOM_WAVES,
 };
 
 /** The Scar's table (phase-1 name). WAVES[i] is wave i+1. */

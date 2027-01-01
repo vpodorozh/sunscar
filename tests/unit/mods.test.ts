@@ -41,7 +41,7 @@ describe('RunMods identity', () => {
 
 describe('id lists (append-only run-code order)', () => {
   it('pinned order', () => {
-    expect(MAP_IDS).toEqual(['scar', 'glasspan', 'twinmaw', 'gen']);
+    expect(MAP_IDS).toEqual(['scar', 'glasspan', 'twinmaw', 'gen', 'mirage', 'wadi', 'nightbloom']);
     expect(LENGTH_IDS).toEqual(['skirmish', 'siege']);
     expect(DIFFICULTY_IDS).toEqual(['recruit', 'veteran', 'scorched']);
     expect(MUTATOR_IDS).toEqual(['swarm', 'glass', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock']);

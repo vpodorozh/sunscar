@@ -327,6 +327,27 @@ export const tr: Catalog = {
   'map.glasspan.short': 'CAM', // review
   'map.twinmaw': 'İKİZ AĞIZ', // review
   'map.twinmaw.short': 'AĞIZ', // review
+  // ── MAPS2 ──
+  'map.mirage': 'SERAP ÇUKURU', // review
+  'map.mirage.short': 'SERAP', // review
+  'map.wadi': 'BOĞULAN VADİ', // review
+  'map.wadi.short': 'VADİ', // review
+  'map.nightbloom': 'GECE ÇİÇEĞİ', // review
+  'map.nightbloom.short': 'GECE ÇİÇEĞİ', // review
+  'mech.grove.row': 'KORU {stage}/{max} · +%{pct} HASAR', // review
+  'mech.grove.hint': 'Koru pedleri temizlenen her dalgayla büyür', // review
+  'mech.ford': 'SIĞLIK', // review
+  'mech.flood.warn': 'SEL {time}', // review
+  'mech.flood.on': 'SU ALTINDA {time}', // review
+  'mech.flood.tag': 'SEL', // review
+  'mech.flood.low': 'ALÇAK ZEMİN · su basar', // review
+  'mech.flood.hint': 'Dere yatağını sel basar: alçak pedler su altında kalır, kol kıyı yolunu izler', // review
+  'mech.gate': 'SAVAK', // review
+  'mech.gate.title': 'Kum savağını çevir (G)', // review
+  'mech.gate.north': 'KUZEY', // review
+  'mech.gate.south': 'GÜNEY', // review
+  'mech.bloom.row': 'ÇİÇEK +%{pct} HASAR', // review
+  'mech.gate.hint': 'Boş bırakılan kol çiçek açar: taretleri daha sert vurur', // review
   'map.gen': 'BİLİNMEYEN', // review
   'map.gen.short': 'BİLİNMEYEN', // review
   'map.gen.code': 'BİLİNMEYEN {code}', // review

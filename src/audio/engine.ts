@@ -10,13 +10,15 @@ export type SoundId =
   | 'deathSmall' | 'deathHeavy' | 'deathGiant' | 'overkill'
   | 'orbitalRiser' | 'orbitalImpact' | 'roar' | 'rumbleHit' | 'burrow'
   | 'alarm' | 'uiBuild' | 'uiUpgrade' | 'uiSell' | 'uiDeny' | 'uiClick'
-  | 'pickup' | 'horn' | 'combo' | 'stun' | 'overcharge' | 'earlyCall' | 'stinger';
+  | 'pickup' | 'horn' | 'combo' | 'stun' | 'overcharge' | 'earlyCall' | 'stinger'
+  | 'mech'; // MAPS2 map mechanics (audio/mech.ts)
 
 interface Limit { max: number; gap: number; high?: boolean }
 
 /** Per-id voice caps and minimum retrigger interval (seconds). */
 const LIMITS: Record<SoundId, Limit> = {
   pulse: { max: 6, gap: 0.035 },
+  mech: { max: 4, gap: 0.05 },
   gatling: { max: 6, gap: 0.025 },
   sabot: { max: 3, gap: 0.08 },
   mortarLaunch: { max: 3, gap: 0.1 },

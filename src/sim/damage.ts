@@ -100,7 +100,16 @@ export function turretDmgMult(s: GameState, o: DamageOpts): number {
   if (o.turretId < 0 || o.src === 'cannon' || o.src === 'orbital' || o.src === 'overload') return 1;
   const m = s.mods;
   const t = m.typeDmgMult[o.src];
-  return t === undefined ? m.turretDmgMult : m.turretDmgMult * t;
+  const base = t === undefined ? m.turretDmgMult : m.turretDmgMult * t;
+  return s.mech?.padDmg ? base * padDmgOf(s, o.turretId) : base; // mech: MAPS2 per-pad damage (grove, bloom)
+}
+
+/** MAPS2 per-pad damage multiplier of the turret with id `turretId` (1 without a mechanic table). */
+function padDmgOf(s: GameState, turretId: number): number {
+  const pd = s.mech?.padDmg;
+  if (!pd) return 1;
+  for (const t of s.turrets) if (t.id === turretId) return pd[t.padId] ?? 1;
+  return 1;
 }
 
 /**

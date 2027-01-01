@@ -41,6 +41,8 @@ export interface DebugWriteHook {
   sellTurret(turretId: number): Result; setTargetMode(turretId: number, m: TargetMode): Result;
   callNextWave(): Result; upgradeCannon(): Result;
   fireCannon(x: number, z: number): Result; castOrbital(x: number, z: number): Result; castOvercharge(): Result;
+  /** MAPS2: the map's player action (Nightbloom gate: 0). */
+  mapAction(id: number): Result;
   /** P3-D: pick boon `id` from the open Gauntlet draft (getState().draft.options). */
   chooseBoon(id: string): Result;
   /** P3-F perf sweep: spawn `count` enemies of `type` into the current wave on `lane` (default: every ground lane in turn). */
@@ -119,6 +121,7 @@ export function installDebugHook(
       fireCannon: (x, z) => game.fireCannon(x, z),
       castOrbital: (x, z) => game.castOrbital(x, z),
       castOvercharge: () => game.castOvercharge(),
+      mapAction: (id) => game.mapAction(id),
       chooseBoon: (id) => game.chooseBoon(id),
       spawn: (type, count, lane) => {
         const s = game.state;

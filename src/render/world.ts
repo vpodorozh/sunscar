@@ -10,7 +10,10 @@ import { buildPads, buildProps, padRimGeometry } from './props';
 import { applySkyLook, buildSky } from './sky';
 import { buildTerrain } from './terrain';
 import { Weather, type StormArea } from './weather';
-import type { LaneId, MapDef, MapId } from '../sim/types';
+import type { GameState, LaneId, MapDef, MapId } from '../sim/types';
+import { buildFlora, updateWind } from './flora';
+import { buildMapFx, type MapFxView } from './mapFx';
+import { buildWater, type WaterMesh } from './water';
 
 export interface World {
   scene: THREE.Scene;
@@ -33,6 +36,21 @@ export interface World {
   stormArea(side: LaneId | undefined): StormArea | null;
   /** Free every geometry, material and texture the world owns (scene is emptied). */
   dispose(): void;
+  /** MAPS2: per-frame map animation (wind, water, the mechanic view, lightning). */
+  update(s: GameState, dt: number, time: number): void;
+  /** MAPS2: calm sun intensity of the current look (main.ts subtracts the storm dimming). */
+  sunIntensity: number;
+  /** MAPS2: the current mechanic view (null on maps without one); `pick` is the gate's touch target. */
+  mapFx: MapFxView | null;
+}
+
+export interface WorldOpts {
+  shadowMapSize?: number;
+  /** MAPS2: flora density 0..1 (QualityPreset.flora; default 1). */
+  flora?: number;
+  /** MAPS2: mobile-low water (one sparkle layer). */
+  lowQuality?: boolean;
+  reducedMotion?: boolean;
 }
 
 export const FOG_CLEAR = 0.0034;
@@ -81,7 +99,7 @@ export function disposeObject(root: THREE.Object3D): void {
   });
 }
 
-export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): World {
+export function buildWorld(map: MapDef, opts: WorldOpts = {}): World {
   KEEP.add(padRimGeometry());
   const look0 = lookOf(map);
   FOG_COLOR.setHex(look0.fog);
@@ -92,7 +110,7 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
   scene.fog = fog;
   const hemi = new THREE.HemisphereLight(look0.hemi.sky, look0.hemi.ground, look0.hemi.intensity);
   scene.add(hemi);
-  const sun = new THREE.DirectionalLight(look0.sun.color, 3.0);
+  const sun = new THREE.DirectionalLight(look0.sun.color, look0.sun.intensity ?? 3.0);
   const dir = sunDirection(look0);
   sun.position.copy(dir).multiplyScalar(150);
   sun.target.position.set(0, 0, 0);
@@ -108,11 +126,20 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
 
   // map-dependent part lives in one group so setMap can swap it wholesale
   let mapGroup = new THREE.Group();
+  let water: WaterMesh | null = null;
+  let mapFx: MapFxView | null = null;
   const fill = (m: MapDef): { pads: THREE.InstancedMesh; rims: THREE.InstancedMesh } => {
     mapGroup.add(buildTerrain(m));
     for (const p of buildProps(m)) mapGroup.add(p);
     const built = buildPads(m);
     mapGroup.add(built.pads, built.rims);
+    // MAPS2: flora, water and the mechanic view (absent on looks without them)
+    const look = lookOf(m);
+    if (look.props.flora?.length) mapGroup.add(buildFlora(m, { density: opts.flora ?? 1 }));
+    water = buildWater(look, opts.lowQuality ?? false);
+    if (water) mapGroup.add(water);
+    mapFx = buildMapFx(m, { water, reducedMotion: opts.reducedMotion ?? false, lowQuality: opts.lowQuality ?? false });
+    if (mapFx) mapGroup.add(mapFx.object);
     return built;
   };
   scene.add(mapGroup);
@@ -139,12 +166,20 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
     sun.updateMatrixWorld();
     applySkyLook(sky, look, d);
     weather.setColors(look.weather.color, look.weather.storm);
+    world.sunIntensity = look.sun.intensity ?? 3.0;
   };
   const areas = new Map<string, StormArea | null>();
   let current: MapDef = map;
+  // MAPS2 lightning (looks with sky.lightning): seeded from terrainSeed, at most one strike per 8 s
+  let bolt = 0;
+  let nextBolt = 6;
+  let rng = map.terrainSeed >>> 0;
+  const rand = (): number => { rng = (Math.imul(rng ^ (rng >>> 15), 0x2c1b3c6d) + 0x6d2b79f5) >>> 0; return rng / 4294967296; };
 
   const world: World = {
     scene, pads: first.pads, padRims: first.rims, fortress, fog, sun, hemi, sky, weather, mapId: map.id, mapKey: mapKey(map),
+    sunIntensity: look0.sun.intensity ?? 3.0,
+    mapFx,
     setMap(m) {
       scene.remove(mapGroup);
       disposeObject(mapGroup);
@@ -157,7 +192,25 @@ export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): 
       applyLook(lookOf(m));
       world.mapId = m.id;
       world.mapKey = mapKey(m);
+      world.mapFx = mapFx;
       current = m;
+      rng = m.terrainSeed >>> 0;
+      nextBolt = 6;
+      bolt = 0;
+    },
+    update(s, dt, time) {
+      const storm = s.storm ? 1 : 0;
+      updateWind(time, storm, opts.reducedMotion ? 0.25 : 1);
+      if (water) water.userData.u.uTime.value = time;
+      mapFx?.sync(s, dt, time);
+      const u = (sky.material as THREE.ShaderMaterial).uniforms;
+      if (lookOf(current).sky.lightning && !opts.reducedMotion) {
+        nextBolt -= dt * (storm ? 1.6 : 1);
+        if (nextBolt <= 0) { bolt = 1; nextBolt = 8 + rand() * 10; }
+        bolt = Math.max(0, bolt - dt * 4);
+        // double flicker: two humps over the 0.25 s decay
+        u.uFlash!.value = 0.35 * bolt * (0.6 + 0.4 * Math.abs(Math.sin(bolt * 9)));
+      } else u.uFlash!.value = 0;
     },
     stormArea(side) {
       if (side === undefined) return null;

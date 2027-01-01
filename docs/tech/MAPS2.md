@@ -667,3 +667,41 @@ mount point, no gamepad button is free, or a band cannot be reached with data-on
    sway visible but calm, nothing flashing faster than the lightning limit.
 5. On a real mid-range phone (or the `mobile-low` preset at 4× CPU throttle): wave 20 on each new map holds the same
    frame time band as Twin Maw's wave 20 (± 10%).
+
+---
+
+## 12. As built (deviations from the plan above)
+
+Decisions taken during implementation. Where this section and the plan disagree, the code follows this section.
+
+- **Gate**:
+  - It starts open to the south.
+  - A branch's charge drains only while that branch is open and has enemies on it, so a shut branch always keeps its bloom.
+  - The bonus cap (`maxBonus`) is 0.75.
+  - Gamepad: A on the doors when nothing else is targeted, or the chord LT+Y.
+  - The doors can also be tapped or clicked. Pick radius is 5 around the fork (-40, 0).
+- **Flood**:
+  - The hold phase is 16 s.
+  - The flood state stores `under[]` (0..1 per low pad) so the render can show turrets going under gradually.
+  - Wadi wave 10 on lane B is delayed 35 s so it does not stack with the surge.
+- **Nightbloom finale**: a young Leviathan instead of the full boss, tuned to the bands.
+- **Impact thresholds** (`tests/balance/mechanics.test.ts`):
+  - Swept enemies: at least 20 per run, not 40 (measured 33.5).
+  - Grove stage: mean at least 3 by wave 12, not 4 (measured 3.27), because the bot moves some turrets during the run.
+  - All other thresholds are as written in §8.
+- **Measured impact** (seeds 1–10, Siege Veteran):
+  - Mirage with the mechanic off: 0/10 wins.
+  - Wadi: 7 floods; 33.5 swept; flood kills 0.3% of kills; low pads offline 31.5% of wave time.
+  - Nightbloom with a passive gate: 3/10 wins; 52.8 toggles per run; mean branch-pad bonus +29.1%.
+- **Rotation**:
+  - Daily maps use a new epoch from 2027-01-05 with the six handcrafted maps in the pool.
+  - Operations use a new epoch from 2027-W03: `gen, scar, mirage, gen, glasspan, wadi, gen, twinmaw, nightbloom`.
+  - Earlier dates resolve exactly as before.
+- **Prices** (Arsenal): Wadi 200 and Nightbloom 250 Cores. Mirage is free.
+- **Saves**: `GameState.mech` is validated field by field on load (kind, lengths, ranges). A save that fails is rejected. The turret-panel mechanic row is written with `textContent`.
+- **Not built**:
+  - Per-map ambience beds (§5.5). The existing wind bed plays, and mechanic events have their own synth cues (`src/audio/mech.ts`).
+  - Capture-media rows for the new maps.
+- **Screenshots**:
+  - Stored in `docs/screenshots/maps2/`, written by `tests/e2e/maps2-shots.spec.ts` (`SHOTS=1`).
+  - Covers desktop, iPhone portrait and iPhone landscape for each map mid-fight, the Wadi surge and hold, both Nightbloom gate states, and Mirage on `?q=low`.

@@ -327,6 +327,27 @@ export const pl: Catalog = {
   'map.glasspan.short': 'SZKŁO', // review
   'map.twinmaw': 'BLIŹNIACZE PASZCZE', // review
   'map.twinmaw.short': 'PASZCZE', // review
+  // ── MAPS2 ──
+  'map.mirage': 'KOTLINA MIRAŻU', // review
+  'map.mirage.short': 'MIRAŻ', // review
+  'map.wadi': 'ZATOPIONE WADI', // review
+  'map.wadi.short': 'WADI', // review
+  'map.nightbloom': 'NOCNY KWIAT', // review
+  'map.nightbloom.short': 'NOCNY KWIAT', // review
+  'mech.grove.row': 'GAJ {stage}/{max} · +{pct}% OBR.', // review
+  'mech.grove.hint': 'Platformy gaju rosną z każdą odpartą falą', // review
+  'mech.ford': 'BRÓD', // review
+  'mech.flood.warn': 'POWÓDŹ {time}', // review
+  'mech.flood.on': 'ZALANE {time}', // review
+  'mech.flood.tag': 'POWÓDŹ', // review
+  'mech.flood.low': 'NIZINA · zalewana', // review
+  'mech.flood.hint': 'Koryto zalewa: niskie platformy idą pod wodę, kolumna idzie brzegiem', // review
+  'mech.gate': 'ŚLUZA', // review
+  'mech.gate.title': 'Przełącz piaskową śluzę (G)', // review
+  'mech.gate.north': 'PÓŁNOC', // review
+  'mech.gate.south': 'POŁUDNIE', // review
+  'mech.bloom.row': 'ROZKWIT +{pct}% OBR.', // review
+  'mech.gate.hint': 'Pusta odnoga rozkwita: jej wieżyczki biją mocniej', // review
   'map.gen': 'NIEZBADANE', // review
   'map.gen.short': 'NIEZBADANE', // review
   'map.gen.code': 'NIEZBADANE {code}', // review

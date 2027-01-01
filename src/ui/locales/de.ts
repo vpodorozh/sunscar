@@ -327,6 +327,27 @@ export const de: Catalog = {
   'map.glasspan.short': 'GLAS', // review
   'map.twinmaw': 'ZWILLINGSSCHLUND', // review
   'map.twinmaw.short': 'SCHLUND', // review
+  // ── MAPS2 ──
+  'map.mirage': 'FATA-MORGANA-SENKE', // review
+  'map.mirage.short': 'FATA MORGANA', // review
+  'map.wadi': 'ERTRUNKENES WADI', // review
+  'map.wadi.short': 'WADI', // review
+  'map.nightbloom': 'NACHTBLÜTE', // review
+  'map.nightbloom.short': 'NACHTBLÜTE', // review
+  'mech.grove.row': 'HAIN {stage}/{max} · +{pct}% SCHADEN', // review
+  'mech.grove.hint': 'Hain-Plattformen wachsen mit jeder geschafften Welle', // review
+  'mech.ford': 'FURT', // review
+  'mech.flood.warn': 'FLUT {time}', // review
+  'mech.flood.on': 'GEFLUTET {time}', // review
+  'mech.flood.tag': 'FLUT', // review
+  'mech.flood.low': 'TIEFLAGE · überflutet', // review
+  'mech.flood.hint': 'Das Flussbett flutet: tiefe Plattformen gehen unter, die Kolonne nimmt das Ufer', // review
+  'mech.gate': 'SCHLEUSE', // review
+  'mech.gate.title': 'Sandschleuse umlegen (G)', // review
+  'mech.gate.north': 'NORD', // review
+  'mech.gate.south': 'SÜD', // review
+  'mech.bloom.row': 'BLÜTE +{pct}% SCHADEN', // review
+  'mech.gate.hint': 'Ein leerer Zweig erblüht: seine Türme treffen härter', // review
   'map.gen': 'UNKARTIERT', // review
   'map.gen.short': 'UNKARTIERT', // review
   'map.gen.code': 'UNKARTIERT {code}', // review

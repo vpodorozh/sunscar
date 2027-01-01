@@ -7,6 +7,7 @@ import { scan, useAbilities } from './abilities';
 import { botBoons } from './boons';
 import { spend } from './build';
 import { botCmd } from './exec';
+import { botMech } from './mech';
 import type { Recorder } from '../replay';
 
 export { BOT_OVERCHARGE_BOSS_FRAC, BOT_OVERCHARGE_PANIC_FRAC, cannonTarget, densestCluster } from './abilities';
@@ -22,15 +23,16 @@ export interface BotOptions {
   cannon?: boolean; // default true
   overcharge?: boolean; // default true
   callEarly?: boolean; // default true (never while a boss is alive, never into a boss wave)
+  mapActions?: boolean; // default true (MAPS2 map mechanic actions: the Nightbloom gate)
 }
 
 /** `rec` (P4-C): record every command the bot issues (replay tests); absent in play and balance runs. */
-export interface Bot { nextAt: number; opts: Required<BotOptions>; rec?: Recorder }
+export interface Bot { nextAt: number; opts: Required<BotOptions>; rec?: Recorder; /** MAPS2: time of the bot's last gate switch. */ gateAt?: number }
 
 export function createBot(opts: BotOptions = {}): Bot {
   return {
     nextAt: 0,
-    opts: { upgrades: true, build: true, branch: 'A', orbital: true, cannon: true, overcharge: true, callEarly: true, ...opts },
+    opts: { upgrades: true, build: true, branch: 'A', orbital: true, cannon: true, overcharge: true, callEarly: true, mapActions: true, ...opts },
   };
 }
 
@@ -45,6 +47,7 @@ export function botTick(bot: Bot, s: GameState): void {
   const sc = scan(s);
   // 1–3 abilities
   useAbilities(bot, s, sc);
+  if (bot.opts.mapActions) botMech(bot, s); // MAPS2: gate switching (no-op on maps without a gate)
   // 4–5 upgrades / build
   spend(bot, s);
   // 6 call waves early, except while a boss is alive or when the next wave is a boss wave

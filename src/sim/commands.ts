@@ -9,6 +9,7 @@ import { applySplash } from './damage';
 import { addMoney, branchCost, buildCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
 import { emit } from './events';
 import { clamp } from './math';
+import { mechAction } from './mechanics';
 import { mapOf } from './map';
 import { gateAim, pregameCountdown } from './state';
 import { nextWaveTimer, startNextWave } from './waves';
@@ -189,6 +190,13 @@ export function castOvercharge(s: GameState): Result {
 export function chooseBoon(s: GameState, id: string): Result {
   if (!active(s) || !s.draft) return fail('phase');
   return pickBoon(s, id) ? OK : fail('invalid');
+}
+
+/** MAPS2: player action `id` of the map's mechanic (Nightbloom gate = 0). 'invalid' on maps without an action. */
+export function mapAction(s: GameState, id: number): Result {
+  if (!active(s)) return fail('phase');
+  if (!isInt(id) || id < 0 || id > 15) return fail('invalid');
+  return mechAction(s, id);
 }
 
 export function continueEndless(s: GameState): Result {
