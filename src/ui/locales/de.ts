@@ -517,6 +517,25 @@ export const de: Catalog = {
   'feat.daily.desc': 'Einen Tagesschlag beenden', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'ZUM DESKTOP', // review
+  'desk.quitKept': 'Jetzt beenden? Der Lauf geht ab der zuletzt geschafften Welle weiter.', // review
+  'desk.quitYes': 'BEENDEN', // review
+  'desk.quitNo': 'WEITERSPIELEN', // review
+  'desk.display': 'ANZEIGE', // review
+  'desk.toggleHint': 'Alt+Enter oder F11', // review
+  'desk.fullscreen': 'VOLLBILD', // review
+  'desk.windowed': 'FENSTER', // review
+  'desk.size': 'FENSTERGRÖSSE', // review
+  'desk.native': '{w} × {h} (nativ)', // review
+  'desk.copyCode': 'CODE KOPIEREN', // review
+  'desk.pasteCode': 'AUS ZWISCHENABLAGE EINFÜGEN', // review
+  'desk.clipEmpty': 'Zwischenablage ist leer', // review
+  'desk.clipBlocked': 'Zwischenablage nicht verfügbar', // review
+  'desk.err.webglTitle': 'GRAFIK NICHT VERFÜGBAR', // review
+  'desk.err.webglBody': 'SUNSCAR braucht eine GPU mit WebGL-2-Unterstützung und aktuelle Grafiktreiber. Aktualisiere deine Treiber und starte das Spiel neu.', // review
+  'desk.err.crashTitle': 'DAS SPIEL WURDE BEENDET', // review
+  'desk.err.crashBody': 'Das Spiel ist zweimal abgestürzt. Dein Fortschritt bis zur zuletzt geschafften Welle ist gespeichert. Starte das Spiel neu; passiert es wieder, aktualisiere deine Grafiktreiber.', // review
+  'desk.err.quit': 'BEENDEN', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

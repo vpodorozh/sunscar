@@ -517,6 +517,25 @@ export const pl: Catalog = {
   'feat.daily.desc': 'Ukończ atak dnia', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'WYJDŹ DO PULPITU', // review
+  'desk.quitKept': 'Wyjść teraz? Podejście wznowi się od ostatniej ukończonej fali.', // review
+  'desk.quitYes': 'WYJDŹ', // review
+  'desk.quitNo': 'GRAJ DALEJ', // review
+  'desk.display': 'EKRAN', // review
+  'desk.toggleHint': 'Alt+Enter lub F11', // review
+  'desk.fullscreen': 'PEŁNY EKRAN', // review
+  'desk.windowed': 'OKNO', // review
+  'desk.size': 'ROZMIAR OKNA', // review
+  'desk.native': '{w} × {h} (natywna)', // review
+  'desk.copyCode': 'KOPIUJ KOD', // review
+  'desk.pasteCode': 'WKLEJ ZE SCHOWKA', // review
+  'desk.clipEmpty': 'Schowek jest pusty', // review
+  'desk.clipBlocked': 'Schowek niedostępny', // review
+  'desk.err.webglTitle': 'GRAFIKA NIEDOSTĘPNA', // review
+  'desk.err.webglBody': 'SUNSCAR wymaga GPU z obsługą WebGL 2 i aktualnych sterowników grafiki. Zaktualizuj sterowniki i uruchom grę ponownie.', // review
+  'desk.err.crashTitle': 'GRA ZOSTAŁA ZATRZYMANA', // review
+  'desk.err.crashBody': 'Gra dwukrotnie uległa awarii. Postęp do ostatniej ukończonej fali jest zapisany. Uruchom grę ponownie; jeśli to się powtarza, zaktualizuj sterowniki grafiki.', // review
+  'desk.err.quit': 'WYJDŹ', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

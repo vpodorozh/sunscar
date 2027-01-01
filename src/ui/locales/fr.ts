@@ -517,6 +517,25 @@ export const fr: Catalog = {
   'feat.daily.desc': 'Terminez une Frappe du jour', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'QUITTER VERS LE BUREAU', // review
+  'desk.quitKept': 'Quitter maintenant ? La partie reprendra à la dernière vague terminée.', // review
+  'desk.quitYes': 'QUITTER', // review
+  'desk.quitNo': 'CONTINUER', // review
+  'desk.display': 'AFFICHAGE', // review
+  'desk.toggleHint': 'Alt+Entrée ou F11', // review
+  'desk.fullscreen': 'PLEIN ÉCRAN', // review
+  'desk.windowed': 'FENÊTRÉ', // review
+  'desk.size': 'TAILLE DE FENÊTRE', // review
+  'desk.native': '{w} × {h} (native)', // review
+  'desk.copyCode': 'COPIER LE CODE', // review
+  'desk.pasteCode': 'COLLER DEPUIS LE PRESSE-PAPIERS', // review
+  'desk.clipEmpty': 'Le presse-papiers est vide', // review
+  'desk.clipBlocked': 'Presse-papiers indisponible', // review
+  'desk.err.webglTitle': 'GRAPHISMES INDISPONIBLES', // review
+  'desk.err.webglBody': 'SUNSCAR nécessite un GPU compatible WebGL 2 et des pilotes graphiques à jour. Mettez vos pilotes à jour et relancez le jeu.', // review
+  'desk.err.crashTitle': 'LE JEU S’EST ARRÊTÉ', // review
+  'desk.err.crashBody': 'Le jeu a planté deux fois. Votre progression jusqu’à la dernière vague terminée est sauvegardée. Relancez le jeu ; si cela se reproduit, mettez à jour vos pilotes graphiques.', // review
+  'desk.err.quit': 'QUITTER', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

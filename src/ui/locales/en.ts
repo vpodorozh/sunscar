@@ -515,6 +515,25 @@ export const en = {
   'feat.daily.desc': 'Finish a Daily Strike',
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'QUIT TO DESKTOP',
+  'desk.quitKept': 'Quit now? The run resumes from the last cleared wave.',
+  'desk.quitYes': 'QUIT',
+  'desk.quitNo': 'KEEP PLAYING',
+  'desk.display': 'DISPLAY',
+  'desk.toggleHint': 'Alt+Enter or F11',
+  'desk.fullscreen': 'FULLSCREEN',
+  'desk.windowed': 'WINDOWED',
+  'desk.size': 'WINDOW SIZE',
+  'desk.native': '{w} × {h} (native)',
+  'desk.copyCode': 'COPY CODE',
+  'desk.pasteCode': 'PASTE FROM CLIPBOARD',
+  'desk.clipEmpty': 'Clipboard is empty',
+  'desk.clipBlocked': 'Clipboard unavailable',
+  'desk.err.webglTitle': 'GRAPHICS NOT AVAILABLE',
+  'desk.err.webglBody': 'SUNSCAR needs a GPU with WebGL 2 support and current graphics drivers. Update your drivers and start the game again.',
+  'desk.err.crashTitle': 'THE GAME STOPPED',
+  'desk.err.crashBody': 'The game crashed twice. Your progress up to the last cleared wave is saved. Start the game again; if this keeps happening, update your graphics drivers.',
+  'desk.err.quit': 'QUIT',
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

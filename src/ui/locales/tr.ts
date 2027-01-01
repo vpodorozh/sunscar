@@ -517,6 +517,25 @@ export const tr: Catalog = {
   'feat.daily.desc': 'Bir günlük saldırı bitir', // review
 
   // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  'desk.quit': 'MASAÜSTÜNE ÇIK', // review
+  'desk.quitKept': 'Şimdi çıkılsın mı? Oyun son temizlenen dalgadan devam eder.', // review
+  'desk.quitYes': 'ÇIK', // review
+  'desk.quitNo': 'OYNAMAYA DEVAM ET', // review
+  'desk.display': 'EKRAN', // review
+  'desk.toggleHint': 'Alt+Enter veya F11', // review
+  'desk.fullscreen': 'TAM EKRAN', // review
+  'desk.windowed': 'PENCERE', // review
+  'desk.size': 'PENCERE BOYUTU', // review
+  'desk.native': '{w} × {h} (yerel)', // review
+  'desk.copyCode': 'KODU KOPYALA', // review
+  'desk.pasteCode': 'PANODAN YAPIŞTIR', // review
+  'desk.clipEmpty': 'Pano boş', // review
+  'desk.clipBlocked': 'Pano kullanılamıyor', // review
+  'desk.err.webglTitle': 'GRAFİK KULLANILAMIYOR', // review
+  'desk.err.webglBody': 'SUNSCAR, WebGL 2 destekli bir GPU ve güncel grafik sürücüleri gerektirir. Sürücülerini güncelle ve oyunu yeniden başlat.', // review
+  'desk.err.crashTitle': 'OYUN DURDU', // review
+  'desk.err.crashBody': 'Oyun iki kez çöktü. Son temizlenen dalgaya kadarki ilerlemen kayıtlı. Oyunu yeniden başlat; tekrar olursa grafik sürücülerini güncelle.', // review
+  'desk.err.quit': 'ÇIK', // review
   // ── end ST-A ──
 
   // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──

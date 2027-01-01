@@ -1,6 +1,9 @@
-// Preload (ST-0 skeleton, docs/tech/STEAM.md §2.2; ST-A owns it). Runs sandboxed with context isolation: exposes
+// Preload (docs/tech/STEAM.md §2.2; ST-0 skeleton, completed by ST-A). Runs sandboxed with context isolation: exposes
 // `window.sunscarDesktop` (DesktopBridge) and the synchronous `__sunscarStore` that src/app/storage.ts prefers over
 // localStorage. The store snapshot is read once, synchronously, so getItem stays synchronous for the profile.
+// Also: DOM events for the renderer (`sunscar:flush` before the app closes, acknowledged to main once listeners ran;
+// `sunscar:display` after a display change) and the WebGL probe that sends main to the error page (src/main.ts is
+// frozen, so the failure is detected here, where DOM access is allowed).
 import { contextBridge, ipcRenderer } from 'electron';
 import type { DesktopBoot, DesktopBridge, DisplayConfig } from '../src/app/desktop/bridge';
 import type { PadSnapshot } from '../src/app/pad/types';
@@ -46,3 +49,27 @@ const bridge: DesktopBridge = {
 };
 
 contextBridge.exposeInMainWorld('sunscarDesktop', bridge);
+
+// main asks for the debounced profile before closing: features/desktop.ts flushes on this event (its store:set
+// messages go out first on the same IPC channel), then main gets the ack
+ipcRenderer.on('app:flush', () => {
+  try { window.dispatchEvent(new Event('sunscar:flush')); } catch { /* ack anyway */ }
+  ipcRenderer.send('app:flushed');
+});
+ipcRenderer.on('display:changed', (_e, d: DisplayConfig) => {
+  try { window.dispatchEvent(new CustomEvent('sunscar:display', { detail: { mode: d?.mode, width: d?.width, height: d?.height } })); } catch { /* ignore */ }
+});
+
+/** The game cannot run without WebGL 2 (three r188): probe once, before the game's own uncaught renderer failure. */
+function probeWebGL(): boolean {
+  try {
+    const c = document.createElement('canvas');
+    const gl = c.getContext('webgl2');
+    if (!gl) return false;
+    gl.getExtension('WEBGL_lose_context')?.loseContext();
+    return true;
+  } catch { return false; }
+}
+if (!location.pathname.startsWith('/__sunscar/')) {
+  window.addEventListener('DOMContentLoaded', () => { if (!probeWebGL()) ipcRenderer.send('app:webgl-failed'); }, { once: true });
+}
