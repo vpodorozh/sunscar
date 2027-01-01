@@ -21,12 +21,10 @@ function init(ctx: AppContext): void {
 
   let opts = resolveRunOptions(ctx.params, lastRun.get(), allowed);
 
-  /** Set the modes layer; keep a pending first-run opening (a one-shot patch the menu rebuild would consume). */
+  /** Set the modes layer (a pending first-run opening survives: Game keeps one-shot patches across menu rebuilds). */
   const apply = (leaveChallenge = false) => {
-    const opening = game.state.phase === 'menu' && game.state.config.opening === 'firstRun';
     if (leaveChallenge) game.setConfigLayer('challenge', null); // picking a mode leaves a daily / challenge
     game.setConfigLayer('modes', toConfigPatch(opts));
-    if (opening && game.state.config.opening !== 'firstRun') game.setNextRunConfig({ opening: 'firstRun' });
   };
   apply();
 
@@ -50,6 +48,8 @@ function init(ctx: AppContext): void {
   medals.subscribe(() => strip.refresh());
   ctx.bus.on('unlock', () => strip.refresh()); // P2-C unlocks reveal more mutator toggles
   ctx.bus.on('run_start', () => { if (strip.isOpen()) strip.setOpen(false, false); });
+  // start-screen kicker follows the run START plays (mode strip, daily or challenge layer)
+  ctx.onFrame(() => { if (game.state.phase === 'menu') ctx.screens.start.setWaves(game.state.mods.finalWave); });
 }
 
 export default { id: 'select', order: 150, init } satisfies Feature;

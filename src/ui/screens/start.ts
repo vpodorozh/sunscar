@@ -1,6 +1,6 @@
 // Start screen. Slots (top to bottom): modes (below title), resume (above START), daily, meta, footer.
 import { flags } from '../../app/profile';
-import { el } from '../dom';
+import { el, elHtml, Text } from '../dom';
 import { legendLine } from './legend';
 import { SlotMap, type ScreenHandle } from './slots';
 
@@ -9,7 +9,7 @@ export type StartSlot = (typeof START_SLOTS)[number];
 
 /** Portrait-only nudge on the start screen; dismissal is remembered in `flags.rotateHintSeen`. */
 function rotateHint(): HTMLElement {
-  const chip = el('button', { class: 'rotate-hint', 'data-testid': 'rotate-hint' }, 'ROTATE FOR A WIDER VIEW <b aria-label="Dismiss">✕</b>');
+  const chip = elHtml('button', { class: 'rotate-hint', 'data-testid': 'rotate-hint' }, 'ROTATE FOR A WIDER VIEW <b aria-label="Dismiss">✕</b>');
   const sync = () => chip.classList.toggle('hidden', flags.get().rotateHintSeen);
   sync();
   flags.subscribe(sync);
@@ -20,14 +20,17 @@ function rotateHint(): HTMLElement {
 export class StartScreen implements ScreenHandle<StartSlot> {
   readonly root: HTMLElement;
   private readonly slots = new SlotMap<StartSlot>('start', START_SLOTS);
+  private readonly kicker: Text;
 
   constructor(onStart: () => void) {
     this.root = el('div', { class: 'screen start' });
-    const startBtn = el('button', { class: 'big', 'data-testid': 'start-button' }, 'START <kbd>SPACE</kbd>');
+    const startBtn = elHtml('button', { class: 'big', 'data-testid': 'start-button' }, 'START <kbd>SPACE</kbd>');
     startBtn.addEventListener('click', () => onStart());
     const s = (id: StartSlot) => this.slots.get(id);
+    const kicker = el('div', { class: 'kicker micro', 'data-testid': 'start-kicker' }, 'FORTRESS DEFENSE');
+    this.kicker = new Text(kicker);
     this.root.append(
-      el('div', { class: 'kicker micro' }, 'FORTRESS DEFENSE · 20 WAVES'),
+      kicker,
       el('h1', {}, 'SUNSCAR'),
       s('modes'),
       el('div', { class: 'rule' }),
@@ -42,6 +45,9 @@ export class StartScreen implements ScreenHandle<StartSlot> {
   }
 
   slot(id: StartSlot): HTMLElement { return this.slots.get(id); }
+
+  /** Kicker line for the run START will play (mode / daily / challenge): its wave count, or none. */
+  setWaves(n: number | null): void { this.kicker.set(n ? `FORTRESS DEFENSE · ${n} WAVES` : 'FORTRESS DEFENSE'); }
 
   setVisible(on: boolean): void { this.root.classList.toggle('hidden', !on); }
 }

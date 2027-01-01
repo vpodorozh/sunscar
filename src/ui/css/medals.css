@@ -2,7 +2,7 @@
 .medal-badge { flex: none; display: inline-block; width: 8px; height: 8px; border: 1.5px solid var(--orange); transform: rotate(45deg); }
 .medal-badge[data-medal='none'] { visibility: hidden; }
 .medal-badge[data-medal='flawless'] { background: var(--orange-hi); border-color: var(--orange-hi); box-shadow: 0 0 8px rgba(255, 176, 87, 0.6); }
-.medal-badge.big { width: 14px; height: 14px; border-width: 2px; }
+.medal-badge.lg { width: 14px; height: 14px; border-width: 2px; }
 
 .medal-stamp { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border: 2px solid var(--orange); background: rgba(14, 10, 7, 0.92); }
 .medal-stamp b { font-family: var(--mono); font-size: 13px; letter-spacing: 0.16em; color: var(--orange-hi); }

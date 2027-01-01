@@ -27,3 +27,13 @@
   .challenge { flex-direction: row; gap: 10px; align-items: baseline; padding: 4px 12px; }
   .challenge b { font-size: 16px; }
 }
+
+/* short landscape phones: START, daily and the meta buttons must fit 360–430 px without scrolling */
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .screen.start { gap: 6px; }
+  .screen.start .rule { display: none; }
+  .screen.start h1 { font-size: clamp(40px, 14vh, 64px); }
+  .screen.start > .big { padding: 6px 36px; font-size: 17px; }
+  .screen.start .dl-start { flex-direction: row; flex-wrap: wrap; justify-content: center; gap: 2px 12px; padding: 4px 10px; }
+  .screen.start .slot[data-slot="meta"] .ghost { padding: 8px 18px; }
+}

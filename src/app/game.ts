@@ -44,7 +44,7 @@ export class Game {
   simMs = 0;
   onResult: ResultListener = () => {};
   onRestart: () => void = () => {};
-  /** One-shot config patch for the next run (setNextRunConfig). */
+  /** One-shot config patch for the next run (setNextRunConfig); kept across menu rebuilds, dropped at run start. */
   private nextConfig: Partial<GameConfig> | null = null;
   /** Persistent layers (setConfigLayer), merged in CONFIG_LAYERS order. */
   private layers: Partial<Record<ConfigLayerId, Partial<GameConfig>>> = {};
@@ -73,15 +73,16 @@ export class Game {
     let layered: Partial<GameConfig> = {};
     for (const id of CONFIG_LAYERS) if (this.layers[id]) layered = { ...layered, ...this.layers[id] };
     const merged: GameConfig = { ...c, ...layered, ...this.nextConfig, ...patch, seed };
-    this.nextConfig = null;
     for (const k of Object.keys(merged) as (keyof GameConfig)[]) if (merged[k] === undefined) delete merged[k];
     return merged;
   }
 
   /**
-   * Config patch merged into the next run (restart()/newRun()); consumed once. While the current run is still on
-   * the start screen (phase 'menu'), the menu state is rebuilt right away with the patch (same seed), so a patch set
-   * before the first START applies to that run. Keys set to `undefined` remove a field.
+   * Config patch merged into the next run (restart()/newRun()); consumed once, when that run actually starts
+   * (run_start). While the current run is still on the start screen (phase 'menu'), the menu state is rebuilt right
+   * away with the patch (same seed), so a patch set before the first START applies to that run — and it survives any
+   * later menu rebuild (a mode / perk / daily layer change), so e.g. the first-run opening is not lost when the
+   * player touches the select strip first. Keys set to `undefined` remove a field.
    */
   setNextRunConfig(patch: Partial<GameConfig>): void {
     this.nextConfig = { ...this.nextConfig, ...patch };
@@ -123,6 +124,7 @@ export class Game {
   private noteRunStart(resumed: boolean): void {
     if (this.runStarted) return;
     this.runStarted = true;
+    this.nextConfig = null; // the one-shot patch belongs to this run now
     this.bus.emit({ e: 'run_start', config: this.state.config, resumed });
   }
 

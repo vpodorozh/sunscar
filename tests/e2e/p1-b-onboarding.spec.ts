@@ -156,3 +156,26 @@ for (const name of PHONES) {
     });
   });
 }
+
+test('first run survives select-strip changes: opening, default Skirmish, once only', async ({ page }) => {
+  const errs = await boot(page, 'coach=1');
+  await expect(page.getByTestId('start-kicker')).toHaveText('FORTRESS DEFENSE · 10 WAVES');
+  // a mode change rebuilds the menu state: the one-shot opening must survive it
+  await page.getByTestId('select-length-siege').click();
+  await expect(page.getByTestId('start-kicker')).toHaveText('FORTRESS DEFENSE · 20 WAVES');
+  await page.getByTestId('select-difficulty-recruit').click();
+  await page.getByTestId('select-length-skirmish').click();
+  await expect(page.getByTestId('start-kicker')).toHaveText('FORTRESS DEFENSE · 10 WAVES');
+  let s = await page.evaluate(() => window.__game.getState());
+  expect(s.turrets.map((t) => t.padId).sort()).toEqual([...OPENING_PADS].sort());
+  await page.getByTestId('start-button').click();
+  s = await page.evaluate(() => window.__game.getState());
+  expect(s.countdown).toBeLessThanOrEqual(OPENING_COUNTDOWN + 0.1);
+  expect(s.mods.finalWave).toBe(10);
+  // lose, RETRY: no second opening
+  await page.evaluate(() => window.__game.advance(900));
+  await page.getByTestId('retry-button').click();
+  s = await page.evaluate(() => window.__game.getState());
+  expect(s.turrets).toHaveLength(0);
+  expect(errs).toEqual([]);
+});

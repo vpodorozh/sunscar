@@ -30,7 +30,10 @@ describe('Game config layers', () => {
     g.setNextRunConfig({ difficulty: 'scorched' });
     expect(g.state.config.difficulty).toBe('scorched');
     g.setConfigLayer('challenge', null);
-    expect(g.state.config).toMatchObject({ difficulty: 'recruit', perks: ['veins'] });
+    expect(g.state.config).toMatchObject({ difficulty: 'scorched', perks: ['veins'] }); // one-shot survives the rebuild
+    g.start();
+    g.restart();
+    expect(g.state.config).toMatchObject({ difficulty: 'recruit', perks: ['veins'] }); // …and is gone after its run
     expect(g.configLayer('challenge')).toBeNull();
     expect(g.configLayer('perks')).toEqual({ perks: ['veins'] });
   });
@@ -53,5 +56,29 @@ describe('Game config layers', () => {
     const g = game();
     g.setConfigLayer('modes', { length: 'siege', difficulty: 'veteran' });
     expect(g.state.mods.finalWave).toBe(20);
+  });
+
+  it('a pending first-run opening survives mode / perk / daily layer changes in the menu, and only applies once', () => {
+    const g = game('?test');
+    g.setConfigLayer('modes', { length: 'skirmish', difficulty: 'veteran' });
+    g.setNextRunConfig({ opening: 'firstRun' });
+    g.setConfigLayer('modes', { length: 'siege', difficulty: 'recruit' });
+    g.setConfigLayer('perks', { perks: ['veins'] });
+    g.setConfigLayer('challenge', { seed: 3 });
+    g.setConfigLayer('challenge', null);
+    expect(g.state.config).toMatchObject({ opening: 'firstRun', length: 'siege', difficulty: 'recruit' });
+    expect(g.state.turrets.length).toBeGreaterThan(0); // opening turrets placed on the menu state
+    g.start();
+    g.restart();
+    expect(g.state.config.opening).toBeUndefined();
+  });
+
+  it('newRun(patch) can cancel a pending opening (daily start)', () => {
+    const g = game('?test');
+    g.setNextRunConfig({ opening: 'firstRun' });
+    g.newRun({ opening: undefined });
+    expect(g.state.config.opening).toBeUndefined();
+    g.restart();
+    expect(g.state.config.opening).toBeUndefined();
   });
 });

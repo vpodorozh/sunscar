@@ -76,6 +76,6 @@ test('without Web Share or clipboard the text is shown; a bad code is ignored', 
   await page.getByTestId('start-button').click();
   await finish(page);
   await page.getByTestId('share-button').click();
-  await expect(page.getByTestId('share-text')).toHaveValue(/SUNSCAR · SIEGE · VETERAN[\s\S]*\?c=/);
+  await expect(page.getByTestId('share-text')).toHaveValue(/SUNSCAR · SKIRMISH · VETERAN[\s\S]*\?c=/);
   expect(errs).toEqual([]);
 });

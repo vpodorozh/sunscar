@@ -78,21 +78,24 @@ test('keyboard: arrows move within a row, Enter starts', async ({ page }) => {
 });
 
 test('mutators: disclosure, toggle, summary, medal marks', async ({ page }) => {
+  // swarm is a free mutator; budget etc. must be bought in the Arsenal (P2-C) and stay hidden until then
   const errs = await boot(page, '?seed=5');
   await expect(page.getByTestId('mutator-budget')).toBeHidden();
+  await expect(page.getByTestId('mutator-swarm')).toBeHidden();
   await page.getByTestId('select-mutators').click();
   await expect(page.getByTestId('select-mutators')).toHaveAttribute('aria-expanded', 'true');
-  await page.getByTestId('mutator-budget').click();
-  await expect(page.getByTestId('mutator-budget')).toHaveAttribute('aria-pressed', 'true');
+  await expect(page.getByTestId('mutator-budget')).toBeHidden(); // locked until bought
+  await page.getByTestId('mutator-swarm').click();
+  await expect(page.getByTestId('mutator-swarm')).toHaveAttribute('aria-pressed', 'true');
   await page.keyboard.press('Escape');
-  await expect(page.getByTestId('mutator-budget')).toBeHidden();
+  await expect(page.getByTestId('mutator-swarm')).toBeHidden();
   await expect(page.getByTestId('select-mutators')).toContainText('1');
-  expect((await state(page)).mods.padLimit).toBe(10);
+  expect((await state(page)).mods.enemyCountMult).toBe(2);
   // a medal badge exists for every difficulty of the chosen map + length (none earned yet)
   for (const d of ['recruit', 'veteran', 'scorched']) {
     await expect(page.getByTestId(`medal-scar-skirmish-${d}`)).toHaveAttribute('data-medal', 'none');
   }
   await page.getByTestId('start-button').click();
-  expect((await state(page)).mods.padLimit).toBe(10);
+  expect((await state(page)).mods.enemyCountMult).toBe(2);
   expect(errs).toEqual([]);
 });

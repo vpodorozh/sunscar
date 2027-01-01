@@ -35,7 +35,7 @@ export class MedalStamp {
   private readonly cell: HTMLElement;
   constructor() {
     this.root = el('div', { class: 'medal-stamp', 'data-testid': 'medal-stamp', role: 'status' });
-    const badge = el('span', { class: 'medal-badge big', 'aria-hidden': 'true' });
+    const badge = el('span', { class: 'medal-badge lg', 'aria-hidden': 'true' });
     this.label = el('b');
     this.cell = el('span', { class: 'micro' });
     this.root.append(badge, this.label, this.cell);

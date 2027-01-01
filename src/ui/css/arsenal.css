@@ -135,7 +135,13 @@
   .ars-grid { grid-template-columns: repeat(4, minmax(0, 1fr)); }
   .ars-grid.small { grid-template-columns: repeat(6, minmax(0, 1fr)); }
   .ars-grid.feats { grid-template-columns: repeat(3, minmax(0, 1fr)); }
-  .ars-panel .big { padding: 8px 40px; font-size: 16px; align-self: center; }
+  .screen .ars-panel .big { padding: 8px 40px; font-size: 16px; align-self: center; }
+  /* one header row: [ARSENAL ◆ n CORES | tabs]; the body gets the height */
+  .ars-panel { display: grid; grid-template-columns: auto minmax(0, 1fr); grid-template-rows: auto minmax(0, 1fr) auto; column-gap: 14px; row-gap: 6px; }
+  .ars-head { grid-column: 1; grid-row: 1; align-items: center; padding-bottom: 4px; }
+  .ars-tabs { grid-column: 2; grid-row: 1; align-self: center; }
+  .ars-body { grid-column: 1 / -1; grid-row: 2; }
+  .screen .ars-panel > .big { grid-column: 1 / -1; grid-row: 3; justify-self: center; min-height: 40px; padding: 4px 40px; }
 }
 .ars-panel > .big { align-self: center; }
 @media (prefers-reduced-motion: reduce) {

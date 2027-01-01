@@ -155,7 +155,7 @@ export class SelectStrip {
   }
 
   private row<T extends string>(key: RowKey, label: string, opts: SelectOption<T>[]): HTMLElement {
-    const row = el('div', { class: `sel-row sel-${key}`, role: 'radiogroup', 'aria-label': label });
+    const row = el('div', { class: `sel-row sel-${key}${opts.length === 1 ? ' single' : ''}`, role: 'radiogroup', 'aria-label': label });
     const name = el('span', { class: 'sel-name', 'aria-hidden': 'true' }, label);
     const seg = el('div', { class: 'sel-seg' });
     const btns = this.rows[key];

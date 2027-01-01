@@ -53,6 +53,7 @@
   .sel-seg button { font-size: 10px; letter-spacing: 0.02em; padding: 4px 2px; }
   .sel-mutlist { grid-template-columns: repeat(2, minmax(0, 1fr)); }
   .sel-mut { padding: 4px 6px; gap: 5px; font-size: 9.5px; letter-spacing: 0.04em; }
+  .sel-row.single { display: none; } /* one registered map: nothing to choose, save a row */
 }
 
 /* short landscape (phones, 640×360 portal frames): one line — MAP | LENGTH | DIFFICULTY | MUTATORS */
@@ -67,4 +68,5 @@
   .sel-disc { padding: 4px 8px; font-size: 10px; letter-spacing: 0.06em; }
   .sel-note { display: none; }
   .sel-mutlist { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
+  .sel-row.single { display: none; }
 }
