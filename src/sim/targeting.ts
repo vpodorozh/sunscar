@@ -25,8 +25,25 @@ export function inRange(t: { x: number; z: number }, e: Enemy, range: number, mi
   return d2 <= range * range && d2 >= minRange * minRange;
 }
 
-function better(a: Enemy, ka: number, b: Enemy | null, kb: number): boolean {
+/**
+ * P3-C Jammer priority: under `first` / `strongest`, a Jammer wins against a non-Jammer whose key is within this
+ * tolerance (`first`: lane arc length; `strongest`: fraction of the larger HP). Identity while no Jammer is involved.
+ */
+const JAMMER_TIE = { first: 3, strongest: 0.25 } as const;
+
+function jammerFirst(a: Enemy, ka: number, b: Enemy, kb: number, mode: TargetMode): boolean | null {
+  if ((a.type === 'jammer') === (b.type === 'jammer')) return null;
+  let tol: number;
+  if (mode === 'first') tol = JAMMER_TIE.first;
+  else if (mode === 'strongest') tol = JAMMER_TIE.strongest * Math.max(-ka, -kb);
+  else return null;
+  return Math.abs(ka - kb) <= tol ? a.type === 'jammer' : null;
+}
+
+function better(a: Enemy, ka: number, b: Enemy | null, kb: number, mode: TargetMode): boolean {
   if (!b) return true;
+  const j = jammerFirst(a, ka, b, kb, mode);
+  if (j !== null) return j;
   return ka < kb || (ka === kb && a.id < b.id);
 }
 
@@ -50,8 +67,8 @@ export function findTarget(s: GameState, t: Turret, stats: TurretLevelStats, ran
     if (!inRange(t, e, range, minR)) continue;
     const k = modeKey(s, e, mode, t.x, t.z);
     if (def.airFirst && flying) {
-      if (better(e, k, bestAir, bestAirK)) { bestAir = e; bestAirK = k; }
-    } else if (better(e, k, best, bestK)) {
+      if (better(e, k, bestAir, bestAirK, mode)) { bestAir = e; bestAirK = k; }
+    } else if (better(e, k, best, bestK, mode)) {
       best = e; bestK = k;
     }
   }

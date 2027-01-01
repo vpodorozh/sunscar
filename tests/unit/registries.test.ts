@@ -45,13 +45,13 @@ describe('registries: ids and stubs', () => {
     expect(new Set(ALL_TURRET_TYPES.map((t) => TURRETS[t].hotkey)).size).toBe(ALL_TURRET_TYPES.length);
   });
 
-  it('every enemy id has a def and a hooks entry; the phase-3 five are unavailable stubs', () => {
+  it('every enemy id has a def and a hooks entry; P3-C four are available, the colossus is a stub', () => {
     expect(ALL_ENEMY_TYPES).toEqual([...PHASE1_ENEMIES, ...P3_ENEMIES]);
     for (const t of ALL_ENEMY_TYPES) {
       expect(ENEMIES[t].type).toBe(t);
       expect(ENEMY_HOOKS[t]).toBeDefined();
     }
-    expect(ENEMY_TYPES).toEqual(PHASE1_ENEMIES);
+    expect(ENEMY_TYPES).toEqual([...PHASE1_ENEMIES, 'splitter', 'jammer', 'burrower', 'bulwark']); // P3-C
     expect(ENEMIES.colossus.name).toBe('Sand Colossus');
     expect(ENEMIES.colossus.boss).toBe(true);
     expect(BOSSES.leviathan && BOSSES.colossus).toBeTruthy();
@@ -64,8 +64,9 @@ describe('registries: ids and stubs', () => {
     }
   });
 
-  it('endless weights are the phase-1 table, in the phase-1 order', () => {
-    expect(endlessWeights()).toEqual([['scuttler', 3], ['raider', 2], ['shieldbearer', 3], ['crawler', 3], ['flitwing', 2], ['gunship', 2], ['walker', 2]]);
+  it('endless weights are the phase-1 table, in the phase-1 order, then the P3-C enemies', () => {
+    expect(endlessWeights()).toEqual([['scuttler', 3], ['raider', 2], ['shieldbearer', 3], ['crawler', 3], ['flitwing', 2], ['gunship', 2], ['walker', 2],
+      ['splitter', 2], ['jammer', 1], ['burrower', 2], ['bulwark', 1]]);
   });
 
   it('wave tables: every table resolves to itself (P3-A filled glasspan / twinmaw); scar is WAVES', () => {
