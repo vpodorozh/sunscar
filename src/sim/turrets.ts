@@ -7,6 +7,7 @@ import { ENEMY_TYPES } from './data/enemies';
 import { TURRETS } from './data/turrets';
 import { ENEMY_HOOKS } from './kinds/enemies';
 import { TURRET_KINDS } from './kinds/turrets';
+import { stormCoversPad } from './map';
 import { dist2 } from './math';
 import { findTarget } from './targeting';
 import type { EnemyType, GameState, Turret, TurretLevelStats } from './types';
@@ -39,7 +40,7 @@ export function rangeAuraMult(s: GameState, t: { x: number; z: number }): number
 }
 
 export function effectiveRange(s: GameState, t: Turret): number {
-  const r = turretStats(t).range * (s.storm ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult; // mods: turretRangeMult
+  const r = turretStats(t).range * (stormCoversPad(s, t.padId) ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult; // mods: turretRangeMult
   const aura = rangeAuraMult(s, t); // P3-0 hook: EnemyHooks.rangeAura (1 while no aura enemy is live)
   return aura === 1 ? r : r * aura;
 }

@@ -30,8 +30,20 @@ const BY_DIFFICULTY: Record<DifficultyId, Omit<Band, 'buildOnlyLosesAll'>> = {
   scorched: { minWins: null, minLosses: 8, winCoreFrac: null, lossWaveFrac: [0.6, 0.95] },
 };
 
-/** Per-cell overrides (none yet). Example: `'glasspan:skirmish:scorched': { minLosses: 7 }` — reason required. */
-export const OVERRIDES: Partial<Record<CellKey, Partial<Band>>> = {};
+/**
+ * Skirmish Scorched may fall ON the final wave (P3-F). Skirmish and Siege play the same waves 1–10, so "Skirmish
+ * Scorched falls in waves 6–9" and "Siege Scorched falls in waves 12–19" cannot both hold for one wave table. Skirmish
+ * instead ends on a boss made tougher by its length (LENGTHS.skirmish.bossHpMult), and a Scorched core does not survive
+ * that boss's leak: the bot reaches the finale and loses it, which is the Skirmish Scorched experience we want.
+ */
+const SKIRMISH_SCORCHED: Partial<Band> = { lossWaveFrac: [0.6, 1] };
+
+/** Per-cell overrides, each with its reason. */
+export const OVERRIDES: Partial<Record<CellKey, Partial<Band>>> = {
+  'scar:skirmish:scorched': SKIRMISH_SCORCHED,
+  'glasspan:skirmish:scorched': SKIRMISH_SCORCHED,
+  'twinmaw:skirmish:scorched': SKIRMISH_SCORCHED,
+};
 
 export const cellKey = (map: MapId, length: LengthId, difficulty: DifficultyId): CellKey => `${map}:${length}:${difficulty}`;
 

@@ -24,10 +24,11 @@ test('wave preview lists the new enemies with their glyphs', async ({ page }) =>
 });
 
 test('endless wave 21: all four spawn, die and clear the wave without errors', async ({ page }) => {
-  test.setTimeout(90_000);
+  test.setTimeout(150_000);
   const errs = await boot(page, '?seed=1&wave=21&god&autoplay');
   let s = await page.evaluate(() => window.__game.getState());
-  for (let i = 0; i < 60 && s.stats.wavesCleared < 1; i++) {
+  // P3-F: the Scar insertions raise the wave-21 start money, so the bot's build (and the clear time) shifted: 200 s cap
+  for (let i = 0; i < 100 && s.stats.wavesCleared < 1; i++) {
     s = await page.evaluate(() => window.__game.advance(2));
     await frames(page, 2); // render the live wave between chunks (models, parts, fx)
   }

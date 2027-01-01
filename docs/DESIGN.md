@@ -88,7 +88,8 @@ Notable pads: 3 and 10 reach both lanes; 7, 13, 14 cover the merge; 17 sits insi
 ### 3.4 Sandstorm
 
 Waves flagged `storm` (7, 13, 18): all turret ranges ×0.85 for the whole wave; fog thickens, wind audio rises. Telegraphed
-in the next-wave preview with a storm icon.
+in the next-wave preview with a storm icon. On Twin Maw (`storm: 'alternate'`) each storm sweeps one flank, alternating,
+and only turrets on that flank's pads (nearest ground lane) lose range (P3-F); the other flank fights at full range.
 
 ---
 
@@ -287,6 +288,12 @@ Enemies in a wave carry its wave number for HP scaling and clear detection.
 | 18 (storm) | shieldbearer×30 @0.6 AB · crawler×20 @1.3 AB · flitwing×24 @0.4 +6 NS | 1228 |
 | 19 | walker×8 @3.5 AB · gunship×10 @1.8 NS · scuttler×100 @0.12 +4 AB | 1340 |
 | 20 | **leviathan(elder)×1 A** · **leviathan×1 +20 B** · walker×6 @4.0 +5 AB · shieldbearer×40 @0.6 +10 AB · gunship×12 @1.5 +15 NS · scuttler×80 @0.2 +30 AB | 2760 |
+
+**Phase 3 insertions (P3-F, from the P3-C proposal; the golden fixture was re-recorded for them).** Added to the rows
+above (HP ×1.25 on 16, 18, 19 like their wave): W6 splitter×4 @1.6 +8 A · W8 burrower×3 @2.0 +4 B · W10 jammer×2
+@4.0 +13 AB · W12 bulwark×1 +14 A · W14 splitter×8 @1.2 +10 AB · W16 burrower×6 @1.6 +8 AB, jammer×3 @3.0 +12 AB ·
+W18 bulwark×2 AB, jammer×4 @0.8 +2 AB, shieldbearers now +4 · W19 splitter×10 @1.0 +6 AB, burrower×6 @1.5 +10 AB.
+Glasspan and Twin Maw tables: `src/sim/data/waves/glasspan.ts`, `twinmaw.ts`.
 
 **Endless (w > 20):** generated from the seeded RNG. `budget(w) = 1340 × 1.15^(w-20)` bounty points. Repeatedly pick a
 type (weights: scuttler 3, raider 2, shieldbearer 3, crawler 3, flitwing 2, gunship 2, walker 2) and add a group of
@@ -604,7 +611,7 @@ defaults to **Skirmish · Veteran** (app-layer choice) and remembers the last pi
 
 | Length | Final wave | Notes |
 |---|---|---|
-| Skirmish | 10 | ends on the first Leviathan; endless continuation stays |
+| Skirmish | 10 | ends on the first Leviathan, whose HP is × 2 (boss HP × 2 for the whole run, P3-F: the finale is the test); endless continuation stays |
 | Siege | 20 | phase-1 run |
 
 | Difficulty | Enemy HP × | Bounty × | Core | Early call × | Score × | Perks |
@@ -637,7 +644,8 @@ each difficulty with the medal of the chosen map and length.
 
 Balance bands (seeds 1–5, greedy bot, no perks; `tests/unit/balance.test.ts`): Recruit wins 5/5; Veteran unchanged;
 Scorched loses ≥ 4/5 with the defeat wave within 60–95 % of the run (bot falls on wave 12, the first walker pair);
-Skirmish Veteran wins ≥ 3/5 (bot: 5/5).
+Skirmish Veteran wins ≥ 3/5 (bot: 5/5). Phase 3 bands v2 (every map × length × difficulty, seeds 1–10):
+`tests/balance/bands.ts`, results in `docs/BALANCE.md` §8.
 
 ## 18. Arsenal, perks, feats, cosmetics
 

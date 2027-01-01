@@ -14,6 +14,7 @@ export function identityMods(): RunMods {
   return {
     finalWave: FINAL_WAVE,
     enemyHpMult: 1,
+    bossHpMult: 1,
     enemyCountMult: 1,
     enemyArmorAdd: 0,
     bountyMult: 1,

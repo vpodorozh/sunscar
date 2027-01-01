@@ -26,7 +26,7 @@ import { cannonCooldown, orbitalRadius } from './sim/abilities';
 import { STORM_RANGE_MULT } from './sim/constants';
 import { CANNON_LEVELS } from './sim/data/abilities';
 import { TURRETS } from './sim/data/turrets';
-import { mapOf } from './sim/map';
+import { mapOf, stormCoversPad } from './sim/map';
 import { effectiveRange, turretStats } from './sim/turrets';
 import { Hud } from './ui/hud';
 
@@ -278,7 +278,7 @@ function frame(now: number): void {
   } else if (previewPad !== null && ui.armed && s.pads[previewPad]!.turretId === null) {
     const p = s.pads[previewPad]!;
     const st = TURRETS[ui.armed].levels[0];
-    overlays.setRange(p.x, p.z, st.range * (s.storm ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult, st.minRange ?? 0);
+    overlays.setRange(p.x, p.z, st.range * (stormCoversPad(s, previewPad) ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult, st.minRange ?? 0);
     turretViews.setGhost(ui.armed, p.x, p.z, time);
   } else {
     overlays.setRange(0, 0, null);

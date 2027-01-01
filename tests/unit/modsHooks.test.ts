@@ -79,6 +79,15 @@ describe('run-time hooks (s.mods written directly)', () => {
     expect(b.maxShield).toBe(a.maxShield * 2);
   });
 
+  it('bossHpMult (P3-F Skirmish) scales boss HP only', () => {
+    const s = arena();
+    const a = spawnEnemy(s, 'leviathan', 'A');
+    const r = spawnEnemy(s, 'raider', 'A');
+    s.mods.bossHpMult = 2;
+    expect(spawnEnemy(s, 'leviathan', 'A').maxHp).toBe(a.maxHp * 2);
+    expect(spawnEnemy(s, 'raider', 'A').maxHp).toBe(r.maxHp);
+  });
+
   it('enemyCountMult: max(1, round(count × m)) per group; waves table untouched', () => {
     const s = arena();
     s.wave = 0;

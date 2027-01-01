@@ -23,7 +23,8 @@ export function updateEnemyPosition(s: GameState, e: Enemy): void {
 /** Create an enemy at the start of its lane (or `dist` along it). Counts it in waveRemaining and stats. */
 export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: number, hpScale = 1, dist = 0): Enemy {
   const def = ENEMIES[type];
-  const m = hpMult(wave) * hpScale * s.mods.enemyHpMult; // mods: enemyHpMult (HP stays fractional, no rounding)
+  const bm = def.boss ? s.mods.bossHpMult : 1; // mods: bossHpMult (P3-F Skirmish)
+  const m = hpMult(wave) * hpScale * s.mods.enemyHpMult * bm; // mods: enemyHpMult (HP stays fractional, no rounding)
   const off = def.boss ? 0 : def.flying ? AIR_OFFSET : GROUND_OFFSET;
   const e: Enemy = {
     id: s.nextId++, type, wave, lane,

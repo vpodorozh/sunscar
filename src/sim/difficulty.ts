@@ -7,7 +7,9 @@ import type { DifficultyId, LengthId, RunMods } from './types';
 export function applyLength(m: RunMods, length: LengthId | undefined): void {
   if (length === undefined || length === 'siege') return; // identity (mods.test.ts pins this)
   const def = Object.hasOwn(LENGTHS, length) ? LENGTHS[length] : undefined;
-  if (def) m.finalWave = def.finalWave;
+  if (!def) return;
+  m.finalWave = def.finalWave;
+  if (def.bossHpMult !== undefined) m.bossHpMult *= def.bossHpMult;
 }
 
 /** undefined = 'veteran' (identity). Unknown ids are ignored. Multipliers compose; startCore is replaced. */

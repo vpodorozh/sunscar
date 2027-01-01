@@ -68,6 +68,8 @@ export interface MapDef {
 export interface RunMods {
   finalWave: number;
   enemyHpMult: number;
+  /** Extra HP multiplier for boss enemies (P3-F: Skirmish length). */
+  bossHpMult: number;
   /** Spawner count = max(1, round(count × m)). */
   enemyCountMult: number;
   /** Added to armor of ground, non-boss enemies. */

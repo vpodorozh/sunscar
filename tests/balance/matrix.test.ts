@@ -1,7 +1,7 @@
 // Balance matrix v2 (PHASE3 §P3-0 / §F): greedy bot over every REGISTERED map × length × difficulty × SEEDS, plus the
 // build-only Veteran Siege cell. Excluded from `npm test`; run with `npm run balance` (vitest.balance.config.ts).
 // Prints a markdown table; with BALANCE_OUT=<dir> also writes matrix.json / matrix.md there (scripts/balance-matrix.mjs).
-// Band assertions are enforced when BALANCE_ENFORCE=1 (P3-F makes enforcement the default once every cell is tuned).
+// Band assertions are enforced by default since P3-F (every cell tuned); BALANCE_ENFORCE=0 only prints the table.
 import { mkdirSync, writeFileSync } from 'node:fs';
 import { join } from 'node:path';
 import { afterAll, describe, expect, it } from 'vitest';
@@ -12,7 +12,7 @@ import { runBot } from '../unit/helpers';
 import { SEEDS, bandFor, cellKey, coreInBand } from './bands';
 
 const seeds = process.env.BALANCE_SEEDS ? process.env.BALANCE_SEEDS.split(',').map(Number) : SEEDS;
-const enforce = process.env.BALANCE_ENFORCE === '1';
+const enforce = process.env.BALANCE_ENFORCE !== '0';
 
 interface Row {
   cell: string; map: MapId; length: LengthId; difficulty: DifficultyId; bot: 'greedy' | 'build-only';

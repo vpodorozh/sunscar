@@ -9,7 +9,7 @@ import { join } from 'node:path';
 const args = process.argv.slice(2);
 const out = mkdtempSync(join(tmpdir(), 'sunscar-balance-'));
 const env = { ...process.env, BALANCE_OUT: out };
-if (args.includes('--enforce')) env.BALANCE_ENFORCE = '1';
+env.BALANCE_ENFORCE = args.includes('--enforce') ? '1' : '0'; // the matrix test enforces by default (P3-F); the table prints either way
 const si = args.indexOf('--seeds');
 if (si >= 0 && args[si + 1]) env.BALANCE_SEEDS = args[si + 1];
 

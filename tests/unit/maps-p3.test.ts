@@ -4,12 +4,13 @@
 import { describe, expect, it } from 'vitest';
 import { ENEMIES, isEnemyAvailable } from '../../src/sim/data/enemies';
 import { WAVE_TABLES } from '../../src/sim/data/waves';
-import { getMap, registeredMaps, type CompiledMap } from '../../src/sim/map';
+import { getMap, registeredMaps, stormCoversPad, type CompiledMap } from '../../src/sim/map';
+import { effectiveRange } from '../../src/sim/turrets';
 import { pointSegmentDistance } from '../../src/sim/math';
 import { createGame } from '../../src/sim/state';
 import { generateEndlessWave, getWaveDef, isBossWave, startNextWave } from '../../src/sim/waves';
 import type { LaneId, MapId, Vec2 } from '../../src/sim/types';
-import { runBot } from './helpers';
+import { addTurret, runBot } from './helpers';
 
 const NEW_MAPS: MapId[] = ['glasspan', 'twinmaw'];
 
@@ -130,6 +131,25 @@ describe('P3-A storm side', () => {
       expect(s.stormSide).toBeUndefined();
       expect('stormSide' in s).toBe(false);
     }
+  });
+
+  it('P3-F: a one-sided storm cuts range only on the pads of its flank (Twin Maw); table storms cut every pad', () => {
+    const m = getMap('twinmaw');
+    expect(m.padLane.slice(0, 12).every((l) => l === 'A')).toBe(true); // west pads
+    expect(m.padLane.slice(12).every((l) => l === 'B')).toBe(true); // east pads (point mirror)
+    const s = createGame({ seed: 1, map: 'twinmaw' });
+    s.storm = true;
+    s.stormSide = 'A';
+    const west = addTurret(s, 0, 'pulse');
+    const east = addTurret(s, 12, 'pulse');
+    expect(stormCoversPad(s, 0)).toBe(true);
+    expect(stormCoversPad(s, 12)).toBe(false);
+    expect(effectiveRange(s, west)).toBeLessThan(effectiveRange(s, east));
+    const scar = createGame({ seed: 1 });
+    scar.storm = true;
+    expect(scar.pads.every((_, i) => stormCoversPad(scar, i))).toBe(true);
+    scar.storm = false;
+    expect(stormCoversPad(scar, 0)).toBe(false);
   });
 });
 

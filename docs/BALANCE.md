@@ -608,3 +608,74 @@ describe('M5 decisions', () => {
   its lane or any enemy is past 85%; buy the cheapest upgrade (turret, branch A, or cannon) if affordable; else build
   from the fixed list; call waves early except while a boss is alive or when the next wave is a boss wave."
 - Test plan: Prism line as in 5.3.
+
+## 8. Phase 3 balance matrix (P3-F)
+
+`npm run balance` (tests/balance/matrix.test.ts, bands in tests/balance/bands.ts, seeds 1–10, greedy bot, no perks) is
+**enforced by default** since P3-F; `BALANCE_ENFORCE=0` prints the table without failing. All 18 medal cells and the
+three build-only Veteran Siege cells are inside their bands:
+
+| Cell | Bot | Wins | Median core (win) | Median defeat wave | Sim time | Band |
+|---|---|---|---|---|---|---|
+| scar:skirmish:recruit | greedy | 10/10 | 30 / 30 | — | 1.6 s | ok |
+| scar:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 1.6 s | ok |
+| scar:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 2.0 s | ok |
+| scar:siege:recruit | greedy | 10/10 | 30 / 30 | — | 12.5 s | ok |
+| scar:siege:veteran | greedy | 10/10 | 8 / 20 | — | 14.4 s | ok |
+| scar:siege:veteran | build-only | 0/10 | — | 15 / 20 | 6.0 s | ok |
+| scar:siege:scorched | greedy | 0/10 | — | 12 / 20 | 2.3 s | ok |
+| glasspan:skirmish:recruit | greedy | 10/10 | 30 / 30 | — | 1.7 s | ok |
+| glasspan:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 2.2 s | ok |
+| glasspan:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 2.8 s | ok |
+| glasspan:siege:recruit | greedy | 10/10 | 30 / 30 | — | 17.6 s | ok |
+| glasspan:siege:veteran | greedy | 9/10 | 11 / 20 | 20 / 20 | 21.2 s | ok |
+| glasspan:siege:veteran | build-only | 0/10 | — | 12 / 20 | 4.7 s | ok |
+| glasspan:siege:scorched | greedy | 0/10 | — | 13 / 20 | 3.6 s | ok |
+| twinmaw:skirmish:recruit | greedy | 10/10 | 30 / 30 | — | 1.1 s | ok |
+| twinmaw:skirmish:veteran | greedy | 10/10 | 8 / 20 | — | 1.1 s | ok |
+| twinmaw:skirmish:scorched | greedy | 0/10 | — | 10 / 10 | 1.3 s | ok |
+| twinmaw:siege:recruit | greedy | 10/10 | 30 / 30 | — | 7.5 s | ok |
+| twinmaw:siege:veteran | greedy | 8/10 | 9 / 20 | 16 / 20 | 8.1 s | ok |
+| twinmaw:siege:veteran | build-only | 0/10 | — | 14 / 20 | 3.6 s | ok |
+| twinmaw:siege:scorched | greedy | 0/10 | — | 14 / 20 | 2.2 s | ok |
+
+### 8.1 What was out of band before P3-F
+
+| Cell | Before | Cause |
+|---|---|---|
+| scar / twinmaw skirmish veteran | 10/10, core 20/20 | nothing leaks in waves 1–10; the wave-10 Leviathan dies before the gate |
+| scar / twinmaw skirmish scorched | 10/10 wins | same |
+| glasspan siege scorched | falls on waves 8–9 | flitwings on the S air lane: the first flak sat on pad 13, which covers only the N lane |
+| glasspan / twinmaw siege veteran | one seed at core 17 | late waves too soft for a good seed |
+| twinmaw siege scorched | falls on wave 11 | four gunships on the S flank alone at wave 11 |
+
+### 8.2 Edits (data only, plus two small hooks)
+
+- **Skirmish boss HP × 2** (`LENGTHS.skirmish.bossHpMult` → `RunMods.bossHpMult`, read in `spawnEnemy` for
+  `boss: true` only; Siege is identity, so the golden is unaffected by it). Skirmish ends on the Leviathan, so the
+  finale is the test: Veteran wins with the Leviathan's leak (core 8), Recruit holds it, Scorched falls to it.
+- **Band override** `*:skirmish:scorched` → `lossWaveFrac [0.6, 1]` (reason in bands.ts): Skirmish and Siege share
+  waves 1–10, so "Skirmish Scorched falls on 6–9" and "Siege Scorched falls on 12–19" cannot both hold; Skirmish
+  Scorched instead reaches its boss and loses there.
+- **P3-C Scar insertions** (W6, W8, W10, W12, W14, W16, W18, W19 as proposed in the P3-C merge notes). They change Scar
+  Veteran runs, so the golden fixture was **re-recorded** (PHASE3 §F.1 allows it for this reason). The Scar cells
+  stay where they were: Veteran 10/10 at core 8, Scorched falls on wave 12, build-only on 15.
+- **New enemies on the new maps**: Glasspan W11 jammer, W12 burrower, W13 splitter, W14 bulwark, W16 burrower +
+  jammer, W18 bulwark + jammer, W19 splitter + burrower; Twin Maw mirrors the Scar list on its flanks.
+- **Glasspan**: bot plan builds the first flak on pad 12 (covers both air lanes near the gate; pad 13 gets the later
+  one); W8 gunships 4 → 3; W12 gunships 4 → 5; W17 walkers 7 → 5; W19 gunships 14 → 11.
+- **Twin Maw**: W11 gunships 4 on S → 2 on NS; late HP 1.4 → 1.7; W15 gunships 6 → 10; W17 gunships 9 → 8;
+  colossus HP scale 2.85 → 2.4 (the finale was steep; the bot never lets it through either way).
+- **Storms on Twin Maw are side-aware** (`stormCoversPad`: a pad's nearest ground lane, computed once per map): only
+  the swept flank's turrets lose range. Table storms (Scar, Glasspan) still cover every pad.
+
+### 8.3 Perf sweep (`tests/e2e/perf.spec.ts`, mobile-low, SwiftShader)
+
+| Scene | Max draw calls (≤ 180) | Max particles (≤ 1120) |
+|---|---|---|
+| Scar wave 20 | 36 | 249 |
+| Glasspan wave 20 (colossus) | 38 | 432 |
+| Twin Maw wave 20 (colossus) | 39 | 190 |
+| Worst case: Twin Maw colossus + 12 Cluster Field mine layers + 80 splitters (+ their scuttlers) | 55 | 1024 |
+
+fps is logged only (about 11 under SwiftShader for every scene).

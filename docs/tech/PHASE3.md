@@ -326,6 +326,30 @@ to `docs/BALANCE.md` §8 and re-baseline the golden fixture only if Scar Veteran
 
 `npm run balance` green on 18 cells; perf spec green on all maps; `docs/BALANCE.md` table committed.
 
+### P3-F as built (integration pass; numbers and per-cell results in `docs/BALANCE.md` §8)
+
+1. **All 18 cells + 3 build-only cells in band; enforcement is the default** (`matrix.test.ts`; `BALANCE_ENFORCE=0`
+   prints only; `npm run balance:table` still prints without failing unless `--enforce`).
+2. **Skirmish boss HP** (`LengthDef.bossHpMult` = 2 → new `RunMods.bossHpMult`, hook in `spawnEnemy`, bosses only).
+   Outside "data files only", but no data lever could separate Skirmish from Siege: they share waves 1–10.
+3. **Band override** for `*:skirmish:scorched` (`lossWaveFrac [0.6, 1]`), reason in `bands.ts`.
+4. **Golden re-recorded** for the P3-C Scar insertions (the only Scar change; the storm and boss-HP hooks are identity
+   on Scar Siege, verified by running the old fixture against them first).
+5. **New enemies added to the Glasspan / Twin Maw tables**; both maps retuned around gunship / flitwing leaks (the bot
+   loses core almost only to air on these maps); Glasspan bot plan builds its first flak on pad 12.
+6. **Side-aware storms** on `storm: 'alternate'` maps: `CompiledMap.padLane` (nearest ground lane per pad) and
+   `stormCoversPad(s, padId)` in `sim/map.ts`, used by `effectiveRange` and the build-preview range ring. Deterministic
+   (compile-time geometry). Scar / Glasspan unchanged.
+7. **Colossus on Twin Maw**: plate hit / failing flashes softened (sustained fire kept them white), and a per-look
+   `Look.bossTint` (Twin Maw only) lifts boss instance colours out of the red canyon light.
+8. **Perf**: a worst-case test (Twin Maw colossus + 12 Cluster Field mine layers + splitter swarms, mobile-low) joins
+   the per-map wave-20 tests; `__game.spawn(type, count, lane?)` (`?test` only) feeds it.
+9. **Screenshots**: `SHOTS=1 npx playwright test p3-shots.spec.ts --project=chromium` writes
+   `docs/screenshots/phase3/` (desktop, iPhone 15, Pixel 7: each map mid-fight, the colossus on both maps, the boon
+   draft, the Arsenal, the start-screen map strip).
+10. **Daily rotation**: the phase-3 epoch (`from: '2027-02-01'`) is unchanged; set it to the deploy day (or later) at
+    deploy time if Glasspan / Twin Maw should enter the Daily Strike sooner. Days before it keep Scar only.
+
 ---
 
 ## Phase 3 — Integration and verification

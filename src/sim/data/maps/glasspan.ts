@@ -43,8 +43,8 @@ export const GLASSPAN: MapDef = {
   storm: 'table',
   opening: [[4, 'pulse'], [7, 'pulse']],
   botPlan: [
-    [4, 'pulse'], [7, 'pulse'], [1, 'mortar'], [5, 'mortar'], [13, 'flak'], [8, 'arc'],
-    [2, 'pulse'], [6, 'lance'], [3, 'stasis'], [10, 'flak'], [9, 'pulse'], [12, 'mortar'],
+    [4, 'pulse'], [7, 'pulse'], [12, 'flak'], [1, 'mortar'], [5, 'mortar'], [8, 'arc'],
+    [2, 'pulse'], [6, 'lance'], [3, 'stasis'], [13, 'flak'], [9, 'pulse'], [10, 'mortar'],
     [11, 'lance'], [0, 'pulse'],
   ],
 };

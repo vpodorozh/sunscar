@@ -17,11 +17,12 @@ describe('lengths', () => {
       expect(m).toEqual(identityMods());
     }
   });
-  it('skirmish sets only finalWave, shorter than siege', () => {
+  it('skirmish sets only finalWave and its boss HP (P3-F), shorter than siege', () => {
     const m = identityMods();
     applyLength(m, 'skirmish');
-    expect(m).toEqual({ ...identityMods(), finalWave: LENGTHS.skirmish.finalWave });
+    expect(m).toEqual({ ...identityMods(), finalWave: LENGTHS.skirmish.finalWave, bossHpMult: LENGTHS.skirmish.bossHpMult });
     expect(LENGTHS.skirmish.finalWave).toBeLessThan(LENGTHS.siege.finalWave);
+    expect(LENGTHS.skirmish.bossHpMult).toBeGreaterThan(1);
   });
   it('unknown ids are ignored', () => {
     const m = identityMods();

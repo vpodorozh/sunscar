@@ -9,6 +9,8 @@ export interface LengthDef {
   name: string;
   /** Wave whose clearance wins the run (endless continuation stays available). */
   finalWave: number;
+  /** Boss HP multiplier (RunMods.bossHpMult; absent = 1). P3-F: a Skirmish ends on its boss, so the boss is the test. */
+  bossHpMult?: number;
 }
 
 export interface DifficultyDef {
@@ -25,7 +27,7 @@ export interface DifficultyDef {
 }
 
 export const LENGTHS: Record<LengthId, LengthDef> = {
-  skirmish: { id: 'skirmish', name: 'SKIRMISH', finalWave: 10 }, // ends on the first Leviathan
+  skirmish: { id: 'skirmish', name: 'SKIRMISH', finalWave: 10, bossHpMult: 2.0 }, // ends on the first Leviathan
   siege: { id: 'siege', name: 'SIEGE', finalWave: FINAL_WAVE },
 };
 
