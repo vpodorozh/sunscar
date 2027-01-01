@@ -92,7 +92,7 @@ test('screens expose empty, collapsed slots', async ({ page }) => {
     'over:rewards', 'over:score', 'over:share', 'pause:footer', 'pause:settings',
     'start:daily', 'start:footer', 'start:meta', 'start:modes', 'start:resume',
   ]);
-  // `meta` holds the SETTINGS button (P1-C), `modes` the select strip (P2-B)
-  const startSlots = page.locator('.screen.start .slot:not([data-slot="meta"]):not([data-slot="modes"])');
+  // `meta` holds SETTINGS (P1-C), `modes` the select strip (P2-B), `daily` the Daily Strike entry (P2-D)
+  const startSlots = page.locator('.screen.start .slot:not([data-slot="meta"]):not([data-slot="modes"]):not([data-slot="daily"])');
   for (let i = 0; i < (await startSlots.count()); i++) await expect(startSlots.nth(i)).toBeHidden();
 });
