@@ -94,7 +94,7 @@ test('defeat shows score + grade, NEW BEST on the first loss; retry clears the s
   await expect(page.getByTestId('score-grade')).toContainText(/[SABCD]/);
   await expect(page.getByTestId('score-newbest')).toBeVisible();
   const bests = (await slice(page, 'bests')) as Record<string, { score: number }>;
-  expect(bests['scar:siege:veteran']!.score).toBe(end.score);
+  expect(bests['scar:skirmish:veteran']!.score).toBe(end.score); // app default run: Skirmish Veteran (P2-B)
 
   // RETRY stays the first focusable control on the over screen
   const firstFocusable = await page.evaluate(() => {

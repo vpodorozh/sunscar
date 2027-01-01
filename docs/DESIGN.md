@@ -549,3 +549,48 @@ Endless after a victory counts as won and keeps adding W_WAVE per wave; the grad
 Bests are kept per run key (`map:length:difficulty`, phase 1 always `scar:siege:veteran`); debug runs (`?god`,
 `?wave`, `?money`, `?autoplay`) never set one. The card counts up over 0.6 s (instant with reduced motion), then the
 grade slams in and NEW BEST stamps; RETRY stays the first focusable control.
+
+## 17. Modes, difficulty, medals, mutators
+
+Run options enter the sim only through `GameConfig` and become one `RunMods` object (`src/sim/mods.ts`): length →
+difficulty → mutators → perks (perks ignored on Scorched). Tables: `src/sim/data/modes.ts`, `src/sim/data/mutators.ts`.
+Absent fields are Siege · Veteran · no mutators — the phase-1 game byte for byte. The start screen's select strip
+defaults to **Skirmish · Veteran** (app-layer choice) and remembers the last pick (`lastRun` slice); `?map`, `?len`,
+`?diff`, `?mut` override it for one session without being remembered.
+
+| Length | Final wave | Notes |
+|---|---|---|
+| Skirmish | 10 | ends on the first Leviathan; endless continuation stays |
+| Siege | 20 | phase-1 run |
+
+| Difficulty | Enemy HP × | Bounty × | Core | Early call × | Score × | Perks |
+|---|---|---|---|---|---|---|
+| Recruit | 0.75 | 1.10 | 30 | 1.0 | 0.75 | yes |
+| Veteran | 1 | 1 | 20 | 1 | 1.0 | yes |
+| Scorched | 1.35 | 0.90 | 10 | 1.5 | 1.6 | ignored |
+
+| Mutator | Effect | Score × |
+|---|---|---|
+| Swarm | enemy count × 2, HP × 0.5 | 1.10 |
+| Glass Core | Core = 5 (overrides difficulty) | 2.00 |
+| Blackout | storm every wave | 1.20 |
+| Ironclad | ground non-boss armor + 6 | 1.25 |
+| No Bastion | Bastion Cannon disabled | 1.30 |
+| Rich Veins | start Solite × 2, bounty × 0.8 | 0.80 |
+| Fast Forward | between-wave timer × 0.5 | 1.15 |
+| Air Raid | every 3rd wave adds a flyer group worth 50% of the wave's non-boss bounty (flitwings; gunships from wave 11), seeded per wave | 1.20 |
+| Twin Worms | every boss group duplicated on the other ground lane, 10 s later | 1.30 |
+| Budget | at most 10 live turrets | 1.25 |
+| Overclock | overcharge permanent, ability cooldowns × 2 | 1.10 |
+
+Mutators apply once each in id order, whatever order they were picked; score multipliers multiply with each other and
+with the difficulty. Mutator toggles sit behind a MUTATORS disclosure and show only when unlocked.
+
+**Medals.** Each map × length × difficulty cell holds one medal: *win* (outline mark) or *flawless* (filled mark, no
+leaks). Upgrade only. Runs with mutators, `?god`, `?wave`, `?money`, `?autoplay` or a daily earn none. A new or
+upgraded medal stamps the over screen and emits `medal_awarded` (Cores are paid by the Arsenal). The select strip marks
+each difficulty with the medal of the chosen map and length.
+
+Balance bands (seeds 1–5, greedy bot, no perks; `tests/unit/balance.test.ts`): Recruit wins 5/5; Veteran unchanged;
+Scorched loses ≥ 4/5 with the defeat wave within 60–95 % of the run (bot falls on wave 12, the first walker pair);
+Skirmish Veteran wins ≥ 3/5 (bot: 5/5).

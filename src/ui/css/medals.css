@@ -1,0 +1,15 @@
+/* Medal marks (ui/medals.ts): a hard square — outline = win, filled = flawless. */
+.medal-badge { flex: none; display: inline-block; width: 8px; height: 8px; border: 1.5px solid var(--orange); transform: rotate(45deg); }
+.medal-badge[data-medal='none'] { visibility: hidden; }
+.medal-badge[data-medal='flawless'] { background: var(--orange-hi); border-color: var(--orange-hi); box-shadow: 0 0 8px rgba(255, 176, 87, 0.6); }
+.medal-badge.big { width: 14px; height: 14px; border-width: 2px; }
+
+.medal-stamp { display: flex; align-items: center; gap: 12px; padding: 8px 16px; border: 2px solid var(--orange); background: rgba(14, 10, 7, 0.92); }
+.medal-stamp b { font-family: var(--mono); font-size: 13px; letter-spacing: 0.16em; color: var(--orange-hi); }
+.medal-stamp .micro { color: var(--dim); }
+.medal-stamp.anim { animation: medal-stamp 420ms cubic-bezier(0.2, 1.6, 0.4, 1) both; }
+@keyframes medal-stamp { from { transform: scale(1.6) rotate(-4deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@media (prefers-reduced-motion: reduce) { .medal-stamp.anim { animation: none; } }
+@media (orientation: portrait) and (max-width: 520px) {
+  .medal-stamp { flex-wrap: wrap; justify-content: center; gap: 4px 10px; padding: 6px 10px; }
+}
