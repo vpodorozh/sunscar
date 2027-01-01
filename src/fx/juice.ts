@@ -19,7 +19,8 @@ import { DamageNumbers } from './damageNumbers';
 import { GroundFx } from './ground';
 import type { HitStop } from './hitstop';
 import { LightPool } from './lights';
-import { Particles, preset } from './particles';
+import { Particles, preset, tinted, type Preset } from './particles';
+import { activePalette, type FxPalette } from '../render/palette';
 import type { Trauma } from './shake';
 
 // ---------- presets ----------
@@ -47,6 +48,24 @@ const PR = {
   dust: preset(0xc89562, 0xd9a066, { alpha: 0.45, s0: 1.0, s1: 3.2, drag: 3.0, grav: 0.6 }),
   steam: preset(0xcfe8f0, 0xffffff, { alpha: 0.25, s0: 0.8, s1: 2.6, drag: 2.0, grav: 2.5 }),
 };
+
+/** Explosion / cannon-trail presets of a cosmetic palette (P2-C). 'default' returns the PR presets themselves. */
+interface PalettePresets { fireball: Preset; fire: Preset; spark: Preset; hot: Preset; ember: Preset; trail: Preset; pal: FxPalette }
+const palCache = new Map<string, PalettePresets>();
+function palettePresets(pal: FxPalette): PalettePresets {
+  let p = palCache.get(pal.id);
+  if (!p) {
+    p = pal.id === 'default'
+      ? { fireball: PR.fireball, fire: PR.fire, spark: PR.spark, hot: PR.hotSpark, ember: PR.ember, trail: PR.fire, pal }
+      : {
+        fireball: tinted(PR.fireball, ...pal.fireball, 3, 1.6), fire: tinted(PR.fire, ...pal.fire, 2.6, 1.0),
+        spark: tinted(PR.spark, ...pal.spark, 4, 2), hot: tinted(PR.hotSpark, ...pal.hot, 6, 3),
+        ember: tinted(PR.ember, ...pal.ember, 4, 1.5), trail: tinted(PR.fire, ...pal.trail, 2.6, 1.0), pal,
+      };
+    palCache.set(pal.id, p);
+  }
+  return p;
+}
 
 const SMALL: Partial<Record<EnemyType, true>> = { scuttler: true, raider: true, shieldbearer: true, flitwing: true };
 
@@ -198,22 +217,23 @@ export class Juice {
   private explosion(x: number, y: number, z: number, r: number, scale: number, opts: { scorch?: boolean; color?: number; debrisColor?: number } = {}): void {
     const p = this.particles;
     const s = this.smoke;
+    const fx = palettePresets(activePalette()); // cosmetic palette (P2-C), read at spawn
     // white core flash → fireball
     p.emit(PR.flash, x, y + 0.6, z, 0, 0, 0, 0.06, r * 0.9);
-    p.emit(PR.fireball, x, y + 0.8, z, 0, 1.5, 0, 0.22, r * 0.75);
+    p.emit(fx.fireball, x, y + 0.8, z, 0, 1.5, 0, 0.22, r * 0.75);
     const nf = Math.round(28 * scale);
-    p.burst(PR.fire, nf, x, y + 0.6, z, 3, 9 * Math.sqrt(scale), 0.5, { up: 0.7, jitter: r * 0.5, sizeVar: 0.8 });
-    p.burst(PR.spark, Math.round(16 * scale), x, y + 0.5, z, 10, 26, 0.45, { up: 0.6 });
-    p.burst(PR.ember, Math.round(10 * scale), x, y + 0.5, z, 4, 12, 1.2, { up: 1.2 });
+    p.burst(fx.fire, nf, x, y + 0.6, z, 3, 9 * Math.sqrt(scale), 0.5, { up: 0.7, jitter: r * 0.5, sizeVar: 0.8 });
+    p.burst(fx.spark, Math.round(16 * scale), x, y + 0.5, z, 10, 26, 0.45, { up: 0.6 });
+    p.burst(fx.ember, Math.round(10 * scale), x, y + 0.5, z, 4, 12, 1.2, { up: 1.2 });
     s.burst(PR.smoke, Math.round(16 * scale), x, y + 0.8, z, 1, 5, 1.2, { up: 0.5, jitter: r * 0.6, lifeVar: 0.8 });
     s.burst(PR.dust, Math.round(8 * scale), x, y + 0.2, z, 4, 9, 0.9, { up: 0.05, jitter: r * 0.4 });
-    this.ground.ring(x, z, r * 0.3, r * 1.6, 0.45, opts.color ?? 0xffa040, 1.6, 0.5 + r * 0.08);
+    this.ground.ring(x, z, r * 0.3, r * 1.6, 0.45, opts.color ?? fx.pal.ring, 1.6, 0.5 + r * 0.08);
     if (opts.scorch !== false) this.ground.scorch(x, z, r * 0.7, r * 0.7, Math.random() * 6, 0, 14, 1, 0.42);
     if (this.frameBudget.debris > 0) {
       this.debris.spawn(x, y + 0.5, z, Math.round(4 * scale), 7 * Math.sqrt(scale), opts.debrisColor ?? 0x8a6a4a, 0.3, 0.2);
       this.frameBudget.debris -= 4;
     }
-    if (this.frameBudget.lights > 0) { this.lights.flash(x, y + 2.5, z, 0xff9a40, 260 * scale, 0.22, 10 + r * 3); this.frameBudget.lights--; }
+    if (this.frameBudget.lights > 0) { this.lights.flash(x, y + 2.5, z, fx.pal.light, 260 * scale, 0.22, 10 + r * 3); this.frameBudget.lights--; }
   }
 
   // ---------- event handling ----------
@@ -453,8 +473,9 @@ export class Juice {
       }
       case 'cannon': {
         const y = groundHeight(e.x, e.z);
-        this.explosion(e.x, y, e.z, e.r, 1.3, { color: 0xffc46b });
-        this.particles.burst(PR.hotSpark, 20, e.x, y + 0.5, e.z, 14, 30, 0.4, { up: 0.8 });
+        const fx = palettePresets(activePalette());
+        this.explosion(e.x, y, e.z, e.r, 1.3, { color: fx.pal.cannonRing });
+        this.particles.burst(fx.hot, 20, e.x, y + 0.5, e.z, 14, 30, 0.4, { up: 0.8 });
         this.addTrauma(0.15, e.x, e.z);
         if (e.kills >= 5) this.stop(45);
         break;
@@ -645,10 +666,11 @@ export class Juice {
     this.d.fortress.gunBarrel.position.z = 0.6 - 1.1 * this.cannonRecoil * this.cannonRecoil;
     // projectile trails
     const p = this.particles;
+    const trail = palettePresets(activePalette()).trail;
     for (const pr of s.projectiles) {
       const y = projectileHeight(pr);
       if (pr.kind === 'cannon') {
-        p.emit(PR.fire, pr.x, y, pr.z, 0, 0, 0, 0.18, 0.7);
+        p.emit(trail, pr.x, y, pr.z, 0, 0, 0, 0.18, 0.7);
         if (Math.random() < 0.6) this.smoke.emit(PR.smoke, pr.x, y, pr.z, 0, 0.5, 0, 0.8, 0.5);
       } else if (pr.kind === 'mortar') {
         p.emit(PR.ember, pr.x, y, pr.z, 0, 0, 0, 0.35, 2.5);

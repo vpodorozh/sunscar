@@ -21,6 +21,14 @@ export function preset(c0: number, c1: number, o: Partial<Omit<Preset, 'c0' | 'c
   };
 }
 
+/**
+ * Cosmetic palette hook (P2-C): a copy of `base` with its colour ramp replaced; size, drag, gravity and stretch are
+ * kept. `i0`/`i1` are the HDR intensities the base preset was built with.
+ */
+export function tinted(base: Preset, c0: number, c1: number, i0 = 1, i1 = 1): Preset {
+  return { ...base, c0: new THREE.Color(c0).multiplyScalar(i0), c1: new THREE.Color(c1).multiplyScalar(i1) };
+}
+
 export class Particles {
   readonly mesh: THREE.Mesh;
   private geo: THREE.InstancedBufferGeometry;

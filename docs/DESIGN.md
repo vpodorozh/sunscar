@@ -549,3 +549,57 @@ Endless after a victory counts as won and keeps adding W_WAVE per wave; the grad
 Bests are kept per run key (`map:length:difficulty`, phase 1 always `scar:siege:veteran`); debug runs (`?god`,
 `?wave`, `?money`, `?autoplay`) never set one. The card counts up over 0.6 s (instant with reduced motion), then the
 grade slams in and NEW BEST stamps; RETRY stays the first focusable control.
+
+## 18. Arsenal, perks, feats, cosmetics
+
+Capped meta-progression (roadmap 2.3 / 2.4). Runs pay **Cores**; Cores buy from a flat list. All six turrets stay
+free; perks are small and the slot count caps their sum, so a veteran's run and a new player's run are the same game.
+Perks enter the sim only through `GameConfig.perks` (config layer `perks`); Scorched and the Daily Strike ignore them.
+Tables live in `src/sim/data/perks.ts`, `src/sim/data/feats.ts`, `src/app/arsenal.ts`, `src/render/palette.ts`.
+
+| Perk | Effect (`RunMods`) | Cores |
+|---|---|---|
+| VEINS | startMoneyMult × 1.05 | 60 |
+| SALVAGE | sellRefund + 0.05 | 60 |
+| WALLS | startCore + 1 | 60 |
+| SIGNAL | earlyCallMult × 1.05 | 60 |
+| BREECH | cannonCdMult × 0.95 | 90 |
+| LONGBURN | overchargeDurMult × 1.05 | 90 |
+| BOUNTY | bountyMult × 1.03 | 90 |
+| PREFAB | buildCostMult × 0.97 | 90 |
+| WIDE LANCE | orbitalRadiusMult × 1.05 | 120 |
+| CAPACITOR | orbitalCdMult × 0.95 | 120 |
+| TOOLING | upgradeCostMult × 0.96 (turret upgrades + branches, not cannon levels) | 120 |
+| OPTICS | turretRangeMult × 1.03 | 120 |
+
+Each perk is single rank. **3 equip slots** (slot 1 free, slot 2 = 150, slot 3 = 300) → permanent power ≤ ~15 %.
+The sim applies each id once, in `PERK_IDS` order, at most 3. A bought perk is equipped at once when a slot is free.
+
+| Earn | Cores |
+|---|---|
+| Run end (not `?god` / `?wave` / `?money` / autoplay) | min(20, floor(score / 2500)); an endless fall tops up to the larger score |
+| First medal per cell (`medal_awarded`) | 15 for WIN, +15 for FLAWLESS (paid once per cell) |
+| Feat | 5 / 10 / 20 by tier 1 / 2 / 3 |
+| Daily Strike (paid by the daily feature) | 20 + 2 × min(streak, 7) |
+
+| Unlock | Cores |
+|---|---|
+| Mutator (SWARM and BLACKOUT free) | 40 each |
+| FX palette: COBALT, TOXIC / ROSE, PHOSPHOR / VIOLET / CRIMSON | 50 / 70 / 90 / 100 (SOLAR = default, free) |
+| Phase 3: turrets / maps | 200 / 150 |
+
+**Feats** (35, four groups; tier in brackets): skill — UNTOUCHED [2], LAST CORE [2], CHAIN ×40 [2], CHAIN ×80 [3],
+ONE BREATH (Leviathan killed in the surfacing it was first hit) [3], BASTION BLOW [2], FIVE IN ONE [1], SKYFALL
+(12 with one Orbital) [2], FULL SIEGE [2], NO LEAKS [3], SCORCHED [3], PAST THE END (wave 25 endless) [2]; style —
+MONOCULTURE [2], HANDS OFF (no cannon) [2], GROUNDED (no Orbital) [1], NO REGRETS (no sell) [1], IMPATIENT (every
+wave called early) [3], MINIMALIST (≤ 6 turrets) [3], HOARDER (2000 Solite at the win) [2], MUTANT [1],
+ABOMINATION (3 mutators) [3], GLASS JAW [3], LOADED (3 perks) [1]; volume — FIRST STAND [1], REGULAR (10 runs) [1],
+GARRISON (50) [2], TEN HELD (10 wins) [2], THOUSAND / TEN THOUSAND kills [1] / [2], SEVEN SUNS (7 days) [2],
+ON SCHEDULE (daily streak 3) [2]; discovery — FULL KIT (every turret type) [1], EVERY PATH (every branch) [3],
+BIG GUN (cannon level 3) [1], STRIKE (finish a daily) [1]. Evaluated at run end; lifetime progress (kills, types,
+branches) in the `feats` slice. Debug runs and autoplay never unlock feats.
+
+**Juice.** A feat unlock slams in as a ticked callout block at the top (tier pips, name, +Cores in energy blue, a light
+sweep, the upgrade chime), queued one at a time, never focusable. The over screen's rewards line counts the run's
+Cores up under RETRY. In the Arsenal a purchase pops the card with a glow ring and ticks the balance; a refusal shakes
+it red. The ARSENAL button blips when new Cores can buy something.
