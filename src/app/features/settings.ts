@@ -10,6 +10,8 @@ export const REDUCED_FLASH_SCALE = 0.35;
 
 export interface ApplyTargets {
   trauma: { scale: number };
+  /** Camera kick / FOV punch follow the shake setting too. */
+  rig: { motionScale: number };
   hitstop: { enabled: boolean };
   juice: { numbers: { enabled: boolean }; setFlashScale(k: number): void };
   audio: { setVolumes(v: { master: number; music: number; sfx: number }): void };
@@ -18,6 +20,7 @@ export interface ApplyTargets {
 /** Push every live setting into its consumer. `?nofx` keeps shake and hit-stop off whatever is stored. */
 export function applySettings(t: ApplyTargets, s: Readonly<Settings>, nofx: boolean): void {
   t.trauma.scale = nofx ? 0 : s.shake;
+  t.rig.motionScale = nofx ? 0 : s.shake;
   t.hitstop.enabled = s.hitstop && !nofx;
   t.juice.numbers.enabled = s.damageNumbers;
   t.juice.setFlashScale(s.flash === 'reduced' ? REDUCED_FLASH_SCALE : 1);
@@ -60,8 +63,8 @@ function init(ctx: AppContext): void {
     trigger.focus();
   }
 
-  const button = (host: HTMLElement): HTMLButtonElement => {
-    const b = el('button', { class: 'ghost', 'data-testid': 'settings-open', 'aria-haspopup': 'dialog' }, 'SETTINGS');
+  const button = (host: HTMLElement, testId: string): HTMLButtonElement => {
+    const b = el('button', { class: 'ghost', 'data-testid': testId, 'aria-haspopup': 'dialog' }, 'SETTINGS');
     b.addEventListener('click', () => {
       const inerted = [ctx.hudRoot, ...(Array.from(ctx.overlay.children) as HTMLElement[]).filter((n) => n !== panel.root)];
       for (const n of inerted) n.inert = true;
@@ -73,8 +76,9 @@ function init(ctx: AppContext): void {
     return b;
   };
 
-  screens.pause.slot('settings').append(button(screens.pause.root));
-  screens.start.slot('meta').append(button(screens.start.root));
+  // one button per screen, each with its own test id (ids stay unique in the document)
+  screens.pause.slot('settings').append(button(screens.pause.root, 'settings-open'));
+  screens.start.slot('meta').append(button(screens.start.root, 'settings-open-start'));
 
   // the screen underneath went away (resume, run start): close with it
   ctx.onFrame(() => { if (open?.host.classList.contains('hidden')) close(); });

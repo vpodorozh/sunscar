@@ -1,8 +1,9 @@
 // P1-A app-layer pieces: bests / run slices (persisted shapes, corrupt input, blocked storage) and the pure helpers.
 import { afterEach, beforeEach, describe, expect, it, vi } from 'vitest';
 import { createBus } from '../../src/app/bus';
-import { defineBests, isRankedConfig, judgeBest, runKey } from '../../src/app/features/bests';
-import { canSave, defineRun, isCleanGap, isRunSave, makeSave, savingEnabled } from '../../src/app/features/resume';
+import { isReturningPlayer } from '../../src/app/features/coach';
+import { defineBests, hasAnyBest, isRankedConfig, judgeBest, runKey } from '../../src/app/features/bests';
+import { canSave, defineRun, hasResumableRun, isCleanGap, isRunSave, makeSave, savingEnabled } from '../../src/app/features/resume';
 import { PROFILE_KEY, SAVE_DEBOUNCE_MS, createProfile } from '../../src/app/profile';
 import { resetStorageForTests } from '../../src/app/storage';
 import { deserialize } from '../../src/sim/serialize';
@@ -139,5 +140,34 @@ describe('score formatting', () => {
     expect(formatScore(0)).toBe('0');
     expect(formatDelta(1250)).toBe('+1\u202F250');
     expect(formatDelta(-3400)).toBe('\u22123\u202F400');
+  });
+});
+
+describe('read accessors for other features (onboarding)', () => {
+  it('defineRun / defineBests are idempotent per profile (any feature order)', () => {
+    const p = mk();
+    expect(defineRun({ profile: p })).toBe(defineRun({ profile: p }));
+    expect(defineBests({ profile: p })).toBe(defineBests({ profile: p }));
+  });
+
+  it('a fresh profile is a first-time player; a resumable save or a stored best makes a returning one', () => {
+    const p = mk();
+    expect(hasResumableRun({ profile: p })).toBe(false);
+    expect(hasAnyBest({ profile: p })).toBe(false);
+    expect(isReturningPlayer({ profile: p })).toBe(false);
+
+    const s = createGame({ seed: 9 });
+    s.phase = 'playing'; s.wave = 2; s.countdown = 10;
+    defineRun({ profile: p }).replace(makeSave(s, 1));
+    expect(hasResumableRun({ profile: p })).toBe(true);
+    expect(isReturningPlayer({ profile: p })).toBe(true);
+
+    // a save of a finished run is not resumable
+    defineRun({ profile: p }).replace(makeSave({ ...s, phase: 'lost' }, 2));
+    expect(hasResumableRun({ profile: p })).toBe(false);
+
+    const q = mk();
+    defineBests({ profile: q }).update((d) => { d['scar:siege:veteran'] = { score: 10, grade: 'D', wave: 2, at: 1 }; });
+    expect(isReturningPlayer({ profile: q })).toBe(true);
   });
 });

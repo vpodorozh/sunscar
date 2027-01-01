@@ -18,14 +18,14 @@ export function updateEnemyPosition(e: Enemy): void {
   e.z = tmpP.z + tmpN.z * e.offset;
 }
 
-/** Create an enemy at the start of its lane. Counts it in waveRemaining and stats. */
-export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: number, hpScale = 1): Enemy {
+/** Create an enemy at the start of its lane (or `dist` along it). Counts it in waveRemaining and stats. */
+export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: number, hpScale = 1, dist = 0): Enemy {
   const def = ENEMIES[type];
   const m = hpMult(wave) * hpScale;
   const off = def.boss ? 0 : def.flying ? AIR_OFFSET : GROUND_OFFSET;
   const e: Enemy = {
     id: s.nextId++, type, wave, lane,
-    dist: 0, offset: off > 0 ? randRange(s, -off, off) : 0, x: 0, z: 0,
+    dist, offset: off > 0 ? randRange(s, -off, off) : 0, x: 0, z: 0,
     hp: def.hp * m, maxHp: def.hp * m, shield: def.shield * m, maxShield: def.shield * m,
     slow: 0, stunT: 0, resonance: false, sinceHit: 0,
     burrowed: def.boss, cycleT: 0,

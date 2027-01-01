@@ -6,7 +6,7 @@ import { computeScore, hasWon, type Grade, type ScoreResult } from '../../sim/sc
 import type { GameConfig, GameState } from '../../sim/types';
 import { ScoreCard } from '../../ui/scoreCard';
 import type { AppContext, Feature } from '../features';
-import type { Slice } from '../profile';
+import type { Profile, Slice } from '../profile';
 
 export interface BestEntry { score: number; grade: string; wave: number; at: number }
 /** 'bests' slice v1, keyed by run key. */
@@ -45,13 +45,26 @@ export function sanitizeBests(v: unknown): Bests {
   return out;
 }
 
-/** Define the slice; a malformed stored value (same version, bad data) is sanitized in place. */
+const bestsSlices = new WeakMap<Profile, Slice<Bests>>();
+
+/**
+ * The `bests` slice of this profile, defined on first use (safe from any feature, in any order); a malformed stored
+ * value (same version, bad data) is sanitized in place.
+ */
 export function defineBests(ctx: Pick<AppContext, 'profile'>): Slice<Bests> {
+  const known = bestsSlices.get(ctx.profile);
+  if (known) return known;
   const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old) });
+  bestsSlices.set(ctx.profile, slice);
   const cur = slice.get();
   const clean = sanitizeBests(cur);
   if (JSON.stringify(clean) !== JSON.stringify(cur)) slice.replace(clean);
   return slice;
+}
+
+/** Read accessor for other features (P1-B onboarding): has this profile ever finished a ranked run? */
+export function hasAnyBest(ctx: Pick<AppContext, 'profile'>): boolean {
+  return Object.keys(defineBests(ctx).get()).length > 0;
 }
 
 export interface BestOutcome { previousBest: number | null; isNewBest: boolean }

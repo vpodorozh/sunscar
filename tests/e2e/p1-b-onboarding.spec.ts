@@ -78,6 +78,32 @@ test('natural first visit gets the opening; a seeded link does not', async ({ br
   await b.close();
 });
 
+test('returning player (stored best, no firstRunDone) gets no opening and is marked done', async ({ page }) => {
+  await page.addInitScript(() => {
+    if (localStorage.getItem('sunscar.profile.v1')) return; // only seed the first load
+    localStorage.setItem('sunscar.profile.v1', JSON.stringify({ v: 1, slices: {
+      bests: { v: 1, d: { 'scar:siege:veteran': { score: 900, grade: 'D', wave: 4, at: 1 } } },
+    } }));
+  });
+  const errs = await boot(page, 'coach=1');
+  expect((await page.evaluate(() => window.__game.getState())).turrets).toHaveLength(0);
+  await page.getByTestId('start-button').click();
+  expect(await page.evaluate(() => window.__game.getState().countdown)).toBeGreaterThan(OPENING_COUNTDOWN + 1);
+  await page.waitForTimeout(300);
+  await expect(page.getByTestId('coach-hold')).toBeHidden();
+  expect(await page.evaluate(() => (window.__game.profile() as { slices: { flags: { d: { firstRunDone: boolean } } } }).slices.flags.d.firstRunDone)).toBe(true);
+  expect(errs).toEqual([]);
+});
+
+test('opening wave preview shows the real opening swarm', async ({ page }) => {
+  await boot(page, 'coach=1');
+  await page.getByTestId('start-button').click();
+  const prev = page.locator('.wprev');
+  await expect(prev).toBeVisible();
+  await expect(prev.locator('.wi')).toHaveCount(1);
+  await expect(prev.locator('.wi[data-enemy="scuttler"]')).toContainText('24');
+});
+
 test('build prompt: hinted pad after wave 1; building dismisses it', async ({ page }) => {
   const errs = await boot(page, 'coach=1');
   await page.getByTestId('start-button').click();

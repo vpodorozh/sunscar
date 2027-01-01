@@ -44,8 +44,11 @@ export class CameraRig {
   /** Spring kick (camera-kick on cannon fire). */
   readonly kick = new THREE.Vector3();
   private kickVel = new THREE.Vector3();
+  /** FOV punch (degrees), scaled by motionScale. */
   fovExtra = 0;
   private fovCur = 0;
+  /** Screen-shake setting (0..1): scales the cannon kick and the FOV punch, like Trauma.scale scales shake. */
+  motionScale = 1;
   /** Upper zoom clamp: fitted distance × 1.15 (never below the legacy 120). */
   maxDistance = 120;
   /** The fitted default framing for the current viewport. */
@@ -115,9 +118,11 @@ export class CameraRig {
 
   /** Impulse the kick spring (world-space velocity). */
   impulse(x: number, y: number, z: number): void {
-    this.kickVel.x += x;
-    this.kickVel.y += y;
-    this.kickVel.z += z;
+    const k = this.motionScale;
+    if (k <= 0) return;
+    this.kickVel.x += x * k;
+    this.kickVel.y += y * k;
+    this.kickVel.z += z * k;
   }
 
   setShake(o: ShakeOffsets): void {
@@ -138,7 +143,7 @@ export class CameraRig {
       this.kickVel.z += (-120 * this.kick.z - 14 * this.kickVel.z) * h;
       this.kick.addScaledVector(this.kickVel, h);
     }
-    this.fovCur += (this.fovExtra - this.fovCur) * Math.min(1, dt * 4);
+    this.fovCur += (this.fovExtra * this.motionScale - this.fovCur) * Math.min(1, dt * 4);
     const fov = BASE_FOV + this.fovCur;
     if (Math.abs(this.camera.fov - fov) > 1e-3) {
       this.camera.fov = fov;

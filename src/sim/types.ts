@@ -44,6 +44,8 @@ export interface WaveGroup {
   type: EnemyType; count: number; interval: number; delay: number;
   lanes: LaneId[]; // spawn i uses lanes[i % lanes.length]
   hpScale?: number; // 1.6 for the elder
+  /** Spawn this far along the lane instead of at its start (first-run opening only; absent = 0). */
+  startDist?: Partial<Record<LaneId, number>>;
 }
 export interface WaveDef { groups: WaveGroup[]; storm: boolean }
 

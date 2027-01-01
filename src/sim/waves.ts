@@ -93,7 +93,8 @@ export function updateSpawners(s: GameState, dt: number): void {
     while (sp.timer <= 0 && sp.spawned < sp.group.count) {
       if (alive >= ENEMY_CAP) { sp.timer = Math.max(sp.timer, 0); break; } // pause at cap
       const g = sp.group;
-      spawnEnemy(s, g.type, g.lanes[sp.spawned % g.lanes.length]!, sp.wave, g.hpScale ?? 1);
+      const lane = g.lanes[sp.spawned % g.lanes.length]!;
+      spawnEnemy(s, g.type, lane, sp.wave, g.hpScale ?? 1, g.startDist?.[lane] ?? 0);
       alive++;
       sp.spawned++;
       sp.timer += g.interval;

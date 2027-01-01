@@ -2,11 +2,13 @@ import { describe, expect, it } from 'vitest';
 import { applySettings, REDUCED_FLASH_SCALE, type ApplyTargets } from '../../src/app/features/settings';
 import { defaultSettings } from '../../src/app/settings';
 import { Trauma } from '../../src/fx/shake';
+import { CameraRig } from '../../src/render/camera';
 
 function fakes() {
   const calls = { flash: [] as number[], volumes: [] as unknown[] };
   const targets: ApplyTargets = {
     trauma: { scale: 1 },
+    rig: { motionScale: 1 },
     hitstop: { enabled: true },
     juice: { numbers: { enabled: true }, setFlashScale: (k) => { calls.flash.push(k); } },
     audio: { setVolumes: (v) => { calls.volumes.push(v); } },
@@ -46,5 +48,21 @@ describe('applySettings', () => {
     trauma.add(1);
     const o = trauma.sample(1.23);
     expect(Object.values(o)).toEqual([0, 0, 0, 0, 0, 0]);
+  });
+
+  it('shake 0% also removes the cannon camera kick and the FOV punch', () => {
+    const { targets } = fakes();
+    const rig = new CameraRig();
+    applySettings({ ...targets, rig }, { ...defaultSettings(), shake: 0 }, false);
+    const fov = rig.camera.fov;
+    rig.impulse(-9, 2, 0);
+    rig.fovExtra = 2;
+    for (let i = 0; i < 30; i++) rig.update(1 / 60);
+    expect(rig.kick.length()).toBe(0);
+    expect(rig.camera.fov).toBe(fov);
+    applySettings({ ...targets, rig }, { ...defaultSettings(), shake: 0.5 }, false);
+    rig.impulse(-9, 2, 0);
+    rig.update(1 / 60);
+    expect(rig.kick.length()).toBeGreaterThan(0);
   });
 });

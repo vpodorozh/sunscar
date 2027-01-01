@@ -4,7 +4,8 @@ import { boot, waitReady } from './helpers';
 
 type Doc = { slices: { settings: { d: Record<string, unknown> } } };
 const stored = async (page: Page) => ((await page.evaluate(() => window.__game.profile())) as Doc).slices.settings.d;
-const openButton = (page: Page) => page.getByTestId('settings-open').filter({ visible: true });
+/** SETTINGS on whichever screen is up: `settings-open` (pause) or `settings-open-start` (start). */
+const openButton = (page: Page) => page.locator('[data-testid="settings-open"], [data-testid="settings-open-start"]').filter({ visible: true });
 
 async function pauseAndOpen(page: Page): Promise<void> {
   await page.getByTestId('start-button').click();
@@ -50,6 +51,9 @@ test('keyboard only: Tab / Enter open, change and close without reaching the gam
   await boot(page, 'seed=1');
   await page.getByTestId('start-button').click();
   await page.keyboard.press('KeyP');
+  // screens swap on the next frame (slow first frames under SwiftShader): wait for the pause screen itself
+  await expect(page.getByTestId('resume-button')).toBeVisible();
+  await expect(page.getByTestId('start-button')).toBeHidden();
   await expect(openButton(page)).toBeVisible();
   const tabTo = async (id: string) => {
     for (let i = 0; i < 40; i++) {

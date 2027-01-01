@@ -76,6 +76,8 @@ export class Hud {
   private pt = { x: 0, y: 0 };
   private flyBudget = 0;
   private menuFlag = new Flag(document.body, 'in-menu');
+  /** Any full screen up (start, pause, over): the HUD and lane holograms step back (phones overlap otherwise). */
+  private screenFlag = new Flag(document.body, 'in-screen');
 
   constructor(hud: HTMLElement, overlay: HTMLElement, private readonly game: Game, private readonly hooks: HudHooks) {
     // ---- top-left: core + solite ----
@@ -295,6 +297,7 @@ export class Hud {
     const ui = this.game.ui;
     this.flyBudget = Math.min(4, this.flyBudget + dt * 14);
     this.menuFlag.set(s.phase === 'menu');
+    this.screenFlag.set(s.phase === 'menu' || s.phase === 'won' || s.phase === 'lost' || this.game.loop.paused);
 
     // money counter: quick count animation (settles within ~0.3 s)
     const diff = s.money - this.moneyShown;

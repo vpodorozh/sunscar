@@ -557,3 +557,23 @@ no prompt blocks input (clicking through a prompt hits the pad/ground).
 5. Screenshot review of `docs/screenshots/phase1/` (start, pause+settings, over with score, first-run ring).
 6. Update `README.md` controls (P pause, Esc secondary; settings; export code). Commit.
 7. `npm run deploy`; tag `phase-1`.
+
+### Integration notes (as landed)
+
+Merged D → C → A → B on `main`; cross-package loose ends fixed in the integration commit:
+
+- **Returning players skip the opening.** P1-A exposes read accessors: `hasResumableRun(ctx)` (`features/resume.ts`)
+  and `hasAnyBest(ctx)` (`features/bests.ts`); `defineRun` / `defineBests` are idempotent per profile (WeakMap), so
+  any feature may read those slices in any order. `coach.ts` uses `isReturningPlayer()` instead of poking the raw
+  profile snapshot; a returning player gets `flags.firstRunDone = true` and no opening.
+- **Shake 0 % is motionless.** `CameraRig.motionScale` (set with `Trauma.scale` by `applySettings`) scales the cannon
+  kick spring and the FOV punch. Reduced flashes also scale chromatic aberration and the edge glow.
+- **Opening swarm.** `WaveGroup.startDist` (per lane, optional; absent = lane start, so the golden is unchanged):
+  the opening scuttlers surface mid-lane (A 90, B 66) with a sand burst, ~3 s from the free turrets' range instead of
+  ~15 s. The wave preview passes `s.config` to `getWaveDef`, so it shows the 24 scuttlers during the opening.
+- **UI.** Start-screen SETTINGS is `settings-open-start` (pause keeps `settings-open`; test ids are unique). Start,
+  pause and over screens fade the HUD and hide the lane holograms (`body.in-screen`); on phones the HUD overlapped
+  the titles and the over-screen kicker.
+- **Icons.** `npm run icons` (`scripts/make-icons.mjs`) renders the SUNSCAR mark (striped dusk sun, dune ridge,
+  fortress) to `assets/icon.svg`, `public/favicon.svg` and the PNGs.
+- Review screenshots: `docs/screenshots/phase1/integration/`.

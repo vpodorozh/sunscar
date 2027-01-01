@@ -236,6 +236,15 @@ export class Juice {
         case 'explode': this.onExplode(e, s); break;
         case 'death': this.onDeath(e); break;
         case 'knockback': this.d.enemies.onKnockback(e.id, e.amount); break;
+        case 'spawn': {
+          // mid-lane spawns (first-run opening) burst out of the sand instead of popping in
+          const en = s.enemies.find((x) => x.id === e.id);
+          if (en && en.dist > 0 && fb.smoke > 0) {
+            this.smoke.burst(PR.sand, 6, en.x, 0.5, en.z, 2, 5, 0.7, { up: 0.8, jitter: 0.8 });
+            fb.smoke -= 6;
+          }
+          break;
+        }
         case 'leak': {
           this.damage = 0.5;
           this.desat = 0.4;
@@ -614,7 +623,7 @@ export class Juice {
     }
     this.lights.flash(mz.x, mz.y + 1, mz.z, 0xffc46b, 900, 0.14, 30);
     this.addTrauma(0.08, 50, 0);
-    // camera kick: push the camera away from the impact direction
+    // camera kick: push the camera away from the impact direction (the rig scales it by the shake setting)
     this.d.rig.impulse((-dx / dl) * 9, 2, (-dz / dl) * 9);
     this.cannonRecoil = 1;
   }
@@ -736,10 +745,11 @@ export class Juice {
     if (post) {
       post.uTime.value = time;
       post.uFlash.value.copy(this.flash);
-      post.uChroma.value = this.budget.chroma ? this.chroma : 0;
+      // chromatic aberration and the edge glow are flashes: reduced with the flash setting
+      post.uChroma.value = this.budget.chroma ? this.chroma * this.flashScale : 0;
       post.uDamage.value = this.damage;
       post.uDesat.value = this.desat;
-      post.uEdgeGlow.value.copy(this.edge);
+      post.uEdgeGlow.value.copy(this.edge).multiplyScalar(this.flashScale);
     }
   }
 

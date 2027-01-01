@@ -13,7 +13,7 @@ import type { GameState } from '../../sim/types';
 import { el } from '../../ui/dom';
 import { formatScore } from '../../ui/scoreCard';
 import type { AppContext, Feature } from '../features';
-import type { Slice } from '../profile';
+import type { Profile, Slice } from '../profile';
 import { runKey } from './bests';
 
 const S = {
@@ -31,8 +31,27 @@ export function isRunSave(v: unknown): v is RunSave {
   return r.v === 1 && typeof r.savedAt === 'number' && typeof r.wave === 'number' && typeof r.runKey === 'string' && typeof r.state === 'string';
 }
 
+const runSlices = new WeakMap<Profile, Slice<RunSave | null>>();
+
+/** The `run` slice of this profile, defined on first use (safe to call from any feature, in any order). */
 export function defineRun(ctx: Pick<AppContext, 'profile'>): Slice<RunSave | null> {
-  return ctx.profile.defineSlice<RunSave | null>({ key: 'run', version: RUN_VERSION, defaults: () => null });
+  let slice = runSlices.get(ctx.profile);
+  if (!slice) {
+    slice = ctx.profile.defineSlice<RunSave | null>({ key: 'run', version: RUN_VERSION, defaults: () => null });
+    runSlices.set(ctx.profile, slice);
+  }
+  return slice;
+}
+
+/**
+ * Read accessor for other features (P1-B onboarding): true when the profile holds an autosave that CONTINUE would
+ * actually offer (well-formed, deserializes, unfinished run).
+ */
+export function hasResumableRun(ctx: Pick<AppContext, 'profile'>): boolean {
+  const save = defineRun(ctx).get();
+  if (!isRunSave(save)) return false;
+  const s = deserialize(save.state);
+  return !!s && canSave(s);
 }
 
 /** Whether this state is worth saving: an unfinished run (phase 'playing'). */

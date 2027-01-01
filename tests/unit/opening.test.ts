@@ -43,12 +43,24 @@ describe('first-run opening (P1-B)', () => {
   it('pre-built turrets fire at the swarm and sell for nothing', () => {
     const s = createGame({ seed: 5, opening: 'firstRun' });
     cmd.startGame(s);
-    run(s, 30); // the swarm walks ~15 s before it reaches the pads
+    run(s, OPENING.countdown + 5); // the swarm surfaces mid-lane: the free turrets are killing within seconds
     expect(s.stats.kills).toBeGreaterThan(0);
     const before = s.money;
     expect(cmd.sellTurret(s, s.turrets[0]!.id)).toEqual({ ok: true });
     expect(s.money).toBe(before);
     drainEvents(s);
+  });
+
+  it('the opening swarm surfaces part-way down its lanes; the table waves still spawn at the lane start', () => {
+    const s = createGame({ seed: 4, opening: 'firstRun' });
+    cmd.startGame(s);
+    run(s, OPENING.countdown + 0.3);
+    expect(s.enemies.length).toBeGreaterThan(0);
+    for (const e of s.enemies) expect(e.dist).toBeGreaterThanOrEqual(OPENING.wave1.groups[0]!.startDist![e.lane]!);
+    const d = createGame({ seed: 4 });
+    cmd.startGame(d);
+    run(d, PREGAME_COUNTDOWN + 0.3);
+    for (const e of d.enemies) expect(e.dist).toBeLessThan(5);
   });
 
   it('startWave > 1 ignores the opening', () => {

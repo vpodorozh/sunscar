@@ -51,13 +51,13 @@ export class WavePreview {
   update(s: GameState): void {
     const w = this.nextWave(s);
     const show = w !== null && (s.countdown > 0 || s.phase === 'menu');
-    const key = show ? `${w}` : '';
+    const key = show ? `${w}:${s.config.opening ?? ''}` : '';
     if (key !== this.key) {
       this.key = key;
       this.root.classList.toggle('hidden', !show);
       const perLane: Record<LaneId, Map<EnemyType, number>> = { A: new Map(), B: new Map(), N: new Map(), S: new Map() };
       if (show && w !== null) {
-        const def = getWaveDef(s.seed, w);
+        const def = getWaveDef(s.seed, w, s.config); // the first-run opening replaces wave 1
         const counts = new Map<EnemyType, number>();
         for (const g of def.groups) {
           counts.set(g.type, (counts.get(g.type) ?? 0) + g.count);

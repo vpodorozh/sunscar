@@ -13,6 +13,8 @@ import { CoachLayer, type GhostId, type Point } from '../../ui/coach';
 import type { AppContext, Feature } from '../features';
 import type { Params } from '../params';
 import { flags } from '../profile';
+import { hasAnyBest } from './bests';
+import { hasResumableRun } from './resume';
 
 export interface CoachDone { hold: boolean; build: boolean; upgrade: boolean; orbital: boolean }
 export interface CoachData { v: 1; done: CoachDone }
@@ -48,10 +50,12 @@ export function coachMode(params: Params, search: string): { prompts: boolean; o
   return { prompts: !scripted, opening: !scripted && !tuned };
 }
 
-/** True when the profile holds an autosaved run (P1-A's `run` slice): CONTINUE wins over the opening. */
-function hasRunSave(doc: unknown): boolean {
-  const d = (doc as { slices?: { run?: { d?: unknown } } } | null)?.slices?.run?.d as { state?: unknown } | null | undefined;
-  return !!d && typeof d === 'object' && typeof d.state === 'string' && d.state.length > 0;
+/**
+ * A returning player never gets the opening: an autosave to CONTINUE (P1-A `run` slice) wins over it, and a stored
+ * best means a run was already played to the end on this profile.
+ */
+export function isReturningPlayer(ctx: Pick<AppContext, 'profile'>): boolean {
+  return hasResumableRun(ctx) || hasAnyBest(ctx);
 }
 
 function cheapestTurret(): number {
@@ -71,8 +75,9 @@ function init(ctx: AppContext): void {
   if (!mode.prompts) return;
 
   // First visit: the next START plays the opening.
-  if (mode.opening && !flags.get().firstRunDone && !hasRunSave(profile.snapshot())) {
-    game.setNextRunConfig({ opening: 'firstRun' });
+  if (mode.opening && !flags.get().firstRunDone) {
+    if (isReturningPlayer(ctx)) flags.update((f) => { f.firstRunDone = true; });
+    else game.setNextRunConfig({ opening: 'firstRun' });
   }
 
   const layer = new CoachLayer(ctx.hudRoot);

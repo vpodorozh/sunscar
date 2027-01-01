@@ -289,7 +289,9 @@ button:focus-visible { outline: 1px solid var(--orange); outline-offset: 1px; }
   .tl { width: 210px; }
 }
 
-body.in-menu #hud > .blk, body.in-menu #hud > .tpanel, body.in-menu #hud > .holo-layer { opacity: 0; pointer-events: none; }
+/* start / pause / over screens own the viewport: the HUD and the lane holograms step back */
+body.in-menu #hud > .blk, body.in-menu #hud > .tpanel, body.in-screen #hud > .blk, body.in-screen #hud > .tpanel { opacity: 0; pointer-events: none; }
+body.in-screen #hud .holo-layer { visibility: hidden; }
 #hud > .blk { transition: opacity 300ms; }
 
 /* desktop: no recenter, no cancel chip button, keyboard legend only */
@@ -309,7 +311,7 @@ body.in-menu #hud > .blk, body.in-menu #hud > .tpanel, body.in-menu #hud > .holo
   #hud > .hint { display: flex; align-items: center; justify-content: space-between; gap: 8px; padding: 0 0 0 12px; pointer-events: auto; }
   #hud > .hint.hidden { display: none !important; }
   .hint-x { display: block; flex: none; border-width: 0 0 0 1px; background: transparent; font-size: 16px; color: #bfefff; }
-  body.in-menu #hud > .hint { display: none !important; }
+  body.in-menu #hud > .hint, body.in-screen #hud > .hint { display: none !important; }
   .screen { overflow-y: auto; justify-content: safe center; touch-action: pan-y;
     padding: calc(12px + var(--sa-t)) calc(12px + var(--sa-r)) calc(12px + var(--sa-b)) calc(12px + var(--sa-l)); }
   .screen > * { flex: none; }

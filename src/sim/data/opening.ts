@@ -8,6 +8,13 @@ export const OPENING = {
   countdown: 3,
   /** Pre-built turrets [padId, type] on The Scar; free (spent 0, sell for 0), no `build` events. Phase 2 moves to MapDef.opening. */
   turrets: [[17, 'pulse'], [15, 'pulse']] as [number, TurretType][],
-  /** Wave 1 replacement: 24 scuttlers alternating lanes A/B over 6 s (both lanes merge in front of the pads). */
-  wave1: { groups: [{ type: 'scuttler', count: 24, interval: 0.25, delay: 0, lanes: ['A', 'B'] }], storm: false } as WaveDef,
+  /**
+   * Wave 1 replacement: 24 scuttlers alternating lanes A/B over 6 s (both lanes merge in front of the pads). They
+   * surface part-way down each lane (~3 s of walking from the free turrets' range) instead of at the map edge, so
+   * the action starts right after the countdown rather than ~15 s in.
+   */
+  wave1: {
+    groups: [{ type: 'scuttler', count: 24, interval: 0.25, delay: 0, lanes: ['A', 'B'], startDist: { A: 90, B: 66 } }],
+    storm: false,
+  } as WaveDef,
 };
