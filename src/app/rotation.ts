@@ -27,7 +27,7 @@ export const DAILY_EPOCHS: readonly DailyEpoch[] = [
   },
   {
     // phase 3 (P3-A): Glasspan and Twin Maw join the rotation; same lengths and mutator pool
-    from: '2027-02-01',
+    from: '2027-01-02',
     maps: ['scar', 'glasspan', 'twinmaw'],
     lengths: ['skirmish'],
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],

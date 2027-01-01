@@ -23,7 +23,7 @@ describe('dailyConfig (pinned: a published day never changes)', () => {
   it.each([
     ['2027-01-01', 0, -1147115207, ['richveins', 'fastforward']],
     ['2027-03-15', 73, -1838756870, ['nobastion', 'budget']],
-    // not yet published when P3-A added the 2027-02-01 epoch (three maps): same seed and mutators, map re-picked
+    // not yet published when P3-A added the 2027-01-02 epoch (three maps): same seed and mutators, map re-picked
     ['2028-02-29', 424, 1003799913, ['swarm', 'overclock'], 'glasspan'],
   ])('%s', (day, daily, seed, mutators, map = 'scar') => {
     expect(dailyConfig(day)).toEqual({ seed, map, length: 'skirmish', difficulty: 'veteran', mutators, perks: [], daily });
