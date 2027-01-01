@@ -25,7 +25,7 @@ function init(ctx: AppContext): void {
     if (!next) return;
     medals.update((d) => { d.cells[r.cell] = next; });
     ctx.bus.emit({ e: 'medal_awarded', cell: r.cell, medal: next });
-    const map = getMap(c.map);
+    const map = getMap(c.map, c.mapSeed);
     const label = `${map.name} · ${LENGTHS[c.length ?? 'siege'].name} · ${DIFFICULTIES[c.difficulty ?? 'veteran'].name}`;
     stamp.show(next, label, prev !== undefined, !reduced());
     slot.prepend(stamp.root);

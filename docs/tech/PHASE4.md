@@ -289,6 +289,38 @@ closed, append-only union (`sim/ids.ts`) used by run codes, medals and sanitizer
 map seed in `GameConfig`, not `gen:<seed>` ids. Validated seeds are precomputed (`genSeeds.ts`); the client never runs
 the bot. Property tests over 500 seeds.
 
+**P4-F as built / deviations**
+- `sim/mapgen.ts`: `generateMap(seed)` (uint32, pure, never throws: retries up to 64 sub-seeds, then `fallbackMap`)
+  and `validateMap(def)` (the constraint set: lane lengths / bends, axis-aligned legs, lane clearance 11, pad lane
+  distance 5.5–11, pad spacing 8, ≥ 60 % ground coverage at Pulse range, ≥ 2 pads near the gate, opening). Layout
+  grammar: The Scar's fortress / gate / bounds; either one switchback lane or two flank lanes merging on a trunk
+  (optional notch); spawns on the west edge or a flank edge; air lanes N and S always (every wave table uses both).
+  **Deviation:** one or two ground lanes, not three: `LaneId` has two ground ids, and a third would touch every
+  `Record<LaneId, …>`, the wave DSL and the replay format.
+- Registry: `'gen'` appended to `MAP_IDS`; `GameConfig.mapSeed` (absent = `DEFAULT_GEN_SEED`). `getMap(id, seed?)`
+  caches `gen:<seed>` (bounded); `CompiledMap.key` / `mapKey(def)` / `compiledOf(def)` let render and UI tell two
+  generated maps apart (`world.mapKey`, wave-preview holos, `main.ts` rebuild check). Sim readers use `mapOf(s)` /
+  `mapOfConfig(c)`. `registeredMaps()` stays handcrafted-only (matrix, daily, perf), `isMapRegistered('gen')` is true.
+  `Game.configFor` drops `mapSeed` unless `map === 'gen'`.
+- Waves: two-lane maps play The Scar's table; one-lane maps a new `'uncharted'` table (`data/waves/uncharted.ts`,
+  Glasspan's waves at HP ×1.17 instead of ×1.5 — with Glasspan's own table no one-lane candidate passed the bot).
+- Fairness: `tests/balance/bands.ts genVerdict` (Siege Veteran greedy wins ≥ 2/3 fast seeds with core in band,
+  build-only loses, Siege Scorched falls in its wave band, Skirmish Recruit won in band). `node
+  scripts/balance-matrix.mjs --gen-scan <n>` appends passing seeds to `data/maps/genSeeds.ts`; `npm run balance`
+  re-judges every published seed. About one candidate in four passes.
+- Carriers: replay config whitelist + codec flag bit 4 (`mapSeed` u32 after `daily`; old links unchanged, `FORMAT`
+  not bumped); run code **version 2** (v1 + `mapSeed`, only for `gen`); resume validates `mapSeed`; daily binding
+  compares `mapSeed`. Dailies are unchanged (no `gen` in `DAILY_EPOCHS`).
+- Modes: `UNCHARTED` entry on the select strip (no Arsenal lock) plays a random published seed; a won run rolls the
+  next one, a loss keeps the map for the retry; `?map=gen&mapseed=<n>` pins one. Weekly **Uncharted operation**: new
+  `OPERATION_EPOCHS` entry from `2027-W02` with `gen` in the map list (about every other week) and `genPool: 24`
+  (literal count into `GEN_SEEDS`). Weeks before 2027-W02 are unchanged; the pinned 2028-W01 became an Uncharted
+  week (inline snapshot updated).
+- Render: `render/looks/gen.ts` (ash-and-ochre dusk, strata, mesas, ruins; no fixed ridges). Props, terrain and
+  pads already read the MapDef.
+- **i18n (P4-E):** the only new UI string is `GEN_LABEL = 'UNCHARTED'` in `sim/mapgen.ts` (marked block); map names
+  are `UNCHARTED <4-char code>`.
+
 ---
 
 ## Phase 4 — Integration and verification

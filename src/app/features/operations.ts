@@ -77,7 +77,7 @@ function init(ctx: AppContext): void {
     const month = weekMonth(week);
     panel.render({
       week, current: back === 0, first: index === 0, rule: rule.name, effect: rule.effect,
-      map: getMap(op.map).name.replace(/^THE\s+/, ''), length: op.length!, difficulty,
+      map: getMap(op.map, op.mapSeed).name.replace(/^THE\s+/, ''), length: op.length!, difficulty,
       mutator: MUTATORS[op.mutators![0]!].name, medals: data.medals[week] ?? {},
       month, badge: scorchedMonth(data, month),
     });

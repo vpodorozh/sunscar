@@ -5,6 +5,8 @@
 import { DIFFICULTIES, LENGTHS } from '../../sim/data/modes';
 import { MUTATORS } from '../../sim/data/mutators';
 import { DIFFICULTY_IDS, LENGTH_IDS, MUTATOR_IDS } from '../../sim/ids';
+import { GEN_SEEDS } from '../../sim/data/maps';
+import { GEN_LABEL } from '../../sim/mapgen';
 import { getMap, registeredMaps } from '../../sim/map';
 import { SelectStrip } from '../../ui/select';
 import type { AppContext, Feature } from '../features';
@@ -21,15 +23,20 @@ function init(ctx: AppContext): void {
 
   let opts = resolveRunOptions(ctx.params, lastRun.get(), allowed);
 
+  // P4-F Uncharted: every won run on 'gen' rolls the next validated map (a loss keeps the map for the retry);
+  // `?mapseed=` pins one (links, tests). The app may use Math.random: the chosen seed travels in the config.
+  const rollGen = () => GEN_SEEDS[Math.floor(Math.random() * GEN_SEEDS.length)]!;
+  let genSeed = ctx.params.mapSeed ?? rollGen();
+
   /** Set the modes layer (a pending first-run opening survives: Game keeps one-shot patches across menu rebuilds). */
   const apply = (leaveChallenge = false) => {
     if (leaveChallenge) game.setConfigLayer('challenge', null); // picking a mode leaves a daily / challenge
-    game.setConfigLayer('modes', toConfigPatch(opts));
+    game.setConfigLayer('modes', { ...toConfigPatch(opts), mapSeed: opts.map === 'gen' ? genSeed : undefined });
   };
   apply();
 
   const strip = new SelectStrip({
-    maps: registeredMaps().map((id) => ({ id, name: getMap(id).name.replace(/^THE\s+/, '') })),
+    maps: [...registeredMaps().map((id) => ({ id, name: getMap(id).name.replace(/^THE\s+/, '') })), { id: 'gen' as const, name: GEN_LABEL }],
     lengths: LENGTH_IDS.map((id) => ({ id, name: LENGTHS[id].name, sub: String(LENGTHS[id].finalWave) })),
     difficulties: DIFFICULTY_IDS.map((id) => ({ id, name: DIFFICULTIES[id].name })),
     mutators: MUTATOR_IDS.map((id) => ({ id, name: MUTATORS[id].name, glyph: MUTATORS[id].glyph, scoreMult: MUTATORS[id].scoreMult })),
@@ -38,6 +45,7 @@ function init(ctx: AppContext): void {
     isMapAvailable: (id) => allowed(id), // P3-0: Arsenal-locked maps are hidden until bought
     medal: (map, length, difficulty) => medals.get().cells[medalCell(map, length, difficulty)] ?? null,
     onChange: (v) => {
+      if (v.map === 'gen' && opts.map !== 'gen') genSeed = rollGen(); // choosing Uncharted again charts a new map
       opts = { ...v, mutators: cleanMutators(v.mutators, allowed) };
       lastRun.update((d) => { Object.assign(d, opts, { mutators: [...opts.mutators] }); });
       apply(true);
@@ -49,6 +57,11 @@ function init(ctx: AppContext): void {
   medals.subscribe(() => strip.refresh());
   ctx.bus.on('unlock', () => strip.refresh()); // P2-C unlocks reveal more mutator toggles
   ctx.bus.on('run_start', () => { if (strip.isOpen()) strip.setOpen(false, false); });
+  ctx.bus.on('run_end', (e) => {
+    if (!e.won || e.state.config.map !== 'gen' || game.configLayer('modes')?.map !== 'gen') return;
+    genSeed = rollGen();
+    apply();
+  });
   // start-screen kicker follows the run START plays (mode strip, daily or challenge layer)
   ctx.onFrame(() => { if (game.state.phase === 'menu') ctx.screens.start.setWaves(game.state.mods.finalWave); });
 }

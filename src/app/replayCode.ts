@@ -91,8 +91,9 @@ export function packReplay(r: Replay): Uint8Array {
   w.u8(((c.length === undefined ? 3 : LENGTH_IDS.indexOf(c.length)) << 2) | (c.difficulty === undefined ? 3 : DIFFICULTY_IDS.indexOf(c.difficulty)));
   w.varint(c.mutators === undefined ? 0xffffffff : mask(MUTATOR_IDS, c.mutators));
   w.varint(c.perks === undefined ? 0xffffffff : mask(PERK_IDS, c.perks));
-  w.u8((c.opening ? 1 : 0) | (c.daily !== undefined ? 2 : 0));
+  w.u8((c.opening ? 1 : 0) | (c.daily !== undefined ? 2 : 0) | (c.mapSeed !== undefined ? 4 : 0));
   if (c.daily !== undefined) w.varint(c.daily);
+  if (c.mapSeed !== undefined) w.u32(c.mapSeed); // P4-F: generated map seed (flag 4; older links never set it)
   w.u32(c.seed);
   w.varint(r.claim.tick);
   w.varint(r.claim.score);
@@ -135,9 +136,10 @@ export function unpackReplay(bytes: Uint8Array): Replay | null {
     const perks = rd.varint();
     if (perks !== 0xffffffff) { const l = unmask(PERK_IDS, perks); if (!l) return null; config.perks = l; }
     const flags = rd.u8();
-    if (flags & ~3) return null;
+    if (flags & ~7) return null;
     if (flags & 1) config.opening = 'firstRun';
     if (flags & 2) config.daily = rd.varint(100_000);
+    if (flags & 4) { config.mapSeed = rd.u32() >>> 0; if (config.map !== 'gen') return null; }
     config.seed = rd.u32() | 0;
     const claim = { tick: rd.varint(), score: rd.varint(), rngState: rd.u32() | 0 };
     const n = rd.varint(MAX_COMMANDS);
@@ -296,7 +298,7 @@ export function checkDaily(c: ReplayConfig, now: number): DailyCheck {
   const want = dailyConfig(dayOfIndex(c.daily));
   const same = (a: readonly string[] | undefined, b: readonly string[] | undefined) =>
     (a ?? []).length === (b ?? []).length && (a ?? []).every((x, i) => x === (b ?? [])[i]);
-  const ok = c.seed === want.seed && c.map === want.map && c.length === want.length && c.difficulty === want.difficulty
+  const ok = c.seed === want.seed && c.map === want.map && c.mapSeed === want.mapSeed && c.length === want.length && c.difficulty === want.difficulty
     && same(c.mutators, want.mutators) && (c.perks ?? []).length === 0 && c.opening === undefined;
   return ok ? 'ok' : 'mismatch';
 }

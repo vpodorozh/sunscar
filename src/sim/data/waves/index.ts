@@ -6,6 +6,7 @@ import type { MapDef, WaveDef } from '../../types';
 import { GLASSPAN_WAVES } from './glasspan';
 import { SCAR_WAVES } from './scar';
 import { TWINMAW_WAVES } from './twinmaw';
+import { UNCHARTED_WAVES } from './uncharted';
 
 export { ELDER_HP_SCALE, YOUNG_HP_SCALE, VETERAN_HP_SCALE } from './scar';
 export { g, w, type LaneSpec } from './dsl';
@@ -16,6 +17,7 @@ export const WAVE_TABLES: Record<WaveTableId, WaveDef[]> = {
   scar: SCAR_WAVES,
   glasspan: GLASSPAN_WAVES,
   twinmaw: TWINMAW_WAVES,
+  uncharted: UNCHARTED_WAVES, // P4-F generated one-lane maps
 };
 
 /** The Scar's table (phase-1 name). WAVES[i] is wave i+1. */

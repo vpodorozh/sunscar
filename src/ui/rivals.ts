@@ -4,6 +4,7 @@
 import type { RivalEntry, RivalsData } from '../app/slices/rivals';
 import { groupRivals } from '../app/slices/rivals';
 import { getMap } from '../sim/map';
+import { GEN_LABEL } from '../sim/mapgen';
 import { MAP_IDS, type MapId } from '../sim/ids';
 import { el } from './dom';
 import { formatScore } from './scoreCard';
@@ -30,6 +31,7 @@ export interface RivalsBoardDeps {
 function groupTitle(key: string): string {
   if (key.startsWith('daily:')) return S.daily(Number(key.slice(6)));
   const map = key.slice(4);
+  if (map === 'gen') return GEN_LABEL; // P4-F: every generated map shares one group
   return (MAP_IDS as readonly string[]).includes(map) ? getMap(map as MapId).name : map.toUpperCase();
 }
 

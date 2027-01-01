@@ -70,7 +70,7 @@ const statusOf = (v: VerifyResult): ReplayStatus =>
 
 /** The challenge layer for BEAT IT: the replay's seed and options, perks off (as a `?c=` challenge). */
 export function beatLayer(c: ReplayConfig): Partial<GameConfig> {
-  return { map: c.map ?? 'scar', length: c.length ?? 'siege', difficulty: c.difficulty ?? 'veteran', mutators: [...(c.mutators ?? [])], seed: c.seed, perks: [] };
+  return { map: c.map ?? 'scar', mapSeed: c.mapSeed, length: c.length ?? 'siege', difficulty: c.difficulty ?? 'veteran', mutators: [...(c.mutators ?? [])], seed: c.seed, perks: [] };
 }
 
 function init(ctx: AppContext): void {
@@ -167,7 +167,7 @@ function init(ctx: AppContext): void {
     const perks = c.perks ?? [];
     // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
     const daily = checkDaily(c, Date.now());
-    panel.setInfo({ map, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined });
+    panel.setInfo({ map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined });
     panel.setButtons(false, true);
     if (r.simVersion !== SIM_VERSION) { panel.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
     if (daily === 'mismatch' || daily === 'future') { panel.setStatus('daily'); panel.setButtons(true, true); return; }

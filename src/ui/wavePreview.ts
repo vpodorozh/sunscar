@@ -45,7 +45,7 @@ export class WavePreview {
 
   /** Hologram anchors: just inside each lane's entrance (ground +4, air +8 along x), per map. */
   private placeHolos(map: CompiledMap): void {
-    this.mapId = map.id;
+    this.mapId = map.key;
     for (const h of this.holos) {
       const p = map.lanes[h.lane]?.[0];
       h.x = p ? p.x + (map.airLanes.includes(h.lane) ? 8 : 4) : 0;
@@ -63,7 +63,7 @@ export class WavePreview {
 
   update(s: GameState): void {
     const map = mapOf(s);
-    if (map.id !== this.mapId) { this.placeHolos(map); this.key = ''; }
+    if (map.key !== this.mapId) { this.placeHolos(map); this.key = ''; }
     const w = this.nextWave(s);
     const show = w !== null && (s.countdown > 0 || s.phase === 'menu');
     const key = show ? `${w}:${s.seed}:${s.config.opening ?? ''}:${(s.config.mutators ?? []).join(',')}:${s.mods.enemyCountMult}` : '';

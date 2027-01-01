@@ -2,6 +2,7 @@
 // P4-C: when the run is recordable, the link also carries the verified-replay hash (`#r=`), encoded when the run ends
 // (compression is async; the click handler must stay synchronous for the share APIs' user activation). A link over
 // REPLAY_CAP, a browser without CompressionStream, or a claim that no longer matches the state → plain `?c=` link.
+import { mapOf } from '../../sim/map';
 import { computeScore, type Grade } from '../../sim/score';
 import type { GameState } from '../../sim/types';
 import { ShareCard } from '../../ui/shareCard';
@@ -50,7 +51,7 @@ function init(ctx: AppContext): void {
     const op = c.operation;
     const body = op === undefined ? text : [`SUNSCAR · OPERATION ${weekOfIndex(op)}`, ...text.split('\n').slice(1)].join('\n');
     const url = op === undefined ? shareUrl(location.href, encode({
-      map: c.map ?? 'scar', length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
+      map: c.map ?? 'scar', mapSeed: c.map === 'gen' ? mapOf(s).seed : undefined, length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
     }), claimOk ? replay!.text : null) : location.origin + location.pathname;
     void deliver(shareEnv(), body, url).then((result) => {
       if (result === 'cancelled') return;

@@ -7,7 +7,7 @@ import { maybeOpenDraft } from './boons';
 import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
-import { getMap, mapOf } from './map';
+import { getMap, mapOf, mapOfConfig } from './map';
 import { clamp } from './math';
 import { transformWave } from './mutators';
 import { WAVE_CLEAN, logWave } from './waveLog';
@@ -29,9 +29,9 @@ function laneOptions(lanes: readonly LaneId[]): LaneId[][] {
  * Deterministic per (seed, wave, map); does not consume game-state randomness. Enemy weights come from the registry
  * (available enemies with `endlessWeight`, registry order); lanes from the map (P3-0: The Scar reproduces phase 1).
  */
-export function generateEndlessWave(seed: number, w: number, mapId?: MapId): WaveDef {
-  const map = getMap(mapId);
-  const key = `${seed}:${w}:${map.id}`;
+export function generateEndlessWave(seed: number, w: number, mapId?: MapId, mapSeed?: number): WaveDef {
+  const map = getMap(mapId, mapSeed);
+  const key = `${seed}:${w}:${map.key}`;
   const cached = endlessCache.get(key);
   if (cached) return cached;
   const r = mulberry32(mixSeed(seed, w));
@@ -75,9 +75,9 @@ export function generateEndlessWave(seed: number, w: number, mapId?: MapId): Wav
 /** Wave definition. `config` is optional so every existing caller is unchanged; the first-run opening overrides wave 1. */
 export function getWaveDef(seed: number, w: number, config?: GameConfig): WaveDef {
   if (w === 1 && config?.opening === 'firstRun') return OPENING.wave1;
-  const table = config?.map !== undefined ? waveTable(getMap(config.map).waves) : WAVES;
+  const table = config?.map !== undefined ? waveTable(mapOfConfig(config).waves) : WAVES;
   if (w >= 1 && w <= table.length) return table[w - 1]!;
-  return generateEndlessWave(seed, w, config?.map);
+  return generateEndlessWave(seed, w, config?.map, config?.mapSeed);
 }
 
 /**

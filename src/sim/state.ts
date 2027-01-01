@@ -3,7 +3,7 @@ import { PREGAME_COUNTDOWN, START_MONEY } from './constants';
 import { OPENING } from './data/opening';
 import { TURRETS } from './data/turrets';
 import { startMoneyForWave } from './economy';
-import { getMap } from './map';
+import { mapOf, mapOfConfig } from './map';
 import { buildMods } from './mods';
 import { getWaveDef } from './waves';
 import type { GameConfig, GameState, Turret } from './types';
@@ -20,13 +20,13 @@ export function pregameCountdown(config: GameConfig): number {
 
 /** Yaw (atan2(dx, dz)) from a point toward the map's first gate: initial aim of a new turret. */
 export function gateAim(s: GameState, x: number, z: number): number {
-  const g = getMap(s.config.map).gates[0]!;
+  const g = mapOf(s).gates[0]!;
   return Math.atan2(g.x - x, g.z - z);
 }
 
 /** Opening turrets (MapDef.opening): free (spent 0 → sell for 0), placed silently (no `build` event, no money change). */
 function placeOpeningTurrets(s: GameState): void {
-  for (const [padId, type] of getMap(s.config.map).opening) {
+  for (const [padId, type] of mapOf(s).opening) {
     const pad = s.pads[padId];
     if (!pad || pad.turretId !== null) continue;
     const def = TURRETS[type];
@@ -44,7 +44,7 @@ export function createGame(config: GameConfig): GameState {
   const seed = config.seed | 0;
   const startWave = Math.max(1, Math.floor(config.startWave ?? 1));
   const mods = buildMods(config);
-  const map = getMap(config.map);
+  const map = mapOfConfig(config);
   // mods: startMoneyMult (rounded once); an explicit config.startMoney (debug/tests) is taken as is
   const baseMoney = startWave > 1 ? startMoneyForWave(startWave, (w) => getWaveDef(seed, w)) : START_MONEY;
   const money = config.startMoney ?? Math.round(baseMoney * mods.startMoneyMult);

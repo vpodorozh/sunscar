@@ -33,6 +33,8 @@ export type ReplayStatus = keyof typeof S.status;
 
 export interface ReplayView {
   map: MapId;
+  /** P4-F: generator seed of a 'gen' map. */
+  mapSeed?: number;
   length: LengthId;
   difficulty: DifficultyId;
   mutators: readonly MutatorId[];
@@ -76,7 +78,7 @@ export class ReplayPanel {
 
   setInfo(v: ReplayView): void {
     this.title.set(`${S.head} · ${formatScore(v.score)}`);
-    const where = v.daily !== undefined ? S.daily(v.daily) : getMap(v.map).name;
+    const where = v.daily !== undefined ? S.daily(v.daily) : getMap(v.map, v.mapSeed).name;
     const muts = v.mutators.length ? ` · ${v.mutators.join(' ').toUpperCase()}` : '';
     const perks = v.perks.length ? ` · PERKS ${v.perks.join(' ').toUpperCase()}` : '';
     this.meta.set(`${where} · ${v.length.toUpperCase()} · ${v.difficulty.toUpperCase()}${muts}${perks}`);

@@ -92,6 +92,7 @@ export class Game {
     let layered: Partial<GameConfig> = {};
     for (const id of CONFIG_LAYERS) if (this.layers[id]) layered = { ...layered, ...this.layers[id] };
     const merged: GameConfig = { ...c, ...layered, ...this.nextConfig, ...patch, seed };
+    if (merged.map !== 'gen') delete merged.mapSeed; // P4-F: a generator seed only means something on 'gen'
     for (const k of Object.keys(merged) as (keyof GameConfig)[]) if (merged[k] === undefined) delete merged[k];
     return merged;
   }

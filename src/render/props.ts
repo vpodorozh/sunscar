@@ -1,7 +1,7 @@
 // Pads (octagonal plates with emissive rim), rocks, brutalist ruins, lane-entrance pylons; per-map prop sets from the
 // map's Look (P3-A): glass shards and fulgurite spires (Glasspan), fang spires and mesas (Twin Maw).
 import * as THREE from 'three';
-import { getMap } from '../sim/map';
+import { compiledOf } from '../sim/map';
 import { directionAt, pointAt, type Path } from '../sim/path';
 import type { MapDef } from '../sim/types';
 import { Geo, P } from './geometry/builders';
@@ -94,7 +94,7 @@ export function buildProps(map: MapDef): THREE.Object3D[] {
   const r = mulberry(map.terrainSeed);
   const edgeX = Math.max(-map.bounds.min.x, map.bounds.max.x) + 2;
   const edgeZ = Math.max(-map.bounds.min.z, map.bounds.max.z) + 2;
-  const paths = getMap(map.id).paths;
+  const paths = compiledOf(map).paths;
   // rocks: instanced flattened icosahedra
   const rockGeo = new THREE.IcosahedronGeometry(1, 0);
   const rockMat = new THREE.MeshStandardMaterial({ color: 0xffffff, roughness: 0.95, flatShading: true });

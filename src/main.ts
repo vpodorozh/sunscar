@@ -158,7 +158,7 @@ const rebuildWorld = () => {
 game.onRestart = () => {
   turretViews.clear(); enemyViews.clear(); projectileViews.clear(); juice.clear(); hitstop.reset(); audio.reset(); hud.reset();
   trauma.trauma = 0;
-  if (mapOf(game.state).id !== world.mapId) rebuildWorld(); // PHASE2 §A.2: a new run on another map
+  if (mapOf(game.state).key !== world.mapKey) rebuildWorld(); // PHASE2 §A.2: a new run on another map
 };
 
 // perf tracking
@@ -183,10 +183,11 @@ if (params.test || params.debug) {
   (window as unknown as { __quality: QualityLadder; __rig: CameraRig }).__quality = quality;
   (window as unknown as { __rig: CameraRig }).__rig = rig;
   // P2-A render smoke: force the map rebuild path and read GPU geometry count (tests/e2e/p2-a-map.spec.ts)
-  (window as unknown as { __world: { rebuild(): void; geometries(): number; mapId(): string } }).__world = {
+  (window as unknown as { __world: { rebuild(): void; geometries(): number; mapId(): string; mapKey(): string } }).__world = {
     rebuild: rebuildWorld,
     geometries: () => renderer.info.memory.geometries,
     mapId: () => world.mapId,
+    mapKey: () => world.mapKey, // P4-F: 'gen:<seed>' for generated maps
   };
 }
 
