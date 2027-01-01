@@ -1,5 +1,6 @@
 import { execFileSync } from 'node:child_process';
 import { defineConfig } from 'vite';
+import { portalPlugin } from './scripts/vite-portal';
 
 function buildId(): string {
   try {
@@ -9,10 +10,11 @@ function buildId(): string {
   }
 }
 
-export default defineConfig({
+export default defineConfig(({ mode }) => ({
   base: './',
   define: { __BUILD_ID__: JSON.stringify(buildId()) },
   build: { target: 'es2022', chunkSizeWarningLimit: 1500, modulePreload: { polyfill: false } },
   server: { port: 5173 },
   preview: { port: 4173 },
-});
+  plugins: [portalPlugin(mode)],
+}));

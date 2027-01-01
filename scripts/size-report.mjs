@@ -1,7 +1,7 @@
-// Bundle budget gate (OVERVIEW §2.3 #6): gzip size of every dist/assets JS and CSS file.
+// Bundle budget gate (OVERVIEW §2.3 #6): gzip size of every <dist>/assets JS and CSS file (argument, default dist).
 // Fails above 600 KB total gzip, warns above 400 KB.
 import { readFileSync, readdirSync } from 'node:fs';
-import { join } from 'node:path';
+import { join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { gzipSync } from 'node:zlib';
 
@@ -20,7 +20,8 @@ export function summarize(files) {
 const kb = (n) => `${(n / 1024).toFixed(1)} KB`;
 
 function main() {
-  const dir = fileURLToPath(new URL('../dist/assets/', import.meta.url));
+  const root = fileURLToPath(new URL('..', import.meta.url));
+  const dir = join(resolve(root, process.argv[2] ?? 'dist'), 'assets');
   let names;
   try {
     names = readdirSync(dir).filter((f) => /\.(js|css)$/.test(f));
