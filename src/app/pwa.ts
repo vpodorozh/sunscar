@@ -118,7 +118,8 @@ export function askVersion(worker: ServiceWorker, timeoutMs = 3000): Promise<Wor
       clearTimeout(timer);
       ch.port1.close();
       const d = e.data as Partial<WorkerInfo> | null;
-      resolve(d && typeof d.version === 'string' && typeof d.build === 'string' ? { version: d.version, build: d.build } : null);
+      const ok = (v: unknown): v is string => typeof v === 'string' && v.length <= 128; // bounded: only compared, never rendered
+      resolve(d && ok(d.version) && ok(d.build) ? { version: d.version, build: d.build } : null);
     };
     worker.postMessage({ type: 'version' }, [ch.port2]);
   });
