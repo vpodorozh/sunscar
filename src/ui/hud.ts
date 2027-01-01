@@ -1,192 +1,200 @@
-// Minimal playable HUD (M1/M2 level). Plain DOM, text nodes updated only on change.
+// HUD (DESIGN §9): core pips, animated Solite counter, wave + ring timer + early call, next-wave preview,
+// speed/pause/mute, build bar, abilities with radial cooldowns, combo + callouts, turret panel, menus.
+// Plain DOM; text nodes and classes change only when their value changes.
 import { FINAL_WAVE } from '../sim/constants';
 import { CANNON_LEVELS, ORBITAL, OVERCHARGE } from '../sim/data/abilities';
 import { TURRETS, TURRET_TYPES } from '../sim/data/turrets';
-import { branchCost, earlyCallBonus, sellValue, upgradeCost } from '../sim/economy';
-import { effectiveRange, turretStats } from '../sim/turrets';
-import type { GameEvent, Result, TurretLevelStats, TurretType } from '../sim/types';
+import { earlyCallBonus } from '../sim/economy';
+import { NEXT_WAVE_TIMER, PREGAME_COUNTDOWN } from '../sim/constants';
+import type { GameEvent, Result, TurretType } from '../sim/types';
 import type { Game } from '../app/game';
+import { el, Flag, retrigger, Text } from './dom';
+import { Flyers } from './flyers';
+import { GLYPH, TURRET_ICON } from './icons';
+import { Menus } from './menus';
+import { TurretPanel } from './turretPanel';
+import { WavePreview } from './wavePreview';
 import './styles.css';
 
-const GLYPH_COLOR: Record<TurretType, string> = {
-  pulse: '#ffc46b', mortar: '#ff8a1f', arc: '#7df3ff', lance: '#fff1c9', flak: '#ffe14a', stasis: '#3ad1ff',
-};
-
-function el<K extends keyof HTMLElementTagNameMap>(tag: K, attrs: Record<string, string> = {}, text?: string): HTMLElementTagNameMap[K] {
-  const e = document.createElement(tag);
-  for (const [k, v] of Object.entries(attrs)) {
-    if (k === 'class') e.className = v;
-    else e.setAttribute(k, v);
-  }
-  if (text !== undefined) e.textContent = text;
-  return e;
+export interface HudHooks {
+  toggleMute(): void;
+  start(): void;
+  turretScreen(padId: number): { x: number; y: number };
+  project(x: number, y: number, z: number, out: { x: number; y: number }): boolean;
+  ui(kind: 'click' | 'deny'): void;
 }
 
-/** Sets textContent only when it changed. */
-class Text {
-  private last = '';
-  constructor(readonly node: HTMLElement) {}
-  set(v: string): void {
-    if (v !== this.last) { this.last = v; this.node.textContent = v; }
-  }
-}
-
-const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+const RING_C = 2 * Math.PI * 17;
 
 export class Hud {
-  private money: Text;
-  private core: Text;
+  private moneyTxt: Text;
+  private moneyEl: HTMLElement;
+  private moneyShown = 0;
+  private coreTxt: Text;
+  private coreBlock: HTMLElement;
   private pips: HTMLElement[] = [];
-  private wave: Text;
-  private storm: HTMLElement;
-  private countdown: Text;
+  private pipState: boolean[] = [];
+  private waveNum: Text;
+  private waveOf: Text;
+  private ring: SVGCircleElement;
+  private ringTxt: Text;
+  private ringLast = -1;
   private callBtn: HTMLButtonElement;
   private callTxt: Text;
-  private speedBtn: HTMLButtonElement;
-  private pauseBtn: HTMLButtonElement;
+  private callFlag: Flag;
+  private stormFlag: Flag;
+  private speedTxt: Text;
+  private pauseFlag: Flag;
   private muteBtn: HTMLButtonElement;
-  private cards = new Map<TurretType, HTMLButtonElement>();
-  private orbitalBtn: HTMLButtonElement;
-  private overBtn: HTMLButtonElement;
+  private muteLast: boolean | null = null;
+  private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag }>();
+  private orb: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
+  private over: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private cannonBtn: HTMLButtonElement;
-  private cdOrb: HTMLElement;
-  private cdOver: HTMLElement;
   private cannonTxt: Text;
-  private panel: HTMLElement;
-  private panelKey = '';
+  private cannonPips: HTMLElement;
+  private cannonLast = '';
+  private comboEl: HTMLElement;
+  private comboTxt: Text;
+  private comboShown = 0;
   private callout: HTMLElement;
+  private calloutTxt: Text;
   private calloutT = 0;
-  private combo: Text;
   private hint: HTMLElement;
   private hintTxt: Text;
-  private startScreen: HTMLElement;
-  private pauseScreen: HTMLElement;
-  private overScreen: HTMLElement;
-  private overTitle: Text;
-  private overStats: HTMLElement;
-  private continueBtn: HTMLButtonElement;
+  private bossFrame: Flag;
+  private dmgFrame: HTMLElement;
+  private panel: TurretPanel;
+  private preview: WavePreview;
+  private menus: Menus;
+  private flyers: Flyers;
   private debugBox: HTMLElement | null = null;
-  private lastPhase = '';
+  private pt = { x: 0, y: 0 };
+  private flyBudget = 0;
+  private menuFlag = new Flag(document.body, 'in-menu');
 
-  constructor(hud: HTMLElement, overlay: HTMLElement, private readonly game: Game, private readonly hooks: {
-    toggleMute(): void; turretScreen(padId: number): { x: number; y: number };
-  }) {
-    // top-left: core + money
-    const tl = el('div', { class: 'panel top-left' });
-    const coreRow = el('div', { class: 'core-row' });
+  constructor(hud: HTMLElement, overlay: HTMLElement, private readonly game: Game, private readonly hooks: HudHooks) {
+    // ---- top-left: core + solite ----
+    const tl = el('div', { class: 'blk tl' });
+    this.coreBlock = el('div', { class: 'core' });
+    const coreHead = el('div', { class: 'row-h' });
+    coreHead.append(el('span', { class: 'micro' }, 'CORE'));
+    const coreNum = el('span', { class: 'core-n num', 'data-testid': 'hud-core' });
+    coreHead.append(coreNum);
     const pips = el('div', { class: 'pips' });
-    for (let i = 0; i < 20; i++) { const p = el('div', { class: 'pip' }); pips.appendChild(p); this.pips.push(p); }
-    const coreNum = el('span', { class: 'num', 'data-testid': 'hud-core' });
-    coreRow.append(pips, coreNum);
-    const money = el('div', { class: 'money num' });
-    const moneyNum = el('span', { 'data-testid': 'hud-money' });
-    money.append(moneyNum, el('small', {}, 'SOLITE'));
-    tl.append(coreRow, money);
-    this.core = new Text(coreNum);
-    this.money = new Text(moneyNum);
+    for (let i = 0; i < 20; i++) { const p = el('i'); pips.appendChild(p); this.pips.push(p); this.pipState.push(true); }
+    this.coreBlock.append(coreHead, pips);
+    const money = el('div', { class: 'money' });
+    money.innerHTML = `<span class="sol">${GLYPH.solite}</span>`;
+    this.moneyEl = el('span', { class: 'money-n num', 'data-testid': 'hud-money' });
+    money.append(this.moneyEl, el('span', { class: 'micro' }, 'SOLITE'));
+    tl.append(this.coreBlock, el('div', { class: 'sep' }), money);
+    this.coreTxt = new Text(coreNum);
+    this.moneyTxt = new Text(this.moneyEl);
 
-    // top-center: wave + countdown + call
-    const tc = el('div', { class: 'panel top-center' });
-    const wave = el('span', { class: 'wave num', 'data-testid': 'hud-wave' });
-    this.storm = el('span', { class: 'storm hidden' }, 'STORM');
-    const cd = el('span', { class: 'countdown num' });
-    this.callBtn = el('button', { 'data-testid': 'call-wave', id: 'call-wave', title: 'Call next wave (Space)' });
+    // ---- top-center: wave, ring timer, call, preview ----
+    const tc = el('div', { class: 'blk tc' });
+    const wave = el('div', { class: 'wave', 'data-testid': 'hud-wave' });
+    const wn = el('span', { class: 'wave-n num' });
+    const wo = el('span', { class: 'wave-of num' });
+    wave.append(el('span', { class: 'micro' }, 'WAVE'), wn, wo);
+    this.waveNum = new Text(wn);
+    this.waveOf = new Text(wo);
+    const timer = el('div', { class: 'timer' });
+    timer.innerHTML = `<svg viewBox="0 0 40 40"><circle class="tb" cx="20" cy="20" r="17"/><circle class="tf" cx="20" cy="20" r="17" stroke-dasharray="${RING_C}" stroke-dashoffset="0"/></svg><span class="tt num"></span>`;
+    this.ring = timer.querySelector('.tf') as SVGCircleElement;
+    this.ringTxt = new Text(timer.querySelector('.tt') as HTMLElement);
+    this.callBtn = el('button', { class: 'call', 'data-testid': 'call-wave', id: 'call-wave', title: 'Call next wave early (Space)' });
     const callTxt = el('span', { class: 'num' });
-    this.callBtn.append(callTxt);
-    this.callBtn.addEventListener('click', () => { this.game.callNextWave(); });
-    tc.append(wave, this.storm, cd, this.callBtn);
-    this.wave = new Text(wave);
-    this.countdown = new Text(cd);
+    this.callBtn.append(callTxt, el('kbd', {}, 'SPACE'));
+    this.callBtn.addEventListener('click', () => { if (this.game.state.phase === 'menu') this.hooks.start(); else this.game.callNextWave(); });
     this.callTxt = new Text(callTxt);
+    this.callFlag = new Flag(this.callBtn, 'live');
+    const storm = el('span', { class: 'storm-tag' }, `${GLYPH.storm}<span class="micro">STORM</span>`);
+    this.stormFlag = new Flag(storm, 'on');
+    this.preview = new WavePreview(hooks.project);
+    const tcMain = el('div', { class: 'tc-main' });
+    tcMain.append(wave, timer, this.callBtn, storm);
+    tc.append(tcMain, this.preview.root);
 
-    // top-right: speed / pause / mute
-    const tr = el('div', { class: 'panel top-right' });
-    this.speedBtn = el('button', { 'data-testid': 'speed-button', title: 'Speed (F)' }, '1x');
-    this.speedBtn.addEventListener('click', () => this.game.setSpeed(this.game.loop.speed === 1 ? 2 : 1));
-    this.pauseBtn = el('button', { 'data-testid': 'pause-button', title: 'Pause (P)' }, 'II');
-    this.pauseBtn.addEventListener('click', () => this.game.pause(!this.game.loop.paused));
-    this.muteBtn = el('button', { 'data-testid': 'mute-button', title: 'Mute (M)' }, 'SND');
+    // ---- top-right: speed / pause / mute ----
+    const tr = el('div', { class: 'blk tr' });
+    const speedBtn = el('button', { class: 'sq', 'data-testid': 'speed-button', title: 'Speed (F)' });
+    const sp = el('span', { class: 'num' });
+    speedBtn.append(sp, el('kbd', {}, 'F'));
+    speedBtn.addEventListener('click', () => this.game.setSpeed(this.game.loop.speed === 1 ? 2 : 1));
+    this.speedTxt = new Text(sp);
+    const pauseBtn = el('button', { class: 'sq', 'data-testid': 'pause-button', title: 'Pause (P)' }, `${GLYPH.pause}<kbd>P</kbd>`);
+    pauseBtn.addEventListener('click', () => this.game.pause(!this.game.loop.paused));
+    this.pauseFlag = new Flag(pauseBtn, 'on');
+    this.muteBtn = el('button', { class: 'sq', 'data-testid': 'mute-button', title: 'Mute (M)' });
     this.muteBtn.addEventListener('click', () => this.hooks.toggleMute());
-    tr.append(this.speedBtn, this.pauseBtn, this.muteBtn);
+    tr.append(speedBtn, pauseBtn, this.muteBtn);
 
-    // build bar
-    const bar = el('div', { class: 'panel build-bar' });
+    // ---- bottom-center: build bar ----
+    const bar = el('div', { class: 'blk build' });
     for (const type of TURRET_TYPES) {
       const def = TURRETS[type];
-      const b = el('button', { class: 'card', 'data-testid': `build-${type}`, title: `${def.name} (${def.hotkey})` });
-      const glyph = el('div', { class: 'glyph' });
-      glyph.style.background = GLYPH_COLOR[type];
-      b.append(el('span', { class: 'key' }, String(def.hotkey)), glyph, el('span', { class: 'name' }, def.name), el('span', { class: 'cost num' }, String(def.levels[0].cost)));
+      const b = el('button', { class: `card t-${type}`, 'data-testid': `build-${type}`, title: `${def.name} (${def.hotkey})` });
+      b.innerHTML = `<kbd>${def.hotkey}</kbd><span class="ico">${TURRET_ICON[type]}</span><span class="nm">${def.name.replace(' Cannon', '').replace(' Emitter', '').replace(' Battery', '').toUpperCase()}</span><span class="cost num">${def.levels[0].cost}</span>`;
       b.addEventListener('click', () => this.onCard(type));
       bar.appendChild(b);
-      this.cards.set(type, b);
+      this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed') });
     }
 
-    // abilities
-    const ab = el('div', { class: 'panel abilities' });
-    this.orbitalBtn = el('button', { class: 'ability', 'data-testid': 'ability-orbital', title: 'Orbital Lance (Q, then click)' });
-    this.cdOrb = el('div', { class: 'cd' });
-    this.orbitalBtn.append(el('span', { class: 'label' }, 'Q'), el('span', { class: 'sub' }, 'ORBITAL'), this.cdOrb);
-    this.orbitalBtn.addEventListener('click', () => { this.game.ui.targeting = this.game.ui.targeting ? null : 'orbital'; });
-    this.overBtn = el('button', { class: 'ability', 'data-testid': 'ability-overcharge', title: 'Overcharge (E)' });
-    this.cdOver = el('div', { class: 'cd' });
-    this.overBtn.append(el('span', { class: 'label' }, 'E'), el('span', { class: 'sub' }, 'OVERCHARGE'), this.cdOver);
-    this.overBtn.addEventListener('click', () => this.game.castOvercharge());
-    this.cannonBtn = el('button', { class: 'ability', 'data-testid': 'cannon-upgrade', title: 'Upgrade Bastion Cannon' });
-    const cTxt = el('span', { class: 'sub num' });
-    this.cannonBtn.append(el('span', { class: 'label' }, 'CANNON'), cTxt);
+    // ---- bottom-right: abilities + cannon ----
+    const ab = el('div', { class: 'blk abil' });
+    const mkAbility = (id: string, key: string, name: string, icon: string, title: string) => {
+      const btn = el('button', { class: 'ab', 'data-testid': id, title });
+      const sweep = el('span', { class: 'sweep' });
+      const txt = el('span', { class: 'cdt num' });
+      btn.append(el('span', { class: 'ico' }, icon), sweep, txt, el('kbd', {}, key), el('span', { class: 'nm' }, name));
+      return { btn, sweep, txt: new Text(txt), ready: new Flag(btn, 'ready'), active: new Flag(btn, 'active'), last: -1 };
+    };
+    this.orb = mkAbility('ability-orbital', 'Q', 'ORBITAL', GLYPH.orbital, 'Orbital Lance (Q, then click)');
+    this.orb.btn.addEventListener('click', () => { const ui = this.game.ui; ui.targeting = ui.targeting ? null : 'orbital'; ui.armed = null; this.hooks.ui('click'); });
+    this.over = mkAbility('ability-overcharge', 'E', 'OVERCHARGE', GLYPH.overcharge, 'Overcharge (E)');
+    this.over.btn.addEventListener('click', () => this.game.castOvercharge());
+    this.cannonBtn = el('button', { class: 'cannon', 'data-testid': 'cannon-upgrade', title: 'Upgrade Bastion Cannon' });
+    this.cannonPips = el('span', { class: 'cpips' });
+    const cTxt = el('span', { class: 'ct num' });
+    this.cannonBtn.append(el('span', { class: 'ico' }, GLYPH.cannon), el('span', { class: 'nm' }, 'BASTION'), this.cannonPips, cTxt);
     this.cannonBtn.addEventListener('click', () => this.game.upgradeCannon());
     this.cannonTxt = new Text(cTxt);
-    ab.append(this.orbitalBtn, this.overBtn, this.cannonBtn);
+    ab.append(this.orb.btn, this.over.btn, this.cannonBtn);
 
-    // turret panel
-    this.panel = el('div', { class: 'panel hidden', id: 'turret-panel', 'data-testid': 'turret-panel' });
-    this.panel.addEventListener('click', (e) => this.onPanelClick(e));
-
-    this.combo = new Text(el('div', { class: 'combo num' }));
+    // ---- centre: combo + callout, hint, frames ----
+    this.comboEl = el('div', { class: 'combo' });
+    const cn = el('span', { class: 'num' });
+    this.comboEl.append(el('span', { class: 'x' }, '×'), cn, el('span', { class: 'micro' }, 'COMBO'));
+    this.comboTxt = new Text(cn);
     this.callout = el('div', { class: 'callout' });
-    this.hint = el('div', { class: 'panel hint hidden' });
+    this.calloutTxt = new Text(this.callout);
+    this.hint = el('div', { class: 'hint hidden' });
     this.hintTxt = new Text(this.hint);
+    const bossFrame = el('div', { class: 'frame boss' });
+    this.bossFrame = new Flag(bossFrame, 'on');
+    this.dmgFrame = el('div', { class: 'frame dmg' });
 
-    hud.append(tl, tc, tr, bar, ab, this.panel, this.combo.node, this.callout, this.hint);
+    this.panel = new TurretPanel(game, { turretScreen: hooks.turretScreen, ui: hooks.ui });
 
-    // overlay screens
-    this.startScreen = el('div', { class: 'screen' });
-    const startBtn = el('button', { class: 'big', 'data-testid': 'start-button' }, 'START');
-    startBtn.addEventListener('click', () => this.game.start());
-    const glyphs = el('div', { class: 'glyphs' });
-    glyphs.innerHTML = [
-      ['LMB', 'pad: select · ground: fire'], ['1-6', 'build'], ['U/X/T', 'upgrade/sell/target'], ['Q', 'orbital'],
-      ['E', 'overcharge'], ['Space', 'next wave'], ['F', 'speed'], ['P', 'pause'], ['WASD', 'pan'], ['RMB', 'rotate'],
-    ].map(([k, v]) => `<span><kbd>${k}</kbd>${v}</span>`).join('');
-    this.startScreen.append(el('h1', {}, 'SUNSCAR'), startBtn, glyphs);
+    const passive = el('div', { class: 'passive' });
+    passive.append(this.preview.holoLayer, bossFrame, this.dmgFrame, this.comboEl, this.callout, this.hint);
+    hud.append(passive, tl, tc, tr, bar, ab, this.panel.root);
+    this.flyers = new Flyers(passive);
 
-    this.pauseScreen = el('div', { class: 'screen hidden' });
-    const resume = el('button', { class: 'big', 'data-testid': 'resume-button' }, 'RESUME');
-    resume.addEventListener('click', () => this.game.pause(false));
-    const seedLine = el('div', { class: 'num' });
-    this.pauseScreen.append(el('h2', {}, 'PAUSED'), resume, seedLine);
-    this.pauseScreen.dataset.seed = '';
-
-    this.overScreen = el('div', { class: 'screen hidden', 'data-testid': 'gameover' });
-    const title = el('h2');
-    this.overTitle = new Text(title);
-    this.overStats = el('div', { class: 'statline num' });
-    const retry = el('button', { class: 'big', 'data-testid': 'retry-button' }, 'RETRY');
-    retry.addEventListener('click', () => this.game.restart());
-    this.continueBtn = el('button', { class: 'big hidden', 'data-testid': 'continue-button' }, 'CONTINUE');
-    this.continueBtn.addEventListener('click', () => this.game.continueEndless());
-    const btns = el('div', { class: 'row' });
-    btns.style.display = 'flex';
-    btns.style.gap = '12px';
-    btns.append(this.continueBtn, retry);
-    this.overScreen.append(title, this.overStats, btns);
-
-    overlay.append(this.startScreen, this.pauseScreen, this.overScreen);
+    this.menus = new Menus(overlay, game, hooks.start);
+    this.moneyShown = game.state.money;
     if (game.params.debug) {
-      this.debugBox = el('div', { class: 'panel debug num' });
-      hud.appendChild(this.debugBox);
+      this.debugBox = el('div', { class: 'debug num' });
+      passive.appendChild(this.debugBox);
     }
+  }
+
+  /** Solite counter position (for mote/flyer targets). */
+  moneyAnchor(): { x: number; y: number } {
+    const r = this.moneyEl.getBoundingClientRect();
+    return { x: r.left + r.width / 2, y: r.top + r.height / 2 };
   }
 
   private onCard(type: TurretType): void {
@@ -198,177 +206,183 @@ export class Hud {
     }
     ui.armed = ui.armed === type ? null : type;
     ui.targeting = null;
-  }
-
-  private onPanelClick(e: MouseEvent): void {
-    const btn = (e.target as HTMLElement).closest('button');
-    if (!btn) return;
-    const t = this.game.selectedTurret();
-    if (!t) return;
-    switch (btn.dataset.act) {
-      case 'upgrade':
-        if (t.level === 3) this.game.ui.branchPrompt = true;
-        else this.game.upgradeTurret(t.id);
-        break;
-      case 'A': case 'B':
-        this.game.chooseBranch(t.id, btn.dataset.act);
-        this.game.ui.branchPrompt = false;
-        break;
-      case 'sell':
-        this.game.sellTurret(t.id);
-        this.game.ui.selectedPad = null;
-        break;
-      case 'mode':
-        this.game.cycleTargetMode(t.id);
-        break;
-    }
-    this.panelKey = '';
-    this.updatePanel(); // reflect the change immediately, not next frame
+    this.hooks.ui('click');
   }
 
   /** Feedback for failed commands. */
   onResult(action: string, r: Result): void {
     if (r.ok) return;
-    if (action === 'build' && r.reason === 'money') {
-      const type = this.game.ui.armed;
-      for (const [t, card] of this.cards) {
-        if (type && t !== type) continue;
-        card.classList.remove('deny');
-        void card.offsetWidth;
-        card.classList.add('deny');
+    if (r.reason === 'money') {
+      this.hooks.ui('deny');
+      if (action === 'build') {
+        const type = this.game.ui.armed;
+        for (const [t, c] of this.cards) if (!type || t === type) retrigger(c.btn, 'deny');
+      } else if (action === 'cannon') retrigger(this.cannonBtn, 'deny');
+      else if (action === 'upgrade') retrigger(this.panel.root, 'deny');
+      retrigger(this.moneyEl.parentElement!, 'deny');
+    } else if (r.reason === 'cooldown' && (action === 'orbital' || action === 'overcharge')) {
+      this.hooks.ui('deny');
+      retrigger(action === 'orbital' ? this.orb.btn : this.over.btn, 'deny');
+    }
+  }
+
+  handle(events: readonly GameEvent[]): void {
+    const s = this.game.state;
+    for (const e of events) {
+      switch (e.t) {
+        case 'combo':
+          if (e.callout) this.showCallout(e.callout, 'combo');
+          break;
+        case 'waveStart':
+          if (e.boss) this.showCallout('LEVIATHAN', 'boss');
+          else if (e.storm) this.showCallout('SANDSTORM', 'storm');
+          else this.showCallout(`WAVE ${e.wave}`, 'wave');
+          break;
+        case 'waveClear':
+          if (e.wave === s.wave && s.phase === 'playing') this.showCallout(`CLEARED +${e.bonus}`, 'clear');
+          break;
+        case 'money':
+          if (e.delta > 0) retrigger(this.moneyEl.parentElement!, 'gain');
+          break;
+        case 'death':
+          if (this.flyBudget > 0 && this.hooks.project(e.x, 2, e.z, this.pt)) {
+            this.flyBudget--;
+            this.flyers.launch(this.pt.x, this.pt.y, `+${e.bounty}`, e.bounty >= 40 ? 'big' : '');
+          }
+          break;
+        case 'sell': {
+          const pad = s.pads[e.padId];
+          if (pad && this.hooks.project(pad.x, 2, pad.z, this.pt)) {
+            this.flyers.launch(this.pt.x, this.pt.y, `+${e.amount}`, 'big coin', 0.5);
+            for (let i = 0; i < 4; i++) this.flyers.launch(this.pt.x + (Math.random() - 0.5) * 40, this.pt.y + (Math.random() - 0.5) * 30, '◆', 'coin', 0.4 + i * 0.06);
+          }
+          break;
+        }
+        case 'leak':
+          retrigger(this.dmgFrame, 'hit');
+          retrigger(this.coreBlock, 'hit');
+          break;
+        case 'earlyCall':
+          this.showCallout(`+${e.bonus} EARLY`, 'clear');
+          break;
+        default: break;
       }
     }
   }
 
-  handle(events: GameEvent[]): void {
-    for (const e of events) {
-      if (e.t === 'combo' && e.callout) this.showCallout(e.callout);
-      else if (e.t === 'waveStart' && e.boss) this.showCallout('LEVIATHAN');
-      else if (e.t === 'waveStart' && e.storm) this.showCallout('SANDSTORM');
-    }
-  }
-
-  private showCallout(text: string): void {
-    this.callout.textContent = text;
-    this.callout.classList.add('show');
-    this.calloutT = 0.9;
+  private showCallout(text: string, kind: string): void {
+    this.calloutTxt.set(text);
+    this.callout.className = `callout ${kind}`;
+    retrigger(this.callout, 'show');
+    this.calloutT = kind === 'boss' ? 2 : 0.9;
   }
 
   update(dt: number, debugText?: string): void {
     const s = this.game.state;
     const ui = this.game.ui;
-    this.money.set(String(s.money));
-    this.core.set(String(s.coreHp));
-    this.pips.forEach((p, i) => p.classList.toggle('off', i >= s.coreHp));
-    this.wave.set(s.endless ? `WAVE ${s.wave}` : `WAVE ${s.wave} / ${FINAL_WAVE}`);
-    this.storm.classList.toggle('hidden', !s.storm);
-    const counting = s.countdown > 0 && (s.phase === 'playing' || s.phase === 'countdown');
-    this.countdown.set(counting ? `${Math.ceil(s.countdown)}s` : '');
-    this.callBtn.disabled = !counting;
-    this.callTxt.set(s.phase === 'countdown' ? 'GO' : counting ? `NEXT +${earlyCallBonus(s.countdown)}` : 'NEXT');
-    this.speedBtn.textContent = `${this.game.loop.speed}x`;
-    this.muteBtn.textContent = ui.muted ? 'MUTED' : 'SND';
+    this.flyBudget = Math.min(4, this.flyBudget + dt * 14);
+    this.menuFlag.set(s.phase === 'menu');
 
-    for (const [type, card] of this.cards) {
-      card.classList.toggle('poor', TURRETS[type].levels[0].cost > s.money);
-      card.classList.toggle('armed', ui.armed === type);
+    // money counter: quick count animation (settles within ~0.3 s)
+    const diff = s.money - this.moneyShown;
+    if (diff !== 0) {
+      const step = Math.abs(diff) <= 1 ? diff : Math.sign(diff) * Math.max(1, Math.ceil(Math.abs(diff) * Math.min(1, dt * 14)));
+      this.moneyShown += step;
     }
-    const a = s.abilities;
-    this.cdOrb.style.height = `${(a.orbital.cd / ORBITAL.cooldown) * 100}%`;
-    this.cdOver.style.height = `${(a.overcharge.cd / OVERCHARGE.cooldown) * 100}%`;
-    this.overBtn.classList.toggle('active', a.overcharge.activeT > 0);
-    this.orbitalBtn.classList.toggle('active', ui.targeting === 'orbital');
-    const next = CANNON_LEVELS[a.cannon.level];
-    this.cannonTxt.set(next ? `L${a.cannon.level} → ${next.cost}` : `L${a.cannon.level} MAX`);
-    this.cannonBtn.disabled = !next || next.cost > s.money;
+    this.moneyTxt.set(String(this.moneyShown));
+    this.coreTxt.set(String(s.coreHp));
+    for (let i = 0; i < 20; i++) {
+      const on = i < s.coreHp;
+      if (on !== this.pipState[i]) { this.pipState[i] = on; this.pips[i]!.classList.toggle('off', !on); }
+    }
+    this.coreBlock.classList.toggle('low', s.coreHp <= 5);
+    this.waveNum.set(String(s.wave).padStart(2, '0'));
+    this.waveOf.set(s.endless ? 'ENDLESS' : `/ ${FINAL_WAVE}`);
+    this.stormFlag.set(s.storm);
 
-    this.combo.set(s.combo.count >= 3 ? `x${s.combo.count}` : '');
+    // ring timer
+    const counting = s.countdown > 0 && (s.phase === 'playing' || s.phase === 'countdown');
+    const total = s.phase === 'countdown' ? PREGAME_COUNTDOWN : NEXT_WAVE_TIMER;
+    const frac = counting ? Math.max(0, Math.min(1, s.countdown / total)) : 0;
+    const q = Math.round(frac * 200);
+    if (q !== this.ringLast) { this.ringLast = q; this.ring.setAttribute('stroke-dashoffset', String(RING_C * (1 - frac))); }
+    this.ringTxt.set(counting ? String(Math.ceil(s.countdown)) : s.phase === 'playing' ? '—' : '');
+    this.callBtn.disabled = !counting && s.phase !== 'menu';
+    this.callFlag.set(counting);
+    this.callTxt.set(s.phase === 'countdown' ? 'GO' : counting ? `CALL +${earlyCallBonus(s.countdown)}` : 'CALL');
+
+    this.speedTxt.set(`${this.game.loop.speed}×`);
+    this.pauseFlag.set(this.game.loop.paused);
+    if (ui.muted !== this.muteLast) {
+      this.muteLast = ui.muted;
+      this.muteBtn.innerHTML = `${ui.muted ? GLYPH.muted : GLYPH.sound}<kbd>M</kbd>`;
+      this.muteBtn.classList.toggle('on', ui.muted);
+    }
+
+    for (const [type, c] of this.cards) {
+      c.poor.set(TURRETS[type].levels[0].cost > s.money);
+      c.armed.set(ui.armed === type);
+    }
+
+    // abilities
+    const a = s.abilities;
+    this.ability(this.orb, a.orbital.cd, ORBITAL.cooldown, ui.targeting === 'orbital');
+    this.ability(this.over, a.overcharge.cd, OVERCHARGE.cooldown, a.overcharge.activeT > 0);
+    const next = CANNON_LEVELS[a.cannon.level];
+    const ckey = `${a.cannon.level}|${next ? next.cost <= s.money : 'max'}`;
+    if (ckey !== this.cannonLast) {
+      this.cannonLast = ckey;
+      this.cannonPips.innerHTML = [1, 2, 3].map((i) => `<i class="${i <= a.cannon.level ? 'on' : ''}"></i>`).join('');
+      this.cannonTxt.set(next ? `▲ ${next.cost}` : 'MAX');
+      this.cannonBtn.disabled = !next;
+      this.cannonBtn.classList.toggle('poor', !!next && next.cost > s.money);
+    }
+
+    // combo
+    const combo = s.combo.count >= 3 ? s.combo.count : 0;
+    if (combo !== this.comboShown) {
+      if (combo > this.comboShown) retrigger(this.comboEl, 'bump');
+      this.comboShown = combo;
+      this.comboTxt.set(String(combo));
+      this.comboEl.classList.toggle('on', combo > 0);
+      this.comboEl.dataset.tier = String(combo >= 40 ? 3 : combo >= 20 ? 2 : combo >= 10 ? 1 : 0);
+    }
     if (this.calloutT > 0) {
       this.calloutT -= dt;
       if (this.calloutT <= 0) this.callout.classList.remove('show');
     }
-    const hint = ui.targeting === 'orbital' ? 'ORBITAL: click ground · RMB cancels'
-      : ui.armed ? `BUILD ${TURRETS[ui.armed].name.toUpperCase()}: click a pad` : '';
+    const hint = ui.targeting === 'orbital' ? 'ORBITAL LANCE — CLICK GROUND · RMB CANCEL'
+      : ui.armed ? `BUILD ${TURRETS[ui.armed].name.toUpperCase()} — CLICK A PAD · SHIFT KEEPS` : '';
     this.hint.classList.toggle('hidden', !hint);
     this.hintTxt.set(hint);
 
-    this.updatePanel();
+    // boss warning frame: from the countdown before a boss wave through the wave
+    this.bossFrame.set(this.preview.root.classList.contains('boss') && !this.preview.root.classList.contains('hidden') && s.phase !== 'menu');
 
-    if (s.phase !== this.lastPhase) {
-      this.lastPhase = s.phase;
-      this.startScreen.classList.toggle('hidden', s.phase !== 'menu');
-      const over = s.phase === 'won' || s.phase === 'lost';
-      this.overScreen.classList.toggle('hidden', !over);
-      if (over) {
-        this.overTitle.set(s.phase === 'won' ? 'VICTORY' : 'FORTRESS FALLEN');
-        this.continueBtn.classList.toggle('hidden', s.phase !== 'won');
-        this.overStats.innerHTML = `<span>WAVE ${s.wave}</span><span>KILLS ${s.stats.kills}</span><span>BEST COMBO ${s.combo.best}</span>`;
-      }
-    }
-    this.pauseScreen.classList.toggle('hidden', !this.game.loop.paused);
-    if (this.game.loop.paused) {
-      const seed = String(s.seed);
-      if (this.pauseScreen.dataset.seed !== seed) { this.pauseScreen.dataset.seed = seed; this.pauseScreen.lastElementChild!.textContent = `seed ${seed}`; }
-    }
+    this.preview.update(s);
+    this.panel.update();
+    this.menus.update();
+    const anchor = this.moneyAnchor();
+    this.flyers.setTarget(anchor.x, anchor.y);
+    this.flyers.update(dt);
     if (this.debugBox && debugText !== undefined) this.debugBox.textContent = debugText;
   }
 
-  private statRows(cur: TurretLevelStats, nxt: TurretLevelStats | null): string {
-    const row = (label: string, a: number | undefined, b: number | undefined) => {
-      if (a === undefined || (a === 0 && !b)) return '';
-      const d = b !== undefined && b !== a ? ` <span class="delta">→ ${fmt(b)}</span>` : '';
-      return `<span>${label}</span><span class="num">${fmt(a)}${d}</span>`;
-    };
-    return row('Damage', cur.damage, nxt?.damage) + row('Rate', cur.rate, nxt?.rate) + row('Range', cur.range, nxt?.range)
-      + row('Splash', cur.splash, nxt?.splash) + row('Slow', cur.slow !== undefined ? cur.slow * 100 : undefined, nxt?.slow !== undefined ? nxt.slow * 100 : undefined)
-      + row('Chains', cur.chains, nxt?.chains);
+  private ability(o: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number }, cd: number, max: number, active: boolean): void {
+    const frac = Math.max(0, Math.min(1, cd / max));
+    const q = Math.round(frac * 360);
+    if (q !== o.last) {
+      o.last = q;
+      o.sweep.style.background = q > 0 ? `conic-gradient(rgba(8,6,5,0.78) ${q}deg, transparent ${q}deg)` : 'transparent';
+      if (q === 0) retrigger(o.btn, 'flashready');
+    }
+    o.txt.set(cd > 0 ? String(Math.ceil(cd)) : '');
+    o.ready.set(cd <= 0);
+    o.active.set(active);
   }
 
-  private updatePanel(): void {
-    const t = this.game.selectedTurret();
-    if (!t) {
-      if (!this.panel.classList.contains('hidden')) this.panel.classList.add('hidden');
-      this.panelKey = '';
-      return;
-    }
-    const s = this.game.state;
-    const ui = this.game.ui;
-    const def = TURRETS[t.type];
-    const cost = t.level < 3 ? upgradeCost(t) : null;
-    const key = [t.id, t.level, t.branch, t.mode, s.money >= (cost ?? 0), t.stunT > 0, ui.branchPrompt, Math.round(effectiveRange(s, t))].join('|');
-    if (key !== this.panelKey) {
-      this.panelKey = key;
-      const cur = turretStats(t);
-      const nxt = t.level < 3 ? (def.levels as TurretLevelStats[])[t.level]! : null;
-      const name = t.branch ? `${def.name} · ${def.branchNames[t.branch]}` : def.name;
-      let actions: string;
-      if (t.level === 4) actions = `<button disabled data-testid="upgrade-button">MAX</button>`;
-      else if (t.level === 3 && ui.branchPrompt) {
-        const card = (b: 'A' | 'B') => {
-          const st = def.branches[b];
-          const c = branchCost(t, b);
-          return `<button class="branch" data-act="${b}" data-testid="branch-${b.toLowerCase()}" ${c > s.money ? 'disabled' : ''}><b>${b === 'A' ? 'Z' : 'C'} · ${def.branchNames[b]}</b><span class="num">${c} · dmg ${st.damage} · rate ${st.rate} · rng ${st.range}</span></button>`;
-        };
-        actions = card('A') + card('B');
-      } else if (t.level === 3) {
-        actions = `<button data-act="upgrade" data-testid="upgrade-button">BRANCH (U)</button>`;
-      } else {
-        actions = `<button data-act="upgrade" data-testid="upgrade-button" ${cost! > s.money ? 'disabled' : ''}>UPGRADE <span class="num">${cost}</span></button>`;
-      }
-      this.panel.innerHTML = `
-        <h3><span>${name}</span><span class="num">L${Math.min(t.level, 4)}</span></h3>
-        ${t.stunT > 0 ? '<div class="stunned">STUNNED</div>' : ''}
-        <div class="stats">${this.statRows(cur, nxt)}</div>
-        <div class="row">${actions}</div>
-        <div class="row">
-          <button data-act="sell" data-testid="sell-button">SELL <span class="num" data-testid="sell-value">${sellValue(t)}</span></button>
-          ${t.type !== 'stasis' ? `<button data-act="mode" data-testid="target-mode">${t.mode.toUpperCase()}</button>` : ''}
-        </div>`;
-      this.panel.classList.remove('hidden');
-    }
-    const p = this.hooks.turretScreen(t.padId);
-    const x = Math.min(window.innerWidth - 240, Math.max(8, p.x + 40));
-    const y = Math.min(window.innerHeight - this.panel.offsetHeight - 110, Math.max(70, p.y - 80));
-    this.panel.style.transform = `translate(${Math.round(x)}px, ${Math.round(y)}px)`;
+  reset(): void {
+    this.flyers.clear();
+    this.moneyShown = this.game.state.money;
   }
 }

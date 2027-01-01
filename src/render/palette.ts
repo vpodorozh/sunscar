@@ -1,7 +1,7 @@
 // Visual tokens (DESIGN §12).
 export const C = {
   skyZenith: 0x1b2a4a, skyHorizon: 0xf2a65a, sun: 0xffd2a1,
-  sandLit: 0xd9a066, sandShadow: 0x8a5a3c, lane: 0xa8754a, rock: 0x6b4a3a,
+  sandLit: 0xd9a066, sandShadow: 0x8a5a3c, lane: 0x8e5e3c, rock: 0x6b4a3a,
   fortress: 0xb08a62, metal: 0x3b3f46, metalDark: 0x1f2226,
   padIdle: 0x5a4632, padHover: 0x3ad1ff,
   enemyBody: 0x2b1d24, enemyEmissive: 0xff2e4d, shield: 0x6ae0ff,

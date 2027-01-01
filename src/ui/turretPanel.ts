@@ -1,0 +1,172 @@
+// Contextual turret panel: level pips, stats with next-level deltas, upgrade / branch choice, sell, target mode.
+import { TURRETS } from '../sim/data/turrets';
+import { branchCost, sellValue, upgradeCost } from '../sim/economy';
+import { effectiveRange, turretStats } from '../sim/turrets';
+import type { TargetMode, Turret, TurretLevelStats } from '../sim/types';
+import type { Game } from '../app/game';
+import { el } from './dom';
+import { TURRET_ICON } from './icons';
+
+const fmt = (n: number) => (Math.round(n * 10) / 10).toString();
+const MODES: TargetMode[] = ['first', 'last', 'strongest', 'weakest', 'closest'];
+
+function dps(st: TurretLevelStats, type: Turret['type']): number {
+  let d = st.damage * st.rate;
+  if (st.bomblets) d *= st.bomblets.count;
+  if (st.salvo) d *= st.salvo;
+  if (type === 'arc' && st.chains) {
+    let sum = 0, m = 1;
+    for (let i = 0; i < st.chains; i++) { sum += m; m *= st.chainFalloff ?? 1; }
+    d *= sum;
+  }
+  return d;
+}
+
+export class TurretPanel {
+  readonly root: HTMLElement;
+  private key = '';
+
+  constructor(private readonly game: Game, private readonly hooks: {
+    turretScreen(padId: number): { x: number; y: number };
+    ui(kind: 'click' | 'deny'): void;
+  }) {
+    this.root = el('div', { class: 'tpanel hidden', id: 'turret-panel', 'data-testid': 'turret-panel' });
+    this.root.addEventListener('click', (e) => this.onClick(e));
+  }
+
+  private onClick(e: MouseEvent): void {
+    const btn = (e.target as HTMLElement).closest('button');
+    if (!btn || btn.disabled) return;
+    const t = this.game.selectedTurret();
+    if (!t) return;
+    const act = btn.dataset.act;
+    switch (act) {
+      case 'upgrade':
+        if (t.level === 3) { this.game.ui.branchPrompt = true; this.hooks.ui('click'); }
+        else this.game.upgradeTurret(t.id);
+        break;
+      case 'A': case 'B':
+        this.game.chooseBranch(t.id, act);
+        this.game.ui.branchPrompt = false;
+        break;
+      case 'sell':
+        this.game.sellTurret(t.id);
+        this.game.ui.selectedPad = null;
+        break;
+      case 'mode':
+        this.game.setTargetMode(t.id, btn.dataset.mode as TargetMode);
+        this.hooks.ui('click');
+        break;
+      case 'close':
+        this.game.ui.selectedPad = null;
+        this.game.ui.branchPrompt = false;
+        break;
+    }
+    this.key = '';
+    this.update(); // reflect immediately
+  }
+
+  private statRows(t: Turret, cur: TurretLevelStats, nxt: TurretLevelStats | null): string {
+    const row = (label: string, a: number | undefined, b: number | undefined, unit = '') => {
+      if (a === undefined || (a === 0 && !b)) return '';
+      const up = b !== undefined && b !== a;
+      const d = up ? `<span class="delta ${b! > a ? 'up' : 'down'}">${b! > a ? '▲' : '▼'} ${fmt(b!)}${unit}</span>` : '';
+      return `<dt>${label}</dt><dd><span class="num">${fmt(a)}${unit}</span>${d}</dd>`;
+    };
+    const s = this.game.state;
+    const range = effectiveRange(s, t);
+    const nr = nxt ? nxt.range * (s.storm ? 0.85 : 1) : undefined;
+    if (t.type === 'stasis') {
+      return row('SLOW', (cur.slow ?? 0) * 100, nxt?.slow !== undefined ? nxt.slow * 100 : undefined, '%') + row('RANGE', range, nr);
+    }
+    return row('DPS', Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
+      + row('DMG', cur.damage, nxt?.damage) + row('RATE', cur.rate, nxt?.rate, '/s') + row('RANGE', range, nr)
+      + row('SPLASH', cur.splash, nxt?.splash) + row('CHAIN', cur.chains, nxt?.chains);
+  }
+
+  private branchSummary(type: Turret['type'], b: 'A' | 'B'): string {
+    const st = TURRETS[type].branches[b];
+    const bits: string[] = [];
+    if (st.spinUp) bits.push('spin-up');
+    if (st.armorPierce && type === 'pulse') bits.push(`AP ${st.armorPierce * 100}%`);
+    if (st.bomblets) bits.push(`${st.bomblets.count} bomblets`);
+    if (st.stun) bits.push(`stun ${st.stun}s`);
+    if (st.chainFalloff === 1) bits.push('no falloff');
+    if (st.overload) bits.push('kills explode');
+    if (st.ramp) bits.push('ramping beam');
+    if (type === 'lance' && b === 'A') bits.push('mega pierce');
+    if (st.salvo) bits.push(`${st.salvo} seekers`);
+    if (st.airMult && st.airMult > 2.5) bits.push(`air ×${st.airMult}`);
+    if (st.cryoPulse) bits.push('freeze pulse');
+    if (st.resonance) bits.push('+30% dmg taken');
+    const core = type === 'stasis' ? `rng ${st.range}` : `${Math.round(dps(st, type))} dps · rng ${st.range}`;
+    return `${core}${bits.length ? ' · ' + bits.join(' · ') : ''}`;
+  }
+
+  update(): void {
+    const t = this.game.selectedTurret();
+    if (!t) {
+      if (this.key !== '') { this.root.classList.add('hidden'); this.key = ''; }
+      return;
+    }
+    const s = this.game.state;
+    const ui = this.game.ui;
+    const def = TURRETS[t.type];
+    const cost = t.level < 3 ? upgradeCost(t) : null;
+    const afford = cost === null ? true : s.money >= cost;
+    const bA = t.level === 3 ? s.money >= branchCost(t, 'A') : false;
+    const bB = t.level === 3 ? s.money >= branchCost(t, 'B') : false;
+    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(t)].join('|');
+    if (key !== this.key) {
+      const fresh = this.key === '' || !this.key.startsWith(`${t.id}|`);
+      this.key = key;
+      const cur = turretStats(t);
+      const nxt = t.level < 3 ? (def.levels as TurretLevelStats[])[t.level]! : null;
+      const sub = t.branch ? def.branchNames[t.branch].toUpperCase() : `MK ${t.level}`;
+      const pips = [1, 2, 3, 4].map((i) => `<i class="${i <= t.level ? 'on' : ''} ${i === 4 ? 'br' : ''}"></i>`).join('');
+      let actions: string;
+      if (t.level === 4) actions = `<button class="act max" disabled data-testid="upgrade-button">MAX LEVEL</button>`;
+      else if (t.level === 3 && ui.branchPrompt) {
+        const card = (b: 'A' | 'B') => {
+          const c = branchCost(t, b);
+          return `<button class="branch b${b}" data-act="${b}" data-testid="branch-${b.toLowerCase()}" ${c > s.money ? 'disabled' : ''}>
+            <span class="bk"><kbd>${b === 'A' ? 'Z' : 'C'}</kbd>${def.branchNames[b].toUpperCase()}</span>
+            <span class="bs">${this.branchSummary(t.type, b)}</span>
+            <span class="bc num">${c}</span></button>`;
+        };
+        actions = `<div class="branches">${card('A')}${card('B')}</div>`;
+      } else if (t.level === 3) {
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button"><kbd>U</kbd>CHOOSE BRANCH</button>`;
+      } else {
+        actions = `<button class="act" data-act="upgrade" data-testid="upgrade-button" ${afford ? '' : 'disabled'}><kbd>U</kbd>UPGRADE<span class="cost num">${cost}</span></button>`;
+      }
+      const modes = t.type === 'stasis' ? '' : `<div class="modes" data-testid="target-mode">${MODES.map((m) =>
+        `<button data-act="mode" data-mode="${m}" class="${m === t.mode ? 'on' : ''}">${m.slice(0, 4).toUpperCase()}</button>`).join('')}</div>`;
+      this.root.innerHTML = `
+        <header>
+          <span class="ico">${TURRET_ICON[t.type]}</span>
+          <span class="tt"><b>${def.name.toUpperCase()}</b><small>${sub}</small></span>
+          <span class="lv num">L${Math.min(t.level, 4)}</span>
+          <button class="x" data-act="close" aria-label="Close">×</button>
+        </header>
+        <div class="pips">${pips}</div>
+        ${t.stunT > 0 ? '<div class="stunned">STUNNED</div>' : ''}
+        <dl class="stats">${this.statRows(t, cur, nxt)}</dl>
+        ${actions}
+        ${modes}
+        <div class="row">
+          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>SELL <span class="num" data-testid="sell-value">${sellValue(t)}</span></button>
+          ${t.type === 'stasis' ? '' : `<span class="hint"><kbd>T</kbd>target</span>`}
+        </div>`;
+      this.root.classList.remove('hidden');
+      if (fresh) { this.root.classList.remove('pop'); void this.root.offsetWidth; this.root.classList.add('pop'); }
+    }
+    const p = this.hooks.turretScreen(t.padId);
+    const w = 272;
+    const h = this.root.offsetHeight || 260;
+    let x = p.x + 56;
+    if (x + w > window.innerWidth - 12) x = p.x - w - 56;
+    const y = Math.min(window.innerHeight - h - 120, Math.max(86, p.y - h * 0.5));
+    this.root.style.transform = `translate3d(${Math.round(Math.max(8, x))}px, ${Math.round(y)}px, 0)`;
+  }
+}

@@ -1,0 +1,124 @@
+// Brutalist fortress: battered sandstone slabs, dark metal, recessed glowing Solite channels, rotating main gun.
+import * as THREE from 'three';
+import { Geo, P } from './geometry/builders';
+import { glowMaterial, type GlowMaterial } from './materials';
+import { C } from './palette';
+
+/** Box whose top face is inset (battered walls). */
+function frustum(wb: number, db: number, wt: number, dt: number, h: number): THREE.BufferGeometry {
+  const g = new THREE.BoxGeometry(1, h, 1);
+  const p = g.attributes.position as THREE.BufferAttribute;
+  for (let i = 0; i < p.count; i++) {
+    const top = p.getY(i) > 0;
+    p.setX(i, p.getX(i) * (top ? wt : wb));
+    p.setZ(i, p.getZ(i) * (top ? dt : db));
+    p.setY(i, p.getY(i) + h / 2);
+  }
+  return g;
+}
+
+export interface Fortress {
+  group: THREE.Group;
+  gunYaw: THREE.Object3D;
+  gunBarrel: THREE.Object3D;
+  gunMat: GlowMaterial;
+  mat: GlowMaterial;
+  /** world-space muzzle of the main gun */
+  muzzle(out: THREE.Vector3): THREE.Vector3;
+}
+
+export function buildFortress(): Fortress {
+  const S = P.sand;
+  const SD = P.sandDark;
+  const M = P.metal;
+  const D = P.dark;
+  const G = C.soliteBlue;
+  const g = new Geo();
+  // plinth + main battered block
+  g.add(frustum(19, 24, 18, 23, 1.2), { x: 54, color: 0x8a6c4e });
+  g.add(frustum(16, 20, 13, 17, 7), { x: 54.5, y: 1.2, color: S });
+  // board-form bands
+  for (let i = 0; i < 3; i++) g.add(frustum(16.2 - i * 0.9, 20.2 - i * 0.9, 15.9 - i * 0.9, 19.9 - i * 0.9, 0.18), { x: 54.5, y: 2.6 + i * 2.0, color: SD });
+  // upper deck + crown
+  g.add(frustum(11, 13, 9.5, 11.5, 3.2), { x: 55, y: 8.2, color: S });
+  g.box(10, 0.5, 12, { x: 55, y: 11.5, color: SD });
+  // gate towers (tall slanted slabs)
+  for (const z of [-7.2, 7.2]) {
+    g.add(frustum(4, 5.5, 3, 4.2, 12), { x: 47.6, z, color: S });
+    g.box(3.2, 0.5, 4.6, { x: 47.6, y: 12.1, z, color: SD });
+    g.box(0.25, 5, 0.6, { x: 45.55, y: 6.5, z: z + (z > 0 ? -1.2 : 1.2), color: D }); // slit
+    g.box(0.2, 4, 0.2, { x: 45.45, y: 6.5, z: z + (z > 0 ? -1.2 : 1.2), color: G, glow: 1 });
+    g.box(1.2, 1.2, 1.2, { x: 47.6, y: 12.9, z, color: M });
+    g.box(0.5, 0.5, 0.5, { x: 47.6, y: 13.7, z, color: 0xff3b30, glow: 1.2 });
+  }
+  // gate: recessed dark metal door + Solite lintel
+  g.box(2.2, 6.2, 9.4, { x: 46.4, y: 3.1, color: D });
+  g.box(0.5, 5.4, 8, { x: 45.4, y: 2.7, color: M });
+  for (let i = -3; i <= 3; i++) g.box(0.6, 5.2, 0.25, { x: 45.3, y: 2.7, z: i * 1.1, color: D });
+  g.box(0.6, 0.4, 9.2, { x: 45.3, y: 6.2, color: G, glow: 1.3 });
+  g.box(1.5, 1.2, 10, { x: 46.2, y: 7.0, color: SD });
+  // side buttresses
+  for (const z of [-10.6, 10.6]) {
+    for (const x of [50, 55, 60]) {
+      const b = frustum(2.2, 2.6, 1.0, 0.6, 6);
+      b.rotateX(z > 0 ? -0.18 : 0.18);
+      g.add(b, { x, z, color: S });
+    }
+    // recessed Solite channel along the wall
+    g.box(12, 0.3, 0.3, { x: 55, y: 5.6, z: z > 0 ? 9.85 : -9.85, color: G, glow: 1.1 });
+  }
+  // rear: core housing + crystal
+  g.add(frustum(6, 8, 4.5, 6, 4), { x: 59.5, y: 8.2, color: S });
+  g.box(0.5, 3, 5, { x: 57.0, y: 10.2, color: D });
+  g.box(0.3, 2.6, 0.3, { x: 56.8, y: 10.2, z: -1.5, color: G, glow: 1.2 });
+  g.box(0.3, 2.6, 0.3, { x: 56.8, y: 10.2, z: 1.5, color: G, glow: 1.2 });
+  g.octa(1.6, { x: 59.5, y: 14.2, color: G, glow: 2.0 });
+  g.cyl(1.2, 1.6, 1.2, 8, { x: 59.5, y: 12.6, color: M });
+  // masts
+  g.box(0.3, 7, 0.3, { x: 61, y: 15, z: -4, color: M });
+  g.box(0.3, 5, 0.3, { x: 61, y: 14, z: 4.5, color: M });
+  g.box(0.4, 0.4, 0.4, { x: 61, y: 18.6, z: -4, color: 0xff3b30, glow: 1.4 });
+  // deck gun ring
+  g.cyl(2.6, 3.0, 1.2, 10, { x: 50, y: 11.2, color: M });
+  g.torus(2.7, 0.12, { x: 50, y: 11.85, color: G, glow: 1.2 }, 20);
+  // walkway slabs toward the gate
+  g.box(4, 0.6, 14, { x: 49.5, y: 8.5, color: SD });
+
+  const mat = glowMaterial({ glowIntensity: 2.2, roughness: 0.85, metalness: 0.08 });
+  const body = new THREE.Mesh(g.build(), mat);
+  body.castShadow = true;
+  body.receiveShadow = true;
+
+  // main gun
+  const gunMat = glowMaterial({ glowIntensity: 2.5, roughness: 0.5, metalness: 0.5 });
+  const gh = new Geo();
+  gh.wedge(3.6, 2.2, 1.4, 4.0, { y: -0.9, color: M });
+  gh.box(4.2, 0.6, 1.6, { y: 0.2, z: -1.4, color: P.plate });
+  gh.box(0.4, 0.4, 0.4, { x: 1.2, y: 1.0, z: -0.8, color: 0xffc46b, glow: 1 });
+  const gunYaw = new THREE.Group();
+  gunYaw.position.set(50, 13, 0);
+  const headMesh = new THREE.Mesh(gh.build(), gunMat);
+  headMesh.castShadow = true;
+  const gb = new Geo();
+  gb.tube(0.5, 6.2, 10, { color: D }, 0.62);
+  gb.box(1.3, 1.3, 1.6, { z: 0.6, color: M });
+  gb.box(1.4, 0.9, 0.9, { z: 6.0, color: M });
+  gb.box(0.18, 0.18, 4.4, { y: 0.62, z: 3.2, color: 0xffc46b, glow: 1 });
+  const gunBarrel = new THREE.Mesh(gb.build(), gunMat);
+  gunBarrel.position.set(0, 0.2, 0.6);
+  gunBarrel.castShadow = true;
+  gunYaw.add(headMesh, gunBarrel);
+  gunYaw.rotation.y = -Math.PI / 2;
+
+  const group = new THREE.Group();
+  group.add(body, gunYaw);
+  const tmp = new THREE.Vector3();
+  return {
+    group, gunYaw, gunBarrel, gunMat, mat,
+    muzzle(out) {
+      tmp.set(0, 0, 6.6);
+      gunBarrel.updateWorldMatrix(true, false);
+      return out.copy(tmp).applyMatrix4(gunBarrel.matrixWorld);
+    },
+  };
+}
