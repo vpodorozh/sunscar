@@ -1,6 +1,6 @@
 // Typed app event bus (OVERVIEW C-4). The telemetry stream of roadmap 1.7 *is* this bus: counters, feats, portal
 // adapter and share subscribe to it. New events are appended only by each phase's step-0 package.
-import type { GameConfig, GameState } from '../sim/types';
+import type { DifficultyId, GameConfig, GameState, LengthId, MapId } from '../sim/types';
 
 export type AppEvent =
   | { e: 'app_boot'; firstVisit: boolean }
@@ -11,9 +11,20 @@ export type AppEvent =
   | { e: 'retry' }
   | { e: 'setting_changed'; key: string }
   | { e: 'share'; via: 'native' | 'clipboard' }
-  | { e: 'screen'; id: string };
-// P2-A appends: medal_awarded, feat_unlocked, cores_changed, daily_complete, unlock
+  | { e: 'screen'; id: string }
+  // ── P2-A (phase 2 contracts; payload producers: P2-B medals, P2-C feats/arsenal, P2-D daily) ──
+  | { e: 'medal_awarded'; cell: MedalCell; medal: Medal }
+  | { e: 'feat_unlocked'; id: string }
+  | { e: 'cores_changed'; delta: number; total: number; reason: CoresReason }
+  | { e: 'daily_complete'; day: string; score: number } // day = 'YYYY-MM-DD' (UTC)
+  | { e: 'unlock'; id: string }; // id = unlockable id (mutator / perk slot / cosmetic / phase-3 content)
 // P4-0 appends: gameplay_start, gameplay_stop, happy_moment (portal-facing)
+
+/** Medal grid cell key: `${map}:${length}:${difficulty}` (P2-B `medals` slice). */
+export type MedalCell = `${MapId}:${LengthId}:${DifficultyId}`;
+export type Medal = 'win' | 'flawless';
+/** Why the Cores balance moved (P2-C ledger; P2-D pays 'daily' through grantCores). */
+export type CoresReason = 'run' | 'medal' | 'feat' | 'daily' | 'purchase' | 'test';
 
 export type AppEventName = AppEvent['e'];
 type Handler<K extends AppEventName> = (e: Extract<AppEvent, { e: K }>) => void;

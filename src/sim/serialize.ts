@@ -5,7 +5,9 @@
 // atan2 and break the round-trip determinism test). NaN means a broken state: serialize throws.
 // Nothing in GameState references a module singleton by identity (projectile `stats` and spawner `group` are only
 // read), and JSON writes them as plain copies anyway.
-import { PAD_POSITIONS } from './data/map';
+import { isMapId } from './ids';
+import { getMap } from './map';
+import { buildMods } from './mods';
 import type { GameState, Phase } from './types';
 
 export const SERIAL_VERSION = 1;
@@ -46,8 +48,9 @@ function isStateShape(s: unknown): s is GameState {
   for (const k of ['endless', 'storm', 'gameOverEmitted']) if (typeof s[k] !== 'boolean') return false;
   if (!PHASES.includes(s.phase as Phase)) return false;
   for (const k of ['spawners', 'enemies', 'turrets', 'projectiles', 'pads']) if (!Array.isArray(s[k])) return false;
-  if ((s.pads as unknown[]).length !== PAD_POSITIONS.length) return false;
   if (!isObj(s.waveRemaining) || !isObj(s.config) || !isNum(s.config.seed)) return false;
+  if (s.config.map !== undefined && !isMapId(s.config.map)) return false;
+  if ((s.pads as unknown[]).length !== getMap(s.config.map as GameState['config']['map']).pads.length) return false;
   const a = s.abilities;
   if (!isObj(a) || !isObj(a.cannon) || !isObj(a.orbital) || !isObj(a.overcharge)) return false;
   if (!isObj(s.combo) || !isNum(s.combo.best) || !isNum(s.combo.count)) return false;
@@ -65,5 +68,8 @@ export function deserialize(str: string): GameState | null {
   const s = doc.state;
   if (!isStateShape(s)) return null;
   s.events = [];
+  // phase-1 saves (same SERIAL_VERSION) predate RunMods and the wave log: rebuild them from the config
+  if (!isObj(s.mods)) s.mods = buildMods(s.config);
+  if (!Array.isArray(s.stats.waveLog)) s.stats.waveLog = new Array<number>(Math.max(0, s.wave)).fill(0);
   return s;
 }

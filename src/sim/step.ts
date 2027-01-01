@@ -3,18 +3,18 @@
 //  4 clear per-step aura flags, apply stasis auras   5 enemy movement + leaks
 //  6 turret targeting + firing   7 projectiles   8 abilities (orbital pending, overcharge timer)
 //  9 deaths (bounty, combo, overload chain, wave-clear check)   10 win/lose check   11 time += dt; tick++
-import { FINAL_WAVE } from './constants';
 import { ENEMIES } from './data/enemies';
 import { TURRETS } from './data/turrets';
 import { updateAbilities } from './abilities';
 import { updateBosses } from './boss';
 import { comboBonus, registerKill, updateCombo } from './combo';
 import { applySplash } from './damage';
-import { addMoney } from './economy';
+import { addMoney, killBounty } from './economy';
 import { moveEnemies, removeEnemyAt } from './enemies';
 import { emit } from './events';
 import { updateProjectiles } from './projectiles';
 import { applyAuras, updateTurrets } from './turrets';
+import { WAVE_BOSS, WAVE_FELL, logWave } from './waveLog';
 import { allWavesCleared, checkWaveClears, startNextWave, updateSpawners } from './waves';
 import type { GameState } from './types';
 
@@ -50,8 +50,9 @@ export function step(s: GameState, dt: number): void {
   // 10 win / lose
   if (s.coreHp <= 0 && !s.config.god) {
     s.phase = 'lost';
+    logWave(s, s.wave, WAVE_FELL);
     if (!s.gameOverEmitted) { s.gameOverEmitted = true; emit(s, { t: 'gameOver', won: false }); }
-  } else if (!s.endless && s.wave >= FINAL_WAVE && allWavesCleared(s)) {
+  } else if (!s.endless && s.wave >= s.mods.finalWave && allWavesCleared(s)) { // mods: finalWave
     s.phase = 'won';
     if (!s.gameOverEmitted) { s.gameOverEmitted = true; emit(s, { t: 'gameOver', won: true }); }
   }
@@ -71,10 +72,12 @@ export function processDeaths(s: GameState): void {
       found = true;
       const def = ENEMIES[e.type];
       const tier = registerKill(s);
-      const bounty = def.bounty + comboBonus(def.bounty, tier);
+      const base = killBounty(s, def.bounty); // mods: bountyMult (before the combo bonus)
+      const bounty = base + comboBonus(base, tier);
       s.stats.kills++;
       s.waveRemaining[e.wave] = (s.waveRemaining[e.wave] ?? 1) - 1;
       addMoney(s, bounty, true);
+      if (def.boss) logWave(s, e.wave, WAVE_BOSS);
       emit(s, {
         t: 'death', id: e.id, type: e.type, x: e.x, z: e.z, flying: def.flying, overkill: e.overkill,
         bounty, combo: s.combo.count, src: e.killSrc,

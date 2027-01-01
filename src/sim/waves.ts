@@ -1,5 +1,5 @@
 // Wave scheduler, spawners, clear detection, endless generator.
-import { ENEMY_CAP, FINAL_WAVE, NEXT_WAVE_TIMER } from './constants';
+import { ENEMY_CAP, NEXT_WAVE_TIMER } from './constants';
 import { ENEMIES } from './data/enemies';
 import { OPENING } from './data/opening';
 import { ENDLESS, WAVES, clearBonus } from './data/waves';
@@ -7,11 +7,13 @@ import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
 import { clamp } from './math';
+import { transformWave } from './mutators';
+import { WAVE_CLEAN, logWave } from './waveLog';
 import { mixSeed, mulberry32 } from './rng';
 import type { EnemyType, GameConfig, GameState, LaneId, WaveDef, WaveGroup } from './types';
 
 export function budget(w: number): number {
-  return ENDLESS.baseBudget * Math.pow(ENDLESS.growth, w - FINAL_WAVE);
+  return ENDLESS.baseBudget * Math.pow(ENDLESS.growth, w - WAVES.length); // table length, not the run length
 }
 
 const endlessCache = new Map<string, WaveDef>();
@@ -63,6 +65,25 @@ export function getWaveDef(seed: number, w: number, config?: GameConfig): WaveDe
   return generateEndlessWave(seed, w);
 }
 
+/**
+ * The wave a run actually plays: table / opening / endless definition, then the mutator transform (airRaid,
+ * extraBoss). Used for starting waves, the bot's boss check and the UI preview, so all three agree.
+ */
+export function waveDefFor(s: GameState, w: number): WaveDef {
+  return transformWave(getWaveDef(s.seed, w, s.config), s, w); // mods: transformWave hook
+}
+
+/** Seconds of the between-waves timer for this run. */
+export function nextWaveTimer(s: GameState): number {
+  return NEXT_WAVE_TIMER * s.mods.nextWaveTimerMult; // mods: nextWaveTimerMult
+}
+
+/** Spawn count of a group under the run's count multiplier: max(1, round(count × m)); identity keeps the table count. */
+export function scaledCount(s: GameState, count: number): number {
+  const m = s.mods.enemyCountMult; // mods: enemyCountMult
+  return m === 1 ? count : Math.max(1, Math.round(count * m));
+}
+
 export function isBossWave(def: WaveDef): boolean {
   return def.groups.some((g) => ENEMIES[g.type].boss);
 }
@@ -70,13 +91,18 @@ export function isBossWave(def: WaveDef): boolean {
 /** Start wave s.wave + 1: spawners, storm flag, event. */
 export function startNextWave(s: GameState): void {
   const w = ++s.wave;
-  const def = getWaveDef(s.seed, w, s.config);
-  s.storm = def.storm;
+  const def = waveDefFor(s, w);
+  const storm = def.storm || s.mods.stormAlways; // mods: stormAlways
+  s.storm = storm;
   s.phase = 'playing';
   s.countdown = -1;
   s.waveRemaining[w] = s.waveRemaining[w] ?? 0;
-  for (const g of def.groups) s.spawners.push({ wave: w, group: g, spawned: 0, timer: g.delay });
-  emit(s, { t: 'waveStart', wave: w, storm: def.storm, boss: isBossWave(def) });
+  logWave(s, w, WAVE_CLEAN);
+  for (const g of def.groups) {
+    const count = scaledCount(s, g.count);
+    s.spawners.push({ wave: w, group: count === g.count ? g : { ...g, count }, spawned: 0, timer: g.delay });
+  }
+  emit(s, { t: 'waveStart', wave: w, storm, boss: isBossWave(def) });
 }
 
 function hasSpawners(s: GameState, wave: number): boolean {
@@ -104,8 +130,8 @@ export function updateSpawners(s: GameState, dt: number): void {
     const sp = s.spawners[i]!;
     if (sp.spawned >= sp.group.count) {
       s.spawners.splice(i, 1);
-      if (sp.wave === s.wave && !hasSpawners(s, sp.wave) && s.countdown < 0 && (s.endless || s.wave < FINAL_WAVE)) {
-        s.countdown = NEXT_WAVE_TIMER;
+      if (sp.wave === s.wave && !hasSpawners(s, sp.wave) && s.countdown < 0 && (s.endless || s.wave < s.mods.finalWave)) { // mods: finalWave
+        s.countdown = nextWaveTimer(s);
       }
     }
   }
@@ -120,6 +146,7 @@ export function checkWaveClears(s: GameState): void {
     const bonus = clearBonus(w);
     addMoney(s, bonus, true);
     s.stats.wavesCleared++;
+    logWave(s, w, WAVE_CLEAN);
     emit(s, { t: 'waveClear', wave: w, bonus });
   }
 }

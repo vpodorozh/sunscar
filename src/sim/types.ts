@@ -1,7 +1,9 @@
 // SUNSCAR simulation types — the contract between sim and presentation (PLAN §2).
 import type { GameEvent } from './events';
+import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from './ids';
 
 export type { GameEvent };
+export type { DifficultyId, LengthId, MapId, MutatorId, PerkId };
 
 export type TurretType = 'pulse' | 'mortar' | 'arc' | 'lance' | 'flak' | 'stasis';
 export type Branch = 'A' | 'B';
@@ -12,6 +14,71 @@ export type TargetMode = 'first' | 'last' | 'strongest' | 'weakest' | 'closest';
 export type Phase = 'menu' | 'countdown' | 'playing' | 'won' | 'lost'; // pause is a loop concern
 
 export interface Vec2 { x: number; z: number }
+
+/** A battlefield as data (PHASE2 §A.2). Registered in sim/data/maps/index.ts; resolved with mapOf(s) (sim/map.ts). */
+export interface MapDef {
+  id: MapId; name: string;
+  /** Lane polylines, spawn end first, gate end last. */
+  lanes: Partial<Record<LaneId, Vec2[]>>;
+  groundLanes: LaneId[]; airLanes: LaneId[]; laneWidth: number;
+  pads: Vec2[];
+  /** Gate position per fortress entrance (scar: one). gates[0] is the turret/opening aim point. */
+  gates: Vec2[]; core: Vec2;
+  /** Fortress footprint (terrain flattening, prop exclusion); yaw 0 = The Scar's orientation (gate facing -x). */
+  fortress: { min: Vec2; max: Vec2; yaw: number };
+  cannonMuzzle: { x: number; y: number; z: number };
+  /** Playable rectangle: cannon / orbital target clamp; camera pan clamp = bounds inset by CAMERA_PAN_INSET. */
+  bounds: { min: Vec2; max: Vec2 };
+  /** Ground outline that the default camera framing keeps on screen; its bbox is the camera's play box. */
+  cameraHull: [number, number][];
+  /** Render palette / props / sky variant id. */
+  look: 'scar' | 'glass' | 'maw';
+  /** Seed for decorative prop scatter (render only; never read by the sim). */
+  terrainSeed: number;
+  /** Wave table id (only 'scar' exists in phase 2; sim/waves.ts resolves it). */
+  waves: 'scar' | 'glasspan' | 'twinmaw';
+  storm: 'table' | 'alternate';
+  /** First-run opening: free turrets [padId, type]. */
+  opening: [number, TurretType][];
+  /** Greedy bot build order [padId, type]; covers every pad once. */
+  botPlan: [number, TurretType][];
+}
+
+/**
+ * Every rule number that length / difficulty / mutators / perks (and phase-3 boons) may change (OVERVIEW C-6).
+ * Plain data, stored in GameState.mods, built once by buildMods(config) in sim/mods.ts. Hook sites read it (grep
+ * `// mods:`); identity values reproduce the phase-1 game exactly.
+ */
+export interface RunMods {
+  finalWave: number;
+  enemyHpMult: number;
+  /** Spawner count = max(1, round(count × m)). */
+  enemyCountMult: number;
+  /** Added to armor of ground, non-boss enemies. */
+  enemyArmorAdd: number;
+  /** Kill bounty = round(base × m), combo bonus computed from that. */
+  bountyMult: number;
+  startCore: number;
+  startMoneyMult: number;
+  earlyCallMult: number;
+  nextWaveTimerMult: number;
+  stormAlways: boolean;
+  /** Read by transformWave (sim/mutators.ts). */
+  extraBoss: boolean;
+  /** Read by transformWave (sim/mutators.ts). */
+  airRaid: boolean;
+  /** Max live turrets; null = unlimited. placeTurret fails with 'limit'. */
+  padLimit: number | null;
+  /** false: fireCannon / upgradeCannon fail with 'disabled'. */
+  cannonEnabled: boolean;
+  overchargePermanent: boolean;
+  /** Cannon + orbital + overcharge cooldowns. */
+  abilityCdMult: number;
+  sellRefund: number;
+  cannonCdMult: number; orbitalRadiusMult: number; orbitalCdMult: number; overchargeDurMult: number;
+  turretRangeMult: number; upgradeCostMult: number; buildCostMult: number;
+  scoreMult: number;
+}
 
 export interface TurretLevelStats {
   cost: number; // cost to reach this level from the previous one
@@ -93,6 +160,12 @@ export interface GameStats {
   earlyBonus: number;
   /** Number of waves whose last enemy died or leaked (waveClear events). */
   wavesCleared: number;
+  /**
+   * Per-wave outcome (roadmap 2.7 share grid), index w-1, worst outcome wins:
+   * WAVE_CLEAN 0 · WAVE_LEAKED 1 · WAVE_BOSS 2 (a boss of that wave was killed) · WAVE_FELL 3 (core fell during it).
+   * An entry exists from the wave's start; entries before config.startWave are 0.
+   */
+  waveLog: number[];
 }
 
 export interface GameState {
@@ -106,15 +179,29 @@ export interface GameState {
   stats: GameStats;
   nextId: number; events: GameEvent[]; config: GameConfig;
   gameOverEmitted: boolean;
+  /** Run modifiers built from config at createGame (buildMods); serialised with the state. */
+  mods: RunMods;
 }
 
 export interface GameConfig {
   seed: number; startWave?: number; startMoney?: number; god?: boolean;
   /** First-run opening preset (P1-B fills `sim/data/opening.ts`); absent = today's game. */
   opening?: 'firstRun';
+  /** Phase 2 (PHASE2 §A.3). Absent = scar / siege / veteran / none / none: today's game byte-for-byte. */
+  map?: MapId;
+  length?: LengthId;
+  difficulty?: DifficultyId;
+  mutators?: MutatorId[];
+  /** Ignored on Scorched (buildMods). */
+  perks?: PerkId[];
+  /** Daily Strike day index (informational; the app drops perks for dailies). */
+  daily?: number;
 }
 
-export type FailReason = 'phase' | 'money' | 'occupied' | 'empty' | 'maxLevel' | 'needBranch' | 'cooldown' | 'invalid';
+export type FailReason =
+  | 'phase' | 'money' | 'occupied' | 'empty' | 'maxLevel' | 'needBranch' | 'cooldown' | 'invalid'
+  | 'limit' // RunMods.padLimit reached
+  | 'disabled'; // RunMods.cannonEnabled false
 export type Result = { ok: true } | { ok: false; reason: FailReason };
 
 export interface Snapshot {
@@ -124,6 +211,8 @@ export interface Snapshot {
   /** computeScore(s).score (P1-A). */
   score: number;
   stats: GameStats;
+  /** Copy of s.mods (P2-A; e2e read e.g. getState().mods.finalWave / startCore / startMoneyMult). */
+  mods: RunMods;
   combo: { count: number; best: number };
   turrets: { id: number; padId: number; type: TurretType; level: number; branch: Branch | null; mode: TargetMode; stunned: boolean }[];
   pads: { id: number; x: number; z: number; turretId: number | null }[];

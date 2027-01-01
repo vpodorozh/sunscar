@@ -1,4 +1,5 @@
 // URL parameter parsing (PLAN §3.1). Pure: no DOM access.
+import { MUTATOR_IDS, isDifficultyId, isLengthId, isMapId, isMutatorId, type DifficultyId, type LengthId, type MapId, type MutatorId } from '../sim/ids';
 
 export interface Params {
   seed: number;
@@ -20,6 +21,19 @@ export interface Params {
   test: boolean;
   /** `?stats`: show the local telemetry overlay. */
   stats: boolean;
+  // ── phase 2 (P2-A parses; consumers: P2-B runConfig, P2-D daily/challenge). null / [] = not given or invalid ──
+  /** `?map=scar` — any id in MAP_IDS (registration is checked by the consumer). */
+  map: MapId | null;
+  /** `?len=skirmish|siege`. */
+  length: LengthId | null;
+  /** `?diff=recruit|veteran|scorched`. */
+  difficulty: DifficultyId | null;
+  /** `?mut=swarm,glass` — known ids only, de-duplicated, in MUTATOR_IDS order. */
+  mutators: MutatorId[];
+  /** `?daily=YYYY-MM-DD` — a syntactically valid calendar date (UTC), else null. */
+  daily: string | null;
+  /** `?c=<run code>` — raw base64url string (decoded by P2-D runCode.ts), else null. */
+  code: string | null;
 }
 
 export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -44,6 +58,33 @@ function int(q: URLSearchParams, name: string): number | null {
   if (!/^-?\d+$/.test(raw.trim())) return null;
   const n = Number(raw.trim());
   return Number.isSafeInteger(n) ? n : null;
+}
+
+function lower(q: URLSearchParams, name: string): string | null {
+  const v = q.get(name);
+  return v === null ? null : v.trim().toLowerCase();
+}
+
+function mutatorList(q: URLSearchParams): MutatorId[] {
+  const raw = lower(q, 'mut');
+  if (!raw) return [];
+  const set = new Set(raw.split(',').map((x) => x.trim()).filter(isMutatorId));
+  return MUTATOR_IDS.filter((id) => set.has(id));
+}
+
+/** `YYYY-MM-DD` that names a real calendar day (leap years included); pure integer check, no Date. */
+export function validDay(v: string | null): string | null {
+  if (!v || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return null;
+  const [y, m, d] = v.split('-').map(Number) as [number, number, number];
+  if (m < 1 || m > 12 || d < 1) return null;
+  const leap = (y % 4 === 0 && y % 100 !== 0) || y % 400 === 0;
+  const days = [31, leap ? 29 : 28, 31, 30, 31, 30, 31, 31, 30, 31, 30, 31][m - 1]!;
+  return d <= days ? v : null;
+}
+
+function runCode(q: URLSearchParams): string | null {
+  const v = (q.get('c') ?? '').trim();
+  return /^[A-Za-z0-9_-]{4,64}$/.test(v) ? v : null;
 }
 
 export function randomSeed(): number {
@@ -73,5 +114,11 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     touch: flag(q, 'touch'),
     test: flag(q, 'test'),
     stats: flag(q, 'stats'),
+    map: ((v) => (isMapId(v) ? v : null))(lower(q, 'map')),
+    length: ((v) => (isLengthId(v) ? v : null))(lower(q, 'len')),
+    difficulty: ((v) => (isDifficultyId(v) ? v : null))(lower(q, 'diff')),
+    mutators: mutatorList(q),
+    daily: validDay((q.get('daily') ?? '').trim() || null),
+    code: runCode(q),
   };
 }

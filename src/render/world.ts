@@ -1,14 +1,17 @@
-// Static world: lights, fog, sky, terrain, props, pads, fortress, weather.
+// Static world: lights, fog, sky, weather (map-independent) + terrain, props, pads and the fortress placement
+// (per map). setMap() swaps the map-dependent part in place, keeping the scene and every view that holds it.
 import * as THREE from 'three';
-import { buildFortress, type Fortress } from './fortress';
+import { buildFortress, placeFortress, type Fortress } from './fortress';
 import { C } from './palette';
-import { buildPads, buildProps } from './props';
+import { buildPads, buildProps, padRimGeometry } from './props';
 import { buildSky } from './sky';
 import { buildTerrain } from './terrain';
 import { Weather } from './weather';
+import type { MapDef, MapId } from '../sim/types';
 
 export interface World {
   scene: THREE.Scene;
+  /** Current pad meshes (replaced by setMap: read the property, do not cache it). */
   pads: THREE.InstancedMesh;
   padRims: THREE.InstancedMesh;
   fortress: Fortress;
@@ -17,6 +20,12 @@ export interface World {
   hemi: THREE.HemisphereLight;
   sky: THREE.Mesh;
   weather: Weather;
+  /** Id of the map the world was last built for. */
+  mapId: MapId;
+  /** Dispose the map-dependent meshes and build them for `map` (same scene, same fortress object). */
+  setMap(map: MapDef): void;
+  /** Free every geometry, material and texture the world owns (scene is emptied). */
+  dispose(): void;
 }
 
 export const FOG_CLEAR = 0.0034;
@@ -24,7 +33,28 @@ export const FOG_STORM = 0.0125;
 export const FOG_COLOR = new THREE.Color(C.fog);
 export const FOG_STORM_COLOR = new THREE.Color(0xc48a52);
 
-export function buildWorld(opts: { shadowMapSize?: number } = {}): World {
+/** Geometries that outlive a map rebuild (shared across maps). */
+const KEEP = new Set<THREE.BufferGeometry>();
+
+function disposeMaterial(m: THREE.Material): void {
+  for (const v of Object.values(m)) if (v instanceof THREE.Texture) v.dispose();
+  m.dispose();
+}
+
+/** Dispose geometry / materials / textures of an object tree (shared geometries in KEEP survive). */
+export function disposeObject(root: THREE.Object3D): void {
+  root.traverse((o) => {
+    const mesh = o as THREE.Mesh;
+    if (mesh.geometry && !KEEP.has(mesh.geometry)) mesh.geometry.dispose();
+    const mat = mesh.material as THREE.Material | THREE.Material[] | undefined;
+    if (Array.isArray(mat)) mat.forEach(disposeMaterial);
+    else if (mat) disposeMaterial(mat);
+    if ((o as THREE.InstancedMesh).isInstancedMesh) (o as THREE.InstancedMesh).dispose();
+  });
+}
+
+export function buildWorld(map: MapDef, opts: { shadowMapSize?: number } = {}): World {
+  KEEP.add(padRimGeometry());
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.fog);
   const fog = new THREE.FogExp2(C.fog, FOG_CLEAR);
@@ -46,13 +76,41 @@ export function buildWorld(opts: { shadowMapSize?: number } = {}): World {
   scene.add(sun, sun.target);
   const sky = buildSky(dir);
   scene.add(sky);
-  scene.add(buildTerrain());
-  for (const p of buildProps()) scene.add(p);
-  const { pads, rims } = buildPads();
-  scene.add(pads, rims);
-  const fortress = buildFortress();
+
+  // map-dependent part lives in one group so setMap can swap it wholesale
+  let mapGroup = new THREE.Group();
+  const fill = (m: MapDef): { pads: THREE.InstancedMesh; rims: THREE.InstancedMesh } => {
+    mapGroup.add(buildTerrain(m));
+    for (const p of buildProps(m)) mapGroup.add(p);
+    const built = buildPads(m);
+    mapGroup.add(built.pads, built.rims);
+    return built;
+  };
+  scene.add(mapGroup);
+  const first = fill(map);
+
+  const fortress = buildFortress(map);
   scene.add(fortress.group);
   const weather = new Weather();
   scene.add(weather.mesh);
-  return { scene, pads, padRims: rims, fortress, fog, sun, hemi, sky, weather };
+
+  const world: World = {
+    scene, pads: first.pads, padRims: first.rims, fortress, fog, sun, hemi, sky, weather, mapId: map.id,
+    setMap(m) {
+      scene.remove(mapGroup);
+      disposeObject(mapGroup);
+      mapGroup = new THREE.Group();
+      scene.add(mapGroup);
+      const built = fill(m);
+      world.pads = built.pads;
+      world.padRims = built.rims;
+      placeFortress(fortress, m);
+      world.mapId = m.id;
+    },
+    dispose() {
+      disposeObject(scene);
+      scene.clear();
+    },
+  };
+  return world;
 }

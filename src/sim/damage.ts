@@ -5,7 +5,7 @@ import {
 import { ENEMIES } from './data/enemies';
 import { emit } from './events';
 import { dist2 } from './math';
-import { updateEnemyPosition } from './enemies';
+import { enemyArmor, updateEnemyPosition } from './enemies';
 import type { Enemy, GameState, TurretType } from './types';
 
 export type HitSrc = TurretType | 'cannon' | 'orbital' | 'overload';
@@ -49,14 +49,15 @@ export function applyDamage(s: GameState, e: Enemy, base: number, o: DamageOpts)
     applyStun(e, SHIELD_BREAK_STAGGER);
     emit(s, { t: 'shieldBreak', id: e.id, x: e.x, z: e.z });
   }
+  const armor = enemyArmor(s, e); // mods: enemyArmorAdd
   let hpDmg = 0;
   if (d > 0) {
-    hpDmg = Math.max(1, d - def.armor * (1 - ap));
+    hpDmg = Math.max(1, d - armor * (1 - ap));
     e.hp -= hpDmg;
     dealt += hpDmg;
   }
   s.stats.damageDealt += dealt;
-  emit(s, { t: 'hit', id: e.id, x: e.x, z: e.z, dmg: dealt, shield: hitShield, armored: def.armor > 0 && ap < 1, src: o.src });
+  emit(s, { t: 'hit', id: e.id, x: e.x, z: e.z, dmg: dealt, shield: hitShield, armored: armor > 0 && ap < 1, src: o.src });
   if (e.hp <= 0) {
     e.hp = 0;
     e.killSrc = o.src;
@@ -114,7 +115,7 @@ export function applyKnockback(s: GameState, e: Enemy, amount: number): number {
   e.dist = Math.max(0, e.dist - amount / def.mass);
   const moved = before - e.dist;
   if (moved > 0) {
-    updateEnemyPosition(e);
+    updateEnemyPosition(s, e);
     emit(s, { t: 'knockback', id: e.id, amount: moved });
   }
   return moved;

@@ -1,13 +1,14 @@
 // Player commands: validate, mutate, emit, return Result.
-import { EARLY_CALL_CD_FACTOR, NEXT_WAVE_TIMER, PLAY_MAX, PLAY_MIN } from './constants';
+import { EARLY_CALL_CD_FACTOR } from './constants';
 import { CANNON_LEVELS } from './data/abilities';
 import { TURRETS } from './data/turrets';
 import { beginOrbital, beginOvercharge, launchCannon, reduceCooldowns } from './abilities';
-import { addMoney, branchCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
+import { addMoney, branchCost, buildCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
 import { emit } from './events';
 import { clamp } from './math';
-import { pregameCountdown } from './state';
-import { startNextWave } from './waves';
+import { getMap } from './map';
+import { gateAim, pregameCountdown } from './state';
+import { nextWaveTimer, startNextWave } from './waves';
 import type { Branch, FailReason, GameState, Result, TargetMode, Turret, TurretType } from './types';
 
 const OK: Result = { ok: true };
@@ -38,13 +39,14 @@ export function placeTurret(s: GameState, padId: number, type: TurretType): Resu
   if (!isInt(padId) || padId < 0 || padId >= s.pads.length || !Object.prototype.hasOwnProperty.call(TURRETS, type)) return fail('invalid');
   const pad = s.pads[padId]!;
   if (pad.turretId !== null) return fail('occupied');
+  if (s.mods.padLimit !== null && s.turrets.length >= s.mods.padLimit) return fail('limit'); // mods: padLimit
   const def = TURRETS[type];
-  const cost = def.levels[0].cost;
+  const cost = buildCost(s, type);
   if (!trySpend(s, cost)) return fail('money');
   const t: Turret = {
     id: s.nextId++, padId, type, level: 1, branch: null, mode: def.defaultMode,
     cooldown: 0, stunT: 0, spent: cost, targetId: -1, rampHits: 0, rampTarget: -1, spin: 0, idleT: 0, pulseT: 0,
-    aim: Math.atan2(46 - pad.x, 0 - pad.z), x: pad.x, z: pad.z,
+    aim: gateAim(s, pad.x, pad.z), x: pad.x, z: pad.z,
   };
   s.turrets.push(t);
   pad.turretId = t.id;
@@ -57,7 +59,7 @@ export function upgradeTurret(s: GameState, turretId: number): Result {
   const t = findTurret(s, turretId);
   if (!t) return fail('invalid');
   if (t.level === 4) return fail('maxLevel');
-  const cost = upgradeCost(t);
+  const cost = upgradeCost(s, t);
   if (cost === null) return fail('needBranch');
   if (!trySpend(s, cost)) return fail('money');
   t.level = (t.level + 1) as Turret['level'];
@@ -72,7 +74,7 @@ export function chooseBranch(s: GameState, turretId: number, branch: Branch): Re
   if (!t || (branch !== 'A' && branch !== 'B')) return fail('invalid');
   if (t.level === 4) return fail('maxLevel');
   if (t.level !== 3) return fail('invalid');
-  const cost = branchCost(t, branch);
+  const cost = branchCost(s, t, branch);
   if (!trySpend(s, cost)) return fail('money');
   t.level = 4;
   t.branch = branch;
@@ -90,7 +92,7 @@ export function sellTurret(s: GameState, turretId: number): Result {
   const idx = s.turrets.findIndex((t) => t.id === turretId);
   if (idx < 0) return fail('empty');
   const t = s.turrets[idx]!;
-  const refund = sellValue(t);
+  const refund = sellValue(s, t);
   s.turrets.splice(idx, 1);
   s.pads[t.padId]!.turretId = null;
   addMoney(s, refund);
@@ -118,7 +120,7 @@ export function callNextWave(s: GameState): Result {
   }
   if (s.phase !== 'playing' || s.countdown <= 0) return fail('phase');
   const remaining = s.countdown;
-  const bonus = earlyCallBonus(remaining);
+  const bonus = earlyCallBonus(s, remaining);
   addMoney(s, bonus, true);
   s.stats.earlyBonus += bonus;
   reduceCooldowns(s, EARLY_CALL_CD_FACTOR * remaining);
@@ -129,6 +131,7 @@ export function callNextWave(s: GameState): Result {
 
 export function upgradeCannon(s: GameState): Result {
   if (!active(s)) return fail('phase');
+  if (!s.mods.cannonEnabled) return fail('disabled'); // mods: cannonEnabled
   const c = s.abilities.cannon;
   if (c.level >= CANNON_LEVELS.length) return fail('maxLevel');
   const cost = CANNON_LEVELS[c.level]!.cost;
@@ -141,11 +144,19 @@ function validXZ(x: number, z: number): boolean {
   return Number.isFinite(x) && Number.isFinite(z);
 }
 
+/** Clamp an ability target into the map's playable bounds. */
+function clampToBounds(s: GameState, x: number, z: number): { x: number; z: number } {
+  const b = getMap(s.config.map).bounds;
+  return { x: clamp(x, b.min.x, b.max.x), z: clamp(z, b.min.z, b.max.z) };
+}
+
 export function fireCannon(s: GameState, x: number, z: number): Result {
   if (!active(s)) return fail('phase');
+  if (!s.mods.cannonEnabled) return fail('disabled'); // mods: cannonEnabled
   if (!validXZ(x, z)) return fail('invalid');
   if (s.abilities.cannon.cd > 0) return fail('cooldown');
-  launchCannon(s, clamp(x, PLAY_MIN.x, PLAY_MAX.x), clamp(z, PLAY_MIN.z, PLAY_MAX.z));
+  const p = clampToBounds(s, x, z);
+  launchCannon(s, p.x, p.z);
   return OK;
 }
 
@@ -153,7 +164,8 @@ export function castOrbital(s: GameState, x: number, z: number): Result {
   if (!active(s)) return fail('phase');
   if (!validXZ(x, z)) return fail('invalid');
   if (s.abilities.orbital.cd > 0 || s.abilities.orbital.pending) return fail('cooldown');
-  beginOrbital(s, clamp(x, PLAY_MIN.x, PLAY_MAX.x), clamp(z, PLAY_MIN.z, PLAY_MAX.z));
+  const p = clampToBounds(s, x, z);
+  beginOrbital(s, p.x, p.z);
   return OK;
 }
 
@@ -168,7 +180,7 @@ export function continueEndless(s: GameState): Result {
   if (s.phase !== 'won') return fail('phase');
   s.phase = 'playing';
   s.endless = true;
-  s.countdown = NEXT_WAVE_TIMER;
+  s.countdown = nextWaveTimer(s);
   s.gameOverEmitted = false;
   return OK;
 }

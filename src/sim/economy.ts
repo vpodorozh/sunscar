@@ -1,10 +1,10 @@
 // Money flow, costs, refunds, bounties.
-import { EARLY_CALL_PER_SECOND, SELL_REFUND, START_MONEY } from './constants';
+import { EARLY_CALL_PER_SECOND, START_MONEY } from './constants';
 import { ENEMIES } from './data/enemies';
 import { TURRETS } from './data/turrets';
 import { clearBonus } from './data/waves';
 import { emit } from './events';
-import type { GameState, Turret, TurretLevelStats, WaveDef } from './types';
+import type { GameState, Turret, TurretLevelStats, TurretType, WaveDef } from './types';
 
 /** Add (or remove, with negative delta) money and emit a `money` event. `earned` counts it in stats. */
 export function addMoney(s: GameState, delta: number, earned = false): void {
@@ -21,22 +21,37 @@ export function trySpend(s: GameState, amount: number): boolean {
   return true;
 }
 
+/** round(base × m), skipping the multiply for identity so table integers pass through untouched. */
+function scaled(base: number, m: number): number {
+  return m === 1 ? base : Math.round(base * m);
+}
+
+/** Price of a new level-1 turret for this run. */
+export function buildCost(s: GameState, type: TurretType): number {
+  return scaled(TURRETS[type].levels[0].cost, s.mods.buildCostMult); // mods: buildCostMult
+}
+
 /** Cost of the next linear upgrade (1→2, 2→3). null at level 3 (branch needed) and at level 4. */
-export function upgradeCost(t: Turret): number | null {
+export function upgradeCost(s: GameState, t: Turret): number | null {
   if (t.level >= 3) return null;
-  return (TURRETS[t.type].levels as TurretLevelStats[])[t.level]!.cost;
+  return scaled((TURRETS[t.type].levels as TurretLevelStats[])[t.level]!.cost, s.mods.upgradeCostMult); // mods: upgradeCostMult
 }
 
-export function branchCost(t: Turret, branch: 'A' | 'B'): number {
-  return TURRETS[t.type].branches[branch].cost;
+export function branchCost(s: GameState, t: Turret, branch: 'A' | 'B'): number {
+  return scaled(TURRETS[t.type].branches[branch].cost, s.mods.upgradeCostMult); // mods: upgradeCostMult
 }
 
-export function sellValue(t: Turret): number {
-  return Math.floor(SELL_REFUND * t.spent);
+export function sellValue(s: GameState, t: Turret): number {
+  return Math.floor(s.mods.sellRefund * t.spent); // mods: sellRefund
 }
 
-export function earlyCallBonus(remaining: number): number {
-  return EARLY_CALL_PER_SECOND * Math.floor(Math.max(0, remaining));
+export function earlyCallBonus(s: GameState, remaining: number): number {
+  return scaled(EARLY_CALL_PER_SECOND * Math.floor(Math.max(0, remaining)), s.mods.earlyCallMult); // mods: earlyCallMult
+}
+
+/** Kill bounty before the combo bonus. */
+export function killBounty(s: GameState, base: number): number {
+  return scaled(base, s.mods.bountyMult); // mods: bountyMult
 }
 
 export function waveBounty(def: WaveDef): number {

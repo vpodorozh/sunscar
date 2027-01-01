@@ -3,7 +3,11 @@ import { PRESETS, detectDevice, type DeviceEnv } from '../../src/app/device';
 import { GestureRecognizer, HOLD_MS, TAP_SLOP_PX, type GestureHandler } from '../../src/app/gestures';
 import { parseParams } from '../../src/app/params';
 import { QualityLadder, type QualityStep, type QualityTarget } from '../../src/app/quality';
-import { CameraRig, PLAY_BOX, PLAY_HULL, fitFraming, projectPlayHull, type Insets } from '../../src/render/camera';
+import { CameraRig, fitFraming, projectPlayHull, type Insets } from '../../src/render/camera';
+import { getMap, playBoxOf } from '../../src/sim/map';
+
+const PLAY_HULL = getMap('scar').cameraHull;
+const PLAY_BOX = playBoxOf(getMap('scar'));
 
 // ---- gesture recognizer ----
 function rec() {

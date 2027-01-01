@@ -1,10 +1,8 @@
 // Dune terrain (DESIGN §12): layered sine + value-noise dunes, flattened near lanes/pads/fortress,
 // vertex-coloured, with a procedural ripple normal map whose strength fades on packed lanes.
 import * as THREE from 'three';
-import { FORTRESS_MAX, FORTRESS_MIN } from '../sim/constants';
-import { GROUND_LANES, LANE_POINTS, LANE_WIDTH, PAD_POSITIONS } from '../sim/data/map';
 import { pointSegmentDistance } from '../sim/math';
-import type { Vec2 } from '../sim/types';
+import type { MapDef, Vec2 } from '../sim/types';
 import { C } from './palette';
 
 const SIZE_X = 360;
@@ -14,10 +12,12 @@ const SEG_Z = 200;
 
 let heights: Float32Array | null = null;
 
-function laneDistance(p: Vec2): number {
+/** Distance from p to the nearest ground-lane centreline of the map. */
+function laneDistance(map: MapDef, p: Vec2): number {
   let best = Infinity;
-  for (const id of GROUND_LANES) {
-    const pts = LANE_POINTS[id];
+  for (const id of map.groundLanes) {
+    const pts = map.lanes[id];
+    if (!pts) continue;
     for (let i = 1; i < pts.length; i++) best = Math.min(best, pointSegmentDistance(p, pts[i - 1]!, pts[i]!));
   }
   return best;
@@ -90,7 +90,16 @@ function rippleNormalMap(): THREE.DataTexture {
   return tex;
 }
 
-export function buildTerrain(): THREE.Mesh {
+/** Half extents of the dune edge ramp / haze: the map bounds plus a 2-unit margin (The Scar: 66 × 46). */
+function edgeOf(map: MapDef): { x: number; z: number } {
+  return { x: Math.max(-map.bounds.min.x, map.bounds.max.x) + 2, z: Math.max(-map.bounds.min.z, map.bounds.max.z) + 2 };
+}
+
+export function buildTerrain(map: MapDef): THREE.Mesh {
+  const LANE_WIDTH = map.laneWidth;
+  const FORTRESS_MIN = map.fortress.min;
+  const FORTRESS_MAX = map.fortress.max;
+  const EDGE = edgeOf(map);
   const geo = new THREE.PlaneGeometry(SIZE_X, SIZE_Z, SEG_X, SEG_Z);
   geo.rotateX(-Math.PI / 2);
   const pos = geo.attributes.position as THREE.BufferAttribute;
@@ -110,18 +119,18 @@ export function buildTerrain(): THREE.Mesh {
     const x = pos.getX(i);
     const z = pos.getZ(i);
     p.x = x; p.z = z;
-    const ld = laneDistance(p);
+    const ld = laneDistance(map, p);
     laneD[i] = ld;
     let clear = ld - LANE_WIDTH / 2;
     let padD = Infinity;
-    for (const pad of PAD_POSITIONS) padD = Math.min(padD, Math.hypot(pad.x - x, pad.z - z));
+    for (const pad of map.pads) padD = Math.min(padD, Math.hypot(pad.x - x, pad.z - z));
     clear = Math.min(clear, padD - 3);
     const fx = Math.max(FORTRESS_MIN.x - 3 - x, 0, x - FORTRESS_MAX.x - 3);
     const fz = Math.max(FORTRESS_MIN.z - 3 - z, 0, z - FORTRESS_MAX.z - 3);
     const fortD = Math.hypot(fx, fz);
     clear = Math.min(clear, fortD);
     const flat = THREE.MathUtils.smoothstep(clear, 0.5, 11);
-    const edge = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - 66, Math.abs(z) - 46, 0), 0, 50) * 9;
+    const edge = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - EDGE.x, Math.abs(z) - EDGE.z, 0), 0, 50) * 9;
     const dunes = duneHeight(x, z) * (0.55 + 0.45 * THREE.MathUtils.smoothstep(Math.abs(x) + Math.abs(z) * 1.2, 20, 90));
     // low berm along lane edges
     const berm = Math.exp(-Math.pow((ld - LANE_WIDTH / 2 - 1.2) / 0.9, 2)) * 0.35;
@@ -158,7 +167,7 @@ export function buildTerrain(): THREE.Mesh {
     const plazaK = 1 - THREE.MathUtils.smoothstep(Math.hypot(fx, fz), 0, 3);
     if (plazaK > 0) tmp.lerp(plaza, plazaK * 0.7);
     // distant haze: slightly desaturate far edges
-    const far = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - 70, Math.abs(z) - 50, 0), 0, 60);
+    const far = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - EDGE.x - 4, Math.abs(z) - EDGE.z - 4, 0), 0, 60);
     tmp.lerp(lit, far * 0.25);
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
     ripple[i] = THREE.MathUtils.clamp(1 - laneK * 0.85 - plazaK, 0.1, 1);

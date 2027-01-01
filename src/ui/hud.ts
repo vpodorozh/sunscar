@@ -1,11 +1,13 @@
 // HUD (DESIGN §9): core pips, animated Solite counter, wave + ring timer + early call, next-wave preview,
 // speed/pause/mute, build bar, abilities with radial cooldowns, combo + callouts, turret panel, menus.
 // Plain DOM; text nodes and classes change only when their value changes.
-import { FINAL_WAVE } from '../sim/constants';
-import { CANNON_LEVELS, ORBITAL, OVERCHARGE } from '../sim/data/abilities';
+import { orbitalCooldown, overchargeActive, overchargeCooldown } from '../sim/abilities';
+import { CANNON_LEVELS } from '../sim/data/abilities';
 import { TURRETS, TURRET_TYPES } from '../sim/data/turrets';
-import { earlyCallBonus } from '../sim/economy';
-import { NEXT_WAVE_TIMER, PREGAME_COUNTDOWN } from '../sim/constants';
+import { buildCost, earlyCallBonus } from '../sim/economy';
+import { finalWaveOf } from '../sim/score';
+import { pregameCountdown } from '../sim/state';
+import { nextWaveTimer } from '../sim/waves';
 import type { GameEvent, Result, TurretType } from '../sim/types';
 import type { Game } from '../app/game';
 import { el, Flag, retrigger, Text } from './dom';
@@ -24,6 +26,8 @@ export interface HudHooks {
   ui(kind: 'click' | 'deny'): void;
 }
 
+/** Core pip cap (Recruit starts with 30 Core; more would not fit the core block). */
+const MAX_PIPS = 30;
 const RING_C = 2 * Math.PI * 17;
 
 export class Hud {
@@ -33,6 +37,7 @@ export class Hud {
   private coreTxt: Text;
   private coreBlock: HTMLElement;
   private pips: HTMLElement[] = [];
+  private pipBox!: HTMLElement;
   private pipState: boolean[] = [];
   private waveNum: Text;
   private waveOf: Text;
@@ -47,7 +52,7 @@ export class Hud {
   private pauseFlag: Flag;
   private muteBtn: HTMLButtonElement;
   private muteLast: boolean | null = null;
-  private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag }>();
+  private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag; cost: Text }>();
   private orb: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private over: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private cannonBtn: HTMLButtonElement;
@@ -87,9 +92,9 @@ export class Hud {
     coreHead.append(el('span', { class: 'micro' }, 'CORE'));
     const coreNum = el('span', { class: 'core-n num', 'data-testid': 'hud-core' });
     coreHead.append(coreNum);
-    const pips = el('div', { class: 'pips' });
-    for (let i = 0; i < 20; i++) { const p = el('i'); pips.appendChild(p); this.pips.push(p); this.pipState.push(true); }
-    this.coreBlock.append(coreHead, pips);
+    this.pipBox = el('div', { class: 'pips' });
+    this.ensurePips(20);
+    this.coreBlock.append(coreHead, this.pipBox);
     const money = el('div', { class: 'money' });
     money.innerHTML = `<span class="sol">${GLYPH.solite}</span>`;
     this.moneyEl = el('span', { class: 'money-n num', 'data-testid': 'hud-money' });
@@ -148,7 +153,7 @@ export class Hud {
       b.innerHTML = `<kbd>${def.hotkey}</kbd><span class="ico">${TURRET_ICON[type]}</span><span class="nm">${def.name.replace(' Cannon', '').replace(' Emitter', '').replace(' Battery', '').toUpperCase()}</span><span class="cost num">${def.levels[0].cost}</span>`;
       b.addEventListener('click', () => this.onCard(type));
       bar.appendChild(b);
-      this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed') });
+      this.cards.set(type, { btn: b, poor: new Flag(b, 'poor'), armed: new Flag(b, 'armed'), cost: new Text(b.querySelector<HTMLElement>('.cost')!) });
     }
 
     // ---- bottom-right: abilities + cannon ----
@@ -224,6 +229,16 @@ export class Hud {
     this.hooks.ui('click');
   }
 
+  /** One pip per starting Core (RunMods.startCore: Glass 5, Recruit 30), capped at MAX_PIPS. */
+  private ensurePips(n: number): void {
+    const want = Math.max(1, Math.min(MAX_PIPS, n));
+    if (want === this.pips.length) return;
+    this.pipBox.replaceChildren();
+    this.pips = [];
+    this.pipState = [];
+    for (let i = 0; i < want; i++) { const p = el('i'); this.pipBox.appendChild(p); this.pips.push(p); this.pipState.push(true); }
+  }
+
   /** Feedback for failed commands. */
   onResult(action: string, r: Result): void {
     if (r.ok) return;
@@ -235,6 +250,12 @@ export class Hud {
       } else if (action === 'cannon') retrigger(this.cannonBtn, 'deny');
       else if (action === 'upgrade') retrigger(this.panel.root, 'deny');
       retrigger(this.moneyEl.parentElement!, 'deny');
+    } else if (r.reason === 'limit' && action === 'build') { // RunMods.padLimit (Budget mutator)
+      this.hooks.ui('deny');
+      for (const [, c] of this.cards) retrigger(c.btn, 'deny');
+    } else if (r.reason === 'disabled') { // RunMods.cannonEnabled false (No Bastion mutator)
+      this.hooks.ui('deny');
+      retrigger(this.cannonBtn, 'deny');
     } else if (r.reason === 'cooldown' && (action === 'orbital' || action === 'overcharge')) {
       this.hooks.ui('deny');
       retrigger(action === 'orbital' ? this.orb.btn : this.over.btn, 'deny');
@@ -307,25 +328,26 @@ export class Hud {
     }
     this.moneyTxt.set(String(this.moneyShown));
     this.coreTxt.set(String(s.coreHp));
-    for (let i = 0; i < 20; i++) {
+    this.ensurePips(s.mods.startCore);
+    for (let i = 0; i < this.pips.length; i++) {
       const on = i < s.coreHp;
       if (on !== this.pipState[i]) { this.pipState[i] = on; this.pips[i]!.classList.toggle('off', !on); }
     }
-    this.coreBlock.classList.toggle('low', s.coreHp <= 5);
+    this.coreBlock.classList.toggle('low', s.coreHp <= Math.ceil(s.mods.startCore / 4)); // 5 of 20
     this.waveNum.set(String(s.wave).padStart(2, '0'));
-    this.waveOf.set(s.endless ? 'ENDLESS' : `/ ${FINAL_WAVE}`);
+    this.waveOf.set(s.endless ? 'ENDLESS' : `/ ${finalWaveOf(s)}`);
     this.stormFlag.set(s.storm);
 
     // ring timer
     const counting = s.countdown > 0 && (s.phase === 'playing' || s.phase === 'countdown');
-    const total = s.phase === 'countdown' ? PREGAME_COUNTDOWN : NEXT_WAVE_TIMER;
+    const total = s.phase === 'countdown' ? pregameCountdown(s.config) : nextWaveTimer(s);
     const frac = counting ? Math.max(0, Math.min(1, s.countdown / total)) : 0;
     const q = Math.round(frac * 200);
     if (q !== this.ringLast) { this.ringLast = q; this.ring.setAttribute('stroke-dashoffset', String(RING_C * (1 - frac))); }
     this.ringTxt.set(counting ? String(Math.ceil(s.countdown)) : s.phase === 'playing' ? '—' : '');
     this.callBtn.disabled = !counting && s.phase !== 'menu';
     this.callFlag.set(counting);
-    this.callTxt.set(s.phase === 'countdown' ? 'GO' : counting ? `CALL +${earlyCallBonus(s.countdown)}` : 'CALL');
+    this.callTxt.set(s.phase === 'countdown' ? 'GO' : counting ? `CALL +${earlyCallBonus(s, s.countdown)}` : 'CALL');
 
     this.speedTxt.set(`${this.game.loop.speed}×`);
     this.pauseFlag.set(this.game.loop.paused);
@@ -336,21 +358,23 @@ export class Hud {
     }
 
     for (const [type, c] of this.cards) {
-      c.poor.set(TURRETS[type].levels[0].cost > s.money);
+      const cost = buildCost(s, type); // mods: buildCostMult (run price, not the table price)
+      c.cost.set(String(cost));
+      c.poor.set(cost > s.money);
       c.armed.set(ui.armed === type);
     }
 
     // abilities
     const a = s.abilities;
-    this.ability(this.orb, a.orbital.cd, ORBITAL.cooldown, ui.targeting === 'orbital');
-    this.ability(this.over, a.overcharge.cd, OVERCHARGE.cooldown, a.overcharge.activeT > 0);
+    this.ability(this.orb, a.orbital.cd, orbitalCooldown(s), ui.targeting === 'orbital');
+    this.ability(this.over, a.overcharge.cd, overchargeCooldown(s), overchargeActive(s));
     const next = CANNON_LEVELS[a.cannon.level];
-    const ckey = `${a.cannon.level}|${next ? next.cost <= s.money : 'max'}`;
+    const ckey = `${a.cannon.level}|${next ? next.cost <= s.money : 'max'}|${s.mods.cannonEnabled}`;
     if (ckey !== this.cannonLast) {
       this.cannonLast = ckey;
       this.cannonPips.innerHTML = [1, 2, 3].map((i) => `<i class="${i <= a.cannon.level ? 'on' : ''}"></i>`).join('');
       this.cannonTxt.set(next ? `▲ ${next.cost}` : 'MAX');
-      this.cannonBtn.disabled = !next;
+      this.cannonBtn.disabled = !next || !s.mods.cannonEnabled;
       this.cannonBtn.classList.toggle('poor', !!next && next.cost > s.money);
     }
 

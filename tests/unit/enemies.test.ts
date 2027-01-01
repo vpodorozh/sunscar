@@ -1,9 +1,9 @@
 import { describe, expect, it } from 'vitest';
+import type { LaneId } from '../../src/sim/types';
 import {
   AIR_OFFSET, ENEMY_CAP, FINAL_WAVE, GROUND_OFFSET, NEXT_WAVE_TIMER, STORM_RANGE_MULT,
 } from '../../src/sim/constants';
 import { ENEMIES, ENEMY_TYPES, hpMult } from '../../src/sim/data/enemies';
-import { LANES, LANE_IDS } from '../../src/sim/data/map';
 import { ENDLESS, ELDER_HP_SCALE, VETERAN_HP_SCALE, YOUNG_HP_SCALE, WAVES, clearBonus } from '../../src/sim/data/waves';
 import { callNextWave, continueEndless, startGame } from '../../src/sim/commands';
 import { spawnEnemy as simSpawn } from '../../src/sim/enemies';
@@ -11,7 +11,8 @@ import { createGame } from '../../src/sim/state';
 import { budget, generateEndlessWave, getWaveDef, isBossWave, startNextWave, updateSpawners } from '../../src/sim/waves';
 import { effectiveRange, turretStats } from '../../src/sim/turrets';
 import type { GameState, WaveGroup } from '../../src/sim/types';
-import { arena, ofType, originTurret, spawnEnemy, stepN } from './helpers';
+import { LANES, arena, ofType, originTurret, spawnEnemy, stepN } from './helpers';
+const LANE_IDS: LaneId[] = ['A', 'B', 'N', 'S'];
 
 const playing = (seed = 1): GameState => {
   const s = createGame({ seed });

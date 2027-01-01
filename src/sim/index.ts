@@ -1,12 +1,16 @@
 // Public sim API.
 export * from './types';
 export * from './constants';
+export * from './ids';
 export { createGame } from './state';
 export { step, processDeaths } from './step';
 export * from './commands';
 export { turretStats, effectiveRange } from './turrets';
-export { upgradeCost, sellValue, branchCost, earlyCallBonus } from './economy';
+export { upgradeCost, sellValue, branchCost, buildCost, earlyCallBonus } from './economy';
 export { toSnapshot } from './snapshot';
 export { drainEvents } from './events';
 export { createBot, botTick } from './bot';
-export { getWaveDef, isBossWave } from './waves';
+export { getWaveDef, waveDefFor, isBossWave, nextWaveTimer } from './waves';
+export { mapOf, getMap, isMapRegistered, registeredMaps, type CompiledMap } from './map';
+export { buildMods, identityMods } from './mods';
+export { WAVE_CLEAN, WAVE_LEAKED, WAVE_BOSS, WAVE_FELL } from './waveLog';

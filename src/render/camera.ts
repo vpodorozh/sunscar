@@ -2,6 +2,8 @@
 // Shake (rotational + translational) and a spring "kick" are applied additively after the rig.
 import * as THREE from 'three';
 import type { ShakeOffsets } from '../fx/shake';
+import { CAMERA_PAN_INSET, getMap, playBoxOf } from '../sim/map';
+import type { MapDef } from '../sim/types';
 
 const PITCH = THREE.MathUtils.degToRad(52);
 const DEFAULT_FOCUS = new THREE.Vector2(-6, 0);
@@ -11,18 +13,12 @@ const BASE_FOV = 40;
 const MIN_DIST = 35;
 const FIT_MAX_DIST = 600;
 
-/** Ground box that must be visible at the default framing: all lane entrances + the fortress (MOBILE §A3). */
-export const PLAY_BOX = { minX: -60, maxX: 64, minZ: -33, maxZ: 33 };
 /**
- * Outline that must stay on screen: the far-end corners of PLAY_BOX, the wide pad field, then tapering to the
- * fortress (the empty desert corners beside the fortress are allowed to crop, which matters in portrait).
+ * Outline that must stay on screen at the default framing comes from the map (MapDef.cameraHull, MOBILE §A3); the
+ * play box is its bbox (playBoxOf). Default hull: The Scar's, until CameraRig.setMap().
  */
-export const PLAY_HULL: readonly [number, number][] = [
-  [PLAY_BOX.minX, PLAY_BOX.minZ], [PLAY_BOX.minX, PLAY_BOX.maxZ],
-  [-12, PLAY_BOX.minZ], [-12, PLAY_BOX.maxZ],
-  [32, -24], [32, 24],
-  [PLAY_BOX.maxX, -12], [PLAY_BOX.maxX, 12],
-];
+export type Hull = readonly (readonly [number, number])[];
+const DEFAULT_HULL: Hull = getMap('scar').cameraHull;
 /** Portrait yaw: camera behind the fortress (+x), so the fortress sits at the bottom of the screen. */
 export const PORTRAIT_YAW = Math.PI / 2;
 
@@ -56,6 +52,20 @@ export class CameraRig {
   /** Set by player pan/zoom/rotate; cleared by reset(). While set, viewport changes do not refit. */
   moved = false;
   private fitted = false;
+  /** Framing outline + pan clamp of the current map. */
+  private hull: Hull = DEFAULT_HULL;
+  private panBox = { minX: -60, maxX: 60, minZ: -40, maxZ: 40 };
+
+  /** Use a map's camera hull and pan clamp. The next frame() refits (and applies unless the player moved). */
+  setMap(map: MapDef): void {
+    this.hull = map.cameraHull;
+    const b = map.bounds;
+    this.panBox = {
+      minX: b.min.x + CAMERA_PAN_INSET, maxX: b.max.x - CAMERA_PAN_INSET,
+      minZ: b.min.z + CAMERA_PAN_INSET, maxZ: b.max.z - CAMERA_PAN_INSET,
+    };
+    this.moved = false;
+  }
 
   reset(): void {
     const f = this.framing;
@@ -73,7 +83,7 @@ export class CameraRig {
   frame(viewW: number, viewH: number, insets: Insets = NO_INSETS): boolean {
     const portrait = viewW / Math.max(1, viewH) < 1;
     const flipped = this.fitted && portrait !== this.framing.portrait;
-    this.framing = fitFraming(viewW, viewH, insets, portrait);
+    this.framing = fitFraming(viewW, viewH, insets, portrait, this.hull);
     this.maxDistance = Math.max(120, this.framing.distance * 1.15);
     const apply = !this.fitted || flipped || !this.moved;
     if (apply) {
@@ -94,8 +104,8 @@ export class CameraRig {
 
   /** Pan by a world-space XZ delta (ground-anchored touch pan). */
   panWorld(dx: number, dz: number): void {
-    this.focus.x = THREE.MathUtils.clamp(this.focus.x + dx, -60, 60);
-    this.focus.y = THREE.MathUtils.clamp(this.focus.y + dz, -40, 40);
+    this.focus.x = THREE.MathUtils.clamp(this.focus.x + dx, this.panBox.minX, this.panBox.maxX);
+    this.focus.y = THREE.MathUtils.clamp(this.focus.y + dz, this.panBox.minZ, this.panBox.maxZ);
     this.moved = true;
   }
 
@@ -222,12 +232,10 @@ function placeCamera(cam: THREE.PerspectiveCamera, fx: number, fz: number, yaw: 
   cam.updateMatrixWorld();
 }
 
-const CORNERS = PLAY_HULL;
-
-/** Pixel bbox of the play box corners for a camera; null if a corner is behind the camera. */
-function cornerBox(cam: THREE.PerspectiveCamera, w: number, h: number): { l: number; r: number; t: number; b: number } | null {
+/** Pixel bbox of the hull points for a camera; null if a point is behind the camera. */
+function cornerBox(cam: THREE.PerspectiveCamera, w: number, h: number, hull: Hull): { l: number; r: number; t: number; b: number } | null {
   let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
-  for (const [x, z] of CORNERS) {
+  for (const [x, z] of hull) {
     fitV.set(x, 0, z).project(cam);
     if (fitV.z >= 1) return null;
     const px = (fitV.x * 0.5 + 0.5) * w;
@@ -237,13 +245,13 @@ function cornerBox(cam: THREE.PerspectiveCamera, w: number, h: number): { l: num
   return { l, r, t, b };
 }
 
-/** Project every PLAY_HULL point for a framing (tests + debugging). */
-export function projectPlayHull(f: Framing, w: number, h: number): { x: number; y: number }[] {
+/** Project every hull point for a framing (tests + debugging). */
+export function projectPlayHull(f: Framing, w: number, h: number, hull: Hull = DEFAULT_HULL): { x: number; y: number }[] {
   fitCam.aspect = w / Math.max(1, h);
   fitCam.fov = BASE_FOV;
   fitCam.updateProjectionMatrix();
   placeCamera(fitCam, f.focusX, f.focusZ, f.yaw, f.distance);
-  return CORNERS.map(([x, z]) => {
+  return hull.map(([x, z]) => {
     fitV.set(x, 0, z).project(fitCam);
     return { x: (fitV.x * 0.5 + 0.5) * w, y: (-fitV.y * 0.5 + 0.5) * h };
   });
@@ -253,7 +261,7 @@ export function projectPlayHull(f: Framing, w: number, h: number): { x: number; 
  * Solve the default framing: bisection on distance; at each distance the focus is shifted (a few fixed-point
  * iterations) so the corner bbox is centred in the unobstructed rect.
  */
-export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean): Framing {
+export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean, hull: Hull = DEFAULT_HULL): Framing {
   w = Math.max(1, w); h = Math.max(1, h);
   const yaw = portrait ? PORTRAIT_YAW : 0;
   // unobstructed rect; never let insets eat more than 70 % of an axis
@@ -266,7 +274,8 @@ export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean)
   fitCam.aspect = w / h;
   fitCam.fov = BASE_FOV;
   fitCam.updateProjectionMatrix();
-  const cx0 = (PLAY_BOX.minX + PLAY_BOX.maxX) / 2;
+  const playBox = playBoxOf({ cameraHull: hull });
+  const cx0 = (playBox.minX + playBox.maxX) / 2;
   const cz0 = 0;
   // camera-right / camera-down (toward the camera) ground axes for this yaw
   const rx = Math.cos(yaw), rz = -Math.sin(yaw);
@@ -277,7 +286,7 @@ export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean)
     let box = null as ReturnType<typeof cornerBox>;
     for (let i = 0; i < 6; i++) {
       placeCamera(fitCam, fx, fz, yaw, dist);
-      box = cornerBox(fitCam, w, h);
+      box = cornerBox(fitCam, w, h, hull);
       if (!box) return { fits: false, fx, fz };
       const ex = (box.l + box.r) / 2 - rcx;
       const ey = (box.t + box.b) / 2 - rcy;
@@ -288,7 +297,7 @@ export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean)
       fz += (ex * rz + (ey * dz) / Math.sin(PITCH)) * upp;
     }
     placeCamera(fitCam, fx, fz, yaw, dist);
-    box = cornerBox(fitCam, w, h);
+    box = cornerBox(fitCam, w, h, hull);
     const fits = !!box && box.l >= rl + margin && box.r <= rr - margin && box.t >= rt + margin && box.b <= rb - margin;
     return { fits, fx, fz };
   };

@@ -274,7 +274,7 @@ describe('mortar', () => {
   it('predictPosition follows the lane and includes the lateral offset', () => {
     const s = arena();
     const e = spawnEnemy(s, 'raider', 'A', 5, { offset: 1 });
-    const p = predictPosition(e, 2);
+    const p = predictPosition(s, e, 2);
     expect(p.x).toBeCloseTo(-60 + 5 + ENEMIES.raider.speed * 2);
     expect(p.z).toBeCloseTo(-27);
   });

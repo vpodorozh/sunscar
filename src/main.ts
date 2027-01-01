@@ -22,8 +22,11 @@ import { ProjectileViews } from './render/projectileViews';
 import { createRenderer } from './render/renderer';
 import { TurretViews } from './render/turretViews';
 import { FOG_CLEAR, FOG_COLOR, FOG_STORM, FOG_STORM_COLOR, buildWorld } from './render/world';
-import { CANNON_LEVELS, ORBITAL } from './sim/data/abilities';
+import { cannonCooldown, orbitalRadius } from './sim/abilities';
+import { STORM_RANGE_MULT } from './sim/constants';
+import { CANNON_LEVELS } from './sim/data/abilities';
 import { TURRETS } from './sim/data/turrets';
+import { mapOf } from './sim/map';
 import { effectiveRange, turretStats } from './sim/turrets';
 import { Hud } from './ui/hud';
 
@@ -52,7 +55,8 @@ if (!preset.bloom) gfx.setBloom(false);
 if (!preset.grain) gfx.setGrain(false);
 
 const rig = new CameraRig();
-const world = buildWorld({ shadowMapSize: preset.shadowMapSize });
+rig.setMap(mapOf(game.state));
+const world = buildWorld(mapOf(game.state), { shadowMapSize: preset.shadowMapSize });
 const scene = world.scene;
 if (!preset.shadows) gfx.setShadows(false, scene);
 const turretViews = new TurretViews(scene);
@@ -140,11 +144,22 @@ const hud = new Hud(hudRoot, overlay, game, {
   ui: (kind) => audio.ui(kind),
 });
 game.onResult = (a, r) => hud.onResult(a, r);
+const pads = new PadStates(world, game);
+/** Swap the map-dependent world (terrain, props, pads, fortress placement, camera hull) for the current run's map. */
+const rebuildWorld = () => {
+  const map = mapOf(game.state);
+  world.setMap(map);
+  pads.onMapChanged();
+  rig.setMap(map);
+  rig.frame(window.innerWidth, window.innerHeight, readInsets());
+  rig.reset();
+  rig.apply();
+};
 game.onRestart = () => {
   turretViews.clear(); enemyViews.clear(); projectileViews.clear(); juice.clear(); hitstop.reset(); audio.reset(); hud.reset();
   trauma.trauma = 0;
+  if (mapOf(game.state).id !== world.mapId) rebuildWorld(); // PHASE2 §A.2: a new run on another map
 };
-const pads = new PadStates(world, game);
 
 // perf tracking
 let fps = 60;
@@ -167,6 +182,12 @@ const hook = installDebugHook(game, errors, (x, y, z) => rig.worldToScreen(x, y,
 if (params.test || params.debug) {
   (window as unknown as { __quality: QualityLadder; __rig: CameraRig }).__quality = quality;
   (window as unknown as { __rig: CameraRig }).__rig = rig;
+  // P2-A render smoke: force the map rebuild path and read GPU geometry count (tests/e2e/p2-a-map.spec.ts)
+  (window as unknown as { __world: { rebuild(): void; geometries(): number; mapId(): string } }).__world = {
+    rebuild: rebuildWorld,
+    geometries: () => renderer.info.memory.geometries,
+    mapId: () => world.mapId,
+  };
 }
 
 // ── features: init ── (src/app/features/*.ts, OVERVIEW C-1; no other package edits main.ts in phase 1)
@@ -222,7 +243,10 @@ function frame(now: number): void {
   const events = game.frame(realDt);
   const s = game.state;
 
-  for (const e of events) if (e.t === 'cannonFire') cannonYaw = Math.atan2(e.tx - 50, e.tz - 0);
+  const runMap = mapOf(s);
+  for (const e of events) {
+    if (e.t === 'cannonFire') cannonYaw = Math.atan2(e.tx - runMap.cannonMuzzle.x, e.tz - runMap.cannonMuzzle.z) - runMap.fortress.yaw;
+  }
   juice.handle(events, s);
   hud.handle(events);
   audioView.state = s;
@@ -254,7 +278,7 @@ function frame(now: number): void {
   } else if (previewPad !== null && ui.armed && s.pads[previewPad]!.turretId === null) {
     const p = s.pads[previewPad]!;
     const st = TURRETS[ui.armed].levels[0];
-    overlays.setRange(p.x, p.z, st.range * (s.storm ? 0.85 : 1), st.minRange ?? 0);
+    overlays.setRange(p.x, p.z, st.range * (s.storm ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult, st.minRange ?? 0);
     turretViews.setGhost(ui.armed, p.x, p.z, time);
   } else {
     overlays.setRange(0, 0, null);
@@ -262,11 +286,11 @@ function frame(now: number): void {
   }
   const g = input.ground;
   const playing = s.phase === 'playing' || s.phase === 'countdown';
-  if (ui.targeting === 'orbital' && g) overlays.setOrbital(g.x, g.z, ORBITAL.radius);
+  if (ui.targeting === 'orbital' && g) overlays.setOrbital(g.x, g.z, orbitalRadius(s));
   else overlays.setOrbital(0, 0, null);
-  if (g && playing && ui.targeting === null && ui.armed === null && ui.hoverPad === null) {
+  if (g && playing && s.mods.cannonEnabled && ui.targeting === null && ui.armed === null && ui.hoverPad === null) {
     const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
-    overlays.setCannon(g.x, g.z, lv.splash, 1 - s.abilities.cannon.cd / lv.cooldown);
+    overlays.setCannon(g.x, g.z, lv.splash, 1 - s.abilities.cannon.cd / cannonCooldown(s));
   } else overlays.setCannon(0, 0, null, 1);
   if (!input.touch) canvas.style.cursor = ui.targeting || (g && playing && ui.hoverPad === null) ? 'crosshair' : ui.hoverPad !== null ? 'pointer' : 'default';
 

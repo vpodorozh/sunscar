@@ -1,7 +1,7 @@
 // Target candidate filtering and target modes (DESIGN §4.2).
 import { ENEMIES } from './data/enemies';
-import { LANES } from './data/map';
 import { TURRETS } from './data/turrets';
+import { laneOf } from './map';
 import { dist2 } from './math';
 import type { Enemy, GameState, TargetMode, Turret, TurretLevelStats } from './types';
 
@@ -10,10 +10,10 @@ export function isTargetable(e: Enemy): boolean {
 }
 
 /** Lower is better. */
-export function modeKey(e: Enemy, mode: TargetMode, tx: number, tz: number): number {
+export function modeKey(s: GameState, e: Enemy, mode: TargetMode, tx: number, tz: number): number {
   switch (mode) {
-    case 'first': return LANES[e.lane].length - e.dist;
-    case 'last': return -(LANES[e.lane].length - e.dist);
+    case 'first': return laneOf(s, e.lane).length - e.dist;
+    case 'last': return -(laneOf(s, e.lane).length - e.dist);
     case 'strongest': return -(e.hp + e.shield);
     case 'weakest': return e.hp + e.shield;
     case 'closest': return dist2(tx, tz, e.x, e.z);
@@ -48,7 +48,7 @@ export function findTarget(s: GameState, t: Turret, stats: TurretLevelStats, ran
     const flying = ENEMIES[e.type].flying;
     if (flying ? !def.canHitAir : !def.canHitGround) continue;
     if (!inRange(t, e, range, minR)) continue;
-    const k = modeKey(e, mode, t.x, t.z);
+    const k = modeKey(s, e, mode, t.x, t.z);
     if (def.airFirst && flying) {
       if (better(e, k, bestAir, bestAirK)) { bestAir = e; bestAirK = k; }
     } else if (better(e, k, best, bestK)) {
@@ -69,7 +69,7 @@ export function findTargets(s: GameState, t: Turret, stats: TurretLevelStats, ra
     const flying = ENEMIES[e.type].flying;
     if (flying ? !def.canHitAir : !def.canHitGround) continue;
     if (!inRange(t, e, range, minR)) continue;
-    cands.push({ e, k: modeKey(e, t.mode, t.x, t.z), air: def.airFirst && flying ? 0 : 1 });
+    cands.push({ e, k: modeKey(s, e, t.mode, t.x, t.z), air: def.airFirst && flying ? 0 : 1 });
   }
   cands.sort((a, b) => a.air - b.air || a.k - b.k || a.e.id - b.e.id);
   return cands.slice(0, max).map((c) => c.e);

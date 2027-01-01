@@ -1,6 +1,5 @@
-// Structural constants and rule parameters (balance tables live in ./data).
-import type { Vec2 } from './types';
-
+// Rule parameters (balance tables live in ./data; map geometry in ./data/maps). Values that difficulty, mutators or
+// perks change are the identity defaults of RunMods (sim/mods.ts).
 export const FIXED_DT = 1 / 60;
 export const START_MONEY = 250;
 export const START_CORE = 20;
@@ -10,6 +9,7 @@ export const EARLY_CALL_PER_SECOND = 3;
 export const EARLY_CALL_CD_FACTOR = 0.5;
 export const SELL_REFUND = 0.7;
 export const ENEMY_CAP = 350;
+/** Identity value of RunMods.finalWave (Siege length). Sim code reads s.mods.finalWave, never this. */
 export const FINAL_WAVE = 20;
 
 export const STORM_RANGE_MULT = 0.85;
@@ -32,12 +32,6 @@ export const COMBO_CALLOUTS: Record<number, string> = { 5: 'SHREDDING', 10: 'RAM
 export const GROUND_OFFSET = 1.6;
 export const AIR_OFFSET = 3;
 
-export const GATE: Vec2 = { x: 46, z: 0 };
-export const CORE: Vec2 = { x: 52, z: 0 };
-export const FORTRESS_MIN: Vec2 = { x: 46, z: -10 };
-export const FORTRESS_MAX: Vec2 = { x: 62, z: 10 };
-export const CANNON_MUZZLE = { x: 50, y: 14, z: 0 };
-export const PLAY_MIN: Vec2 = { x: -64, z: -44 };
-export const PLAY_MAX: Vec2 = { x: 64, z: 44 };
+// Map geometry (gate, core, fortress, cannon muzzle, play bounds, lanes, pads) lives in sim/data/maps (MapDef).
 
 export const PAD_PICK_RADIUS = 3.5;

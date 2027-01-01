@@ -5,9 +5,9 @@
 //   affordable, Orbital on a cluster. A prompt auto-hides after 8 s and may come back once later.
 // The coach stays out of scripted sessions (`?test`, seeded/tuned URLs, autoplay) unless `?coach=1`; `?coach=0` turns
 // it off entirely. URL flags are read locally (PHASE1: P1-B adds nothing to params.ts).
-import { densestCluster, BOT_BUILD_ORDER } from '../../sim/bot';
-import { TURRETS, TURRET_TYPES } from '../../sim/data/turrets';
-import { upgradeCost } from '../../sim/economy';
+import { botPlan, densestCluster } from '../../sim/bot';
+import { TURRET_TYPES } from '../../sim/data/turrets';
+import { buildCost, upgradeCost } from '../../sim/economy';
 import type { GameEvent, GameState } from '../../sim/types';
 import { CoachLayer, type GhostId, type Point } from '../../ui/coach';
 import type { AppContext, Feature } from '../features';
@@ -46,7 +46,10 @@ export function coachMode(params: Params, search: string): { prompts: boolean; o
   if (v === '0') return { prompts: false, opening: false };
   if (v === '1') return { prompts: true, opening: true };
   const scripted = params.test || params.autoplay || params.autostart;
-  const tuned = params.seedGiven || params.wave !== null || params.money !== null || params.god;
+  const tuned = params.seedGiven || params.wave !== null || params.money !== null || params.god
+    // phase-2 run options / shared runs reproduce a specific run: no opening (its free turrets would change it)
+    || params.code !== null || params.daily !== null || params.map !== null || params.length !== null
+    || params.difficulty !== null || params.mutators.length > 0;
   return { prompts: !scripted, opening: !scripted && !tuned };
 }
 
@@ -58,9 +61,9 @@ export function isReturningPlayer(ctx: Pick<AppContext, 'profile'>): boolean {
   return hasResumableRun(ctx) || hasAnyBest(ctx);
 }
 
-function cheapestTurret(): number {
+function cheapestTurret(s: GameState): number {
   let c = Infinity;
-  for (const t of TURRET_TYPES) c = Math.min(c, TURRETS[t].levels[0].cost);
+  for (const t of TURRET_TYPES) c = Math.min(c, buildCost(s, t));
   return c;
 }
 
@@ -82,7 +85,6 @@ function init(ctx: AppContext): void {
 
   const layer = new CoachLayer(ctx.hudRoot);
   const orbBtn = ctx.hudRoot.querySelector<HTMLElement>('[data-testid="ability-orbital"]');
-  const minCost = cheapestTurret();
   const markDone = (k: keyof CoachDone) => {
     if (!coach.get().done[k]) coach.update((c) => { c.done[k] = true; });
   };
@@ -132,8 +134,8 @@ function init(ctx: AppContext): void {
   /** Where a prompt would point right now, or null when its condition does not hold. */
   const target = (p: Prompt, s: GameState): Point | null => {
     if (p === 'build') {
-      if (s.stats.wavesCleared < 1 || s.money < minCost) return null;
-      for (const [padId] of BOT_BUILD_ORDER) {
+      if (s.stats.wavesCleared < 1 || s.money < cheapestTurret(s)) return null;
+      for (const [padId] of botPlan(s)) {
         const pad = s.pads[padId];
         if (pad && pad.turretId === null) return rig.project(pad.x, 0.35, pad.z, pt) ? (pads.setHint(padId), { ...pt }) : null;
       }
@@ -141,7 +143,7 @@ function init(ctx: AppContext): void {
     }
     if (p === 'upgrade') {
       for (const t of s.turrets) {
-        const c = upgradeCost(t);
+        const c = upgradeCost(s, t);
         if (c !== null && c <= s.money) return rig.project(t.x, 2.6, t.z, pt) ? { ...pt } : null;
       }
       return null;

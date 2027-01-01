@@ -1,8 +1,8 @@
 // Next-wave composition (HUD icons + counts) and in-world lane-entrance holograms.
 import { ENEMIES } from '../sim/data/enemies';
-import { LANE_POINTS } from '../sim/data/map';
-import { FINAL_WAVE } from '../sim/constants';
-import { getWaveDef, isBossWave } from '../sim/waves';
+import { mapOf, type CompiledMap } from '../sim/map';
+import { finalWaveOf } from '../sim/score';
+import { isBossWave, scaledCount, waveDefFor } from '../sim/waves';
 import type { EnemyType, GameState, LaneId } from '../sim/types';
 import { el } from './dom';
 import { ENEMY_ICON, GLYPH } from './icons';
@@ -28,47 +28,57 @@ export class WavePreview {
     this.list = el('div', { class: 'wlist' });
     this.root.append(this.list);
     this.holoLayer = el('div', { class: 'holo-layer' });
-    const entr: Record<LaneId, { x: number; z: number }> = {
-      A: { x: LANE_POINTS.A[0]!.x + 4, z: LANE_POINTS.A[0]!.z },
-      B: { x: LANE_POINTS.B[0]!.x + 4, z: LANE_POINTS.B[0]!.z },
-      N: { x: LANE_POINTS.N[0]!.x + 8, z: LANE_POINTS.N[0]!.z },
-      S: { x: LANE_POINTS.S[0]!.x + 8, z: LANE_POINTS.S[0]!.z },
-    };
     for (const lane of ['A', 'B', 'N', 'S'] as LaneId[]) {
       const node = el('div', { class: `holo ${lane === 'N' || lane === 'S' ? 'air' : ''} hidden` });
       this.holoLayer.append(node);
-      this.holos.push({ lane, node, x: entr[lane].x, z: entr[lane].z, key: '' });
+      this.holos.push({ lane, node, x: 0, z: 0, key: '' });
+    }
+  }
+
+  private mapId = '';
+
+  /** Hologram anchors: just inside each lane's entrance (ground +4, air +8 along x), per map. */
+  private placeHolos(map: CompiledMap): void {
+    this.mapId = map.id;
+    for (const h of this.holos) {
+      const p = map.lanes[h.lane]?.[0];
+      h.x = p ? p.x + (map.airLanes.includes(h.lane) ? 8 : 4) : 0;
+      h.z = p ? p.z : 0;
+      h.key = '';
     }
   }
 
   /** Wave number whose composition should be previewed (the next one to start). */
   private nextWave(s: GameState): number | null {
     if (s.phase === 'menu' || s.phase === 'won' || s.phase === 'lost') return s.phase === 'menu' ? 1 : null;
-    if (!s.endless && s.wave >= FINAL_WAVE) return null;
+    if (!s.endless && s.wave >= finalWaveOf(s)) return null;
     return s.wave + 1;
   }
 
   update(s: GameState): void {
+    const map = mapOf(s);
+    if (map.id !== this.mapId) { this.placeHolos(map); this.key = ''; }
     const w = this.nextWave(s);
     const show = w !== null && (s.countdown > 0 || s.phase === 'menu');
-    const key = show ? `${w}:${s.config.opening ?? ''}` : '';
+    const key = show ? `${w}:${s.seed}:${s.config.opening ?? ''}:${(s.config.mutators ?? []).join(',')}:${s.mods.enemyCountMult}` : '';
     if (key !== this.key) {
       this.key = key;
       this.root.classList.toggle('hidden', !show);
       const perLane: Record<LaneId, Map<EnemyType, number>> = { A: new Map(), B: new Map(), N: new Map(), S: new Map() };
       if (show && w !== null) {
-        const def = getWaveDef(s.seed, w, s.config); // the first-run opening replaces wave 1
+        const def = waveDefFor(s, w); // the first-run opening replaces wave 1; mutators transform it
         const counts = new Map<EnemyType, number>();
         for (const g of def.groups) {
-          counts.set(g.type, (counts.get(g.type) ?? 0) + g.count);
-          for (let i = 0; i < g.count; i++) {
+          const n = scaledCount(s, g.count); // mods: enemyCountMult
+          counts.set(g.type, (counts.get(g.type) ?? 0) + n);
+          for (let i = 0; i < n; i++) {
             const lane = g.lanes[i % g.lanes.length]!;
             perLane[lane].set(g.type, (perLane[lane].get(g.type) ?? 0) + 1);
           }
         }
         const boss = isBossWave(def);
         this.root.classList.toggle('boss', boss);
-        this.list.innerHTML = (def.storm ? `<span class="wi storm" title="Sandstorm: ranges −15%">${GLYPH.storm}</span>` : '')
+        this.list.innerHTML = (def.storm || s.mods.stormAlways ? `<span class="wi storm" title="Sandstorm: ranges −15%">${GLYPH.storm}</span>` : '')
           + ORDER.filter((t) => counts.has(t)).map((t) =>
             `<span class="wi ${shapeClass(t)}" title="${t}" data-enemy="${t}" role="img" aria-label="${counts.get(t)} ${t}">${ENEMY_ICON[t]}<b class="num">${counts.get(t)}</b></span>`).join('');
       }

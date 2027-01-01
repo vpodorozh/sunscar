@@ -1,12 +1,12 @@
 import { describe, expect, it } from 'vitest';
-import { COMBO_CALLOUTS, COMBO_TIERS, COMBO_WINDOW, PLAY_MAX, PLAY_MIN, SPLASH_EDGE } from '../../src/sim/constants';
+import { COMBO_CALLOUTS, COMBO_TIERS, COMBO_WINDOW, SPLASH_EDGE } from '../../src/sim/constants';
 import { CANNON_FLIGHT_TIME, CANNON_LEVELS, ORBITAL, OVERCHARGE } from '../../src/sim/data/abilities';
 import { ENEMIES, ENEMY_TYPES } from '../../src/sim/data/enemies';
 import { comboBonus, comboTier, registerKill, updateCombo } from '../../src/sim/combo';
 import { castOrbital, castOvercharge, fireCannon, upgradeCannon } from '../../src/sim/commands';
 import { processDeaths } from '../../src/sim/step';
 import { drainEvents } from '../../src/sim/events';
-import { arena, ofType, spawnEnemy, stepN } from './helpers';
+import { SCAR, arena, ofType, spawnEnemy, stepN } from './helpers';
 
 const big = { hp: 1e6, maxHp: 1e6, stunT: 1e9 };
 
@@ -35,7 +35,7 @@ describe('Bastion Cannon', () => {
     expect(fireCannon(s, NaN, 0)).toEqual({ ok: false, reason: 'invalid' });
     expect(fireCannon(s, 0, Infinity)).toEqual({ ok: false, reason: 'invalid' });
     expect(fireCannon(s, 1e9, -1e9).ok).toBe(true);
-    expect(s.projectiles[0]).toMatchObject({ tx: PLAY_MAX.x, tz: PLAY_MIN.z });
+    expect(s.projectiles[0]).toMatchObject({ tx: SCAR.bounds.max.x, tz: SCAR.bounds.min.z });
   });
 
   it('upgrade costs and levels; maxLevel at the top; shots use the new level', () => {

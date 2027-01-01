@@ -1,9 +1,10 @@
 // createGame(config): initial state.
-import { START_CORE, START_MONEY, FINAL_WAVE, PREGAME_COUNTDOWN } from './constants';
-import { PAD_POSITIONS } from './data/map';
+import { PREGAME_COUNTDOWN, START_MONEY } from './constants';
 import { OPENING } from './data/opening';
 import { TURRETS } from './data/turrets';
 import { startMoneyForWave } from './economy';
+import { getMap } from './map';
+import { buildMods } from './mods';
 import { getWaveDef } from './waves';
 import type { GameConfig, GameState, Turret } from './types';
 
@@ -17,16 +18,22 @@ export function pregameCountdown(config: GameConfig): number {
   return openingActive(config) ? OPENING.countdown : PREGAME_COUNTDOWN;
 }
 
-/** Opening turrets: free (spent 0 → sell for 0), placed silently (no `build` event, no money change). */
+/** Yaw (atan2(dx, dz)) from a point toward the map's first gate: initial aim of a new turret. */
+export function gateAim(s: GameState, x: number, z: number): number {
+  const g = getMap(s.config.map).gates[0]!;
+  return Math.atan2(g.x - x, g.z - z);
+}
+
+/** Opening turrets (MapDef.opening): free (spent 0 → sell for 0), placed silently (no `build` event, no money change). */
 function placeOpeningTurrets(s: GameState): void {
-  for (const [padId, type] of OPENING.turrets) {
+  for (const [padId, type] of getMap(s.config.map).opening) {
     const pad = s.pads[padId];
     if (!pad || pad.turretId !== null) continue;
     const def = TURRETS[type];
     const t: Turret = {
       id: s.nextId++, padId, type, level: 1, branch: null, mode: def.defaultMode,
       cooldown: 0, stunT: 0, spent: 0, targetId: -1, rampHits: 0, rampTarget: -1, spin: 0, idleT: 0, pulseT: 0,
-      aim: Math.atan2(46 - pad.x, 0 - pad.z), x: pad.x, z: pad.z,
+      aim: gateAim(s, pad.x, pad.z), x: pad.x, z: pad.z,
     };
     s.turrets.push(t);
     pad.turretId = t.id;
@@ -36,17 +43,25 @@ function placeOpeningTurrets(s: GameState): void {
 export function createGame(config: GameConfig): GameState {
   const seed = config.seed | 0;
   const startWave = Math.max(1, Math.floor(config.startWave ?? 1));
-  const money = config.startMoney ?? (startWave > 1 ? startMoneyForWave(startWave, (w) => getWaveDef(seed, w)) : START_MONEY);
+  const mods = buildMods(config);
+  const map = getMap(config.map);
+  // mods: startMoneyMult (rounded once); an explicit config.startMoney (debug/tests) is taken as is
+  const baseMoney = startWave > 1 ? startMoneyForWave(startWave, (w) => getWaveDef(seed, w)) : START_MONEY;
+  const money = config.startMoney ?? Math.round(baseMoney * mods.startMoneyMult);
   const s: GameState = {
-    seed, rngState: seed, time: 0, tick: 0, phase: 'menu', endless: startWave > FINAL_WAVE,
-    money, coreHp: START_CORE, wave: startWave - 1, countdown: pregameCountdown(config),
+    seed, rngState: seed, time: 0, tick: 0, phase: 'menu', endless: startWave > mods.finalWave, // mods: finalWave
+    money, coreHp: mods.startCore, wave: startWave - 1, countdown: pregameCountdown(config), // mods: startCore
     spawners: [], waveRemaining: {}, storm: false,
     enemies: [], turrets: [], projectiles: [],
-    pads: PAD_POSITIONS.map((p, id) => ({ id, x: p.x, z: p.z, turretId: null })),
+    pads: map.pads.map((p, id) => ({ id, x: p.x, z: p.z, turretId: null })),
     abilities: { cannon: { level: 1, cd: 0 }, orbital: { cd: 0, pending: null }, overcharge: { cd: 0, activeT: 0 } },
     combo: { count: 0, timer: 0, best: 0 },
-    stats: { kills: 0, leaks: 0, spawned: 0, damageDealt: 0, earned: 0, earlyBonus: 0, wavesCleared: 0 },
+    stats: {
+      kills: 0, leaks: 0, spawned: 0, damageDealt: 0, earned: 0, earlyBonus: 0, wavesCleared: 0,
+      waveLog: new Array<number>(startWave - 1).fill(0),
+    },
     nextId: 1, events: [], config: { ...config, seed }, gameOverEmitted: false,
+    mods,
   };
   if (openingActive(config)) placeOpeningTurrets(s);
   return s;

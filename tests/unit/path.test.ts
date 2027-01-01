@@ -1,9 +1,15 @@
 import { describe, expect, it } from 'vitest';
-import { LANES, LANE_POINTS, PAD_POSITIONS, GROUND_LANES } from '../../src/sim/data/map';
 import { pointSegmentDistance } from '../../src/sim/math';
 import { buildPath, pointAt, normalAt } from '../../src/sim/path';
 import { createGame } from '../../src/sim/state';
-import { FORTRESS_MAX, FORTRESS_MIN } from '../../src/sim/constants';
+import type { LaneId, Vec2 } from '../../src/sim/types';
+import { LANES, SCAR } from './helpers';
+
+const LANE_POINTS = SCAR.lanes as Record<LaneId, Vec2[]>;
+const PAD_POSITIONS = SCAR.pads;
+const GROUND_LANES = SCAR.groundLanes;
+const FORTRESS_MIN = SCAR.fortress.min;
+const FORTRESS_MAX = SCAR.fortress.max;
 
 describe('path', () => {
   it('lane lengths match the spec', () => {

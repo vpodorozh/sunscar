@@ -1,14 +1,14 @@
 // Deterministic run score and grade (roadmap 1.2, PHASE1 §A.2). Pure: reads GameState only.
 //
 //   base  = W_WAVE·wavesCleared + W_CORE·core + W_EARLY·earlyBonus + W_COMBO·bestCombo + (won ? W_WIN : 0)
-//   score = round(base · scoreMult)          scoreMult = s.mods.scoreMult when present (phase 2), else 1
+//   score = round(base · scoreMult)          scoreMult = s.mods.scoreMult (difficulty × mutators, P2-B)
 //
 // Grades: S won with no leaks · A won with ≥ aCoreFrac of the starting Core · B won · C lost after clearing
 // ≥ cWaveFrac of the final wave · D otherwise. In endless (continued after a victory) the run counts as won and
 // keeps adding W_WAVE per wave; the app layer freezes the grade it showed at the moment of victory.
 import { FINAL_WAVE, START_CORE } from './constants';
 import { GRADE_RULES, GRADES, SCORE_WEIGHTS } from './data/score';
-import type { GameState } from './types';
+import type { GameState, RunMods } from './types';
 
 export type Grade = (typeof GRADES)[number];
 
@@ -22,16 +22,17 @@ export interface ScoreResult {
   won: boolean;
 }
 
-/** Phase 2 run modifiers (s.mods, OVERVIEW C-6), read defensively so phase 1 states work unchanged. */
-interface ScoreMods { scoreMult?: number; finalWave?: number; startCore?: number }
+/** Score-relevant run modifiers (s.mods, OVERVIEW C-6); a state without them (hand-built in tests) scores as identity. */
+type ScoreMods = Pick<RunMods, 'scoreMult' | 'finalWave' | 'startCore'>;
+const IDENTITY: ScoreMods = { scoreMult: 1, finalWave: FINAL_WAVE, startCore: START_CORE };
 
 function modsOf(s: GameState): ScoreMods {
-  const m = (s as GameState & { mods?: ScoreMods }).mods;
-  return m && typeof m === 'object' ? m : {};
+  return (s.mods as RunMods | undefined) ?? IDENTITY;
 }
 
+/** The run's final wave (RunMods.finalWave: Skirmish 10, Siege 20). UI reads this instead of FINAL_WAVE. */
 export function finalWaveOf(s: GameState): number {
-  return modsOf(s).finalWave ?? FINAL_WAVE;
+  return modsOf(s).finalWave;
 }
 
 /** Won: victory screen, or endless continued after a victory (a run that started past the final wave never won). */
@@ -53,12 +54,12 @@ export function computeScore(s: GameState): ScoreResult {
     win: won ? W.win : 0,
   };
   const base = parts.waves + parts.core + parts.early + parts.combo + parts.win;
-  const mult = typeof mods.scoreMult === 'number' && Number.isFinite(mods.scoreMult) ? mods.scoreMult : 1;
+  const mult = Number.isFinite(mods.scoreMult) ? mods.scoreMult : 1;
   return { score: Math.round(base * mult), grade: gradeOf(s, won, core, mods), parts, won };
 }
 
 function gradeOf(s: GameState, won: boolean, core: number, mods: ScoreMods): Grade {
-  const startCore = mods.startCore ?? START_CORE;
+  const startCore = mods.startCore;
   if (won) {
     if (s.stats.leaks === 0) return 'S';
     if (core >= GRADE_RULES.aCoreFrac * startCore) return 'A';

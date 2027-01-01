@@ -3,6 +3,10 @@ import * as THREE from 'three';
 import { Geo, P } from './geometry/builders';
 import { glowMaterial, type GlowMaterial } from './materials';
 import { C } from './palette';
+import type { MapDef } from '../sim/types';
+
+/** The model is authored around The Scar's gate at (46, 0), gate facing -x. placeFortress moves it per map. */
+const MODEL_GATE = { x: 46, z: 0 };
 
 /** Box whose top face is inset (battered walls). */
 function frustum(wb: number, db: number, wt: number, dt: number, h: number): THREE.BufferGeometry {
@@ -18,6 +22,7 @@ function frustum(wb: number, db: number, wt: number, dt: number, h: number): THR
 }
 
 export interface Fortress {
+  /** Pivot at the map's first gate, rotated by MapDef.fortress.yaw; the model hangs under it. */
   group: THREE.Group;
   gunYaw: THREE.Object3D;
   gunBarrel: THREE.Object3D;
@@ -27,7 +32,15 @@ export interface Fortress {
   muzzle(out: THREE.Vector3): THREE.Vector3;
 }
 
-export function buildFortress(): Fortress {
+/** Move the (map-independent) fortress model onto a map: pivot at gates[0], yaw from MapDef.fortress. */
+export function placeFortress(f: Fortress, map: MapDef): void {
+  const gate = map.gates[0]!;
+  f.group.position.set(gate.x, 0, gate.z);
+  f.group.rotation.y = map.fortress.yaw;
+  f.group.updateMatrixWorld(true);
+}
+
+export function buildFortress(map: MapDef): Fortress {
   const S = P.sand;
   const SD = P.sandDark;
   const M = P.metal;
@@ -110,10 +123,13 @@ export function buildFortress(): Fortress {
   gunYaw.add(headMesh, gunBarrel);
   gunYaw.rotation.y = -Math.PI / 2;
 
+  const model = new THREE.Group();
+  model.position.set(-MODEL_GATE.x, 0, -MODEL_GATE.z);
+  model.add(body, gunYaw);
   const group = new THREE.Group();
-  group.add(body, gunYaw);
+  group.add(model);
   const tmp = new THREE.Vector3();
-  return {
+  const f: Fortress = {
     group, gunYaw, gunBarrel, gunMat, mat,
     muzzle(out) {
       tmp.set(0, 0, 6.6);
@@ -121,4 +137,6 @@ export function buildFortress(): Fortress {
       return out.copy(tmp).applyMatrix4(gunBarrel.matrixWorld);
     },
   };
+  placeFortress(f, map);
+  return f;
 }

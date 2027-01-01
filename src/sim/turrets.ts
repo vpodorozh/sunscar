@@ -1,12 +1,13 @@
 // Turret stats, auras, targeting + firing per kind.
 import { STORM_RANGE_MULT } from './constants';
+import { overchargeActive } from './abilities';
 import { OVERCHARGE } from './data/abilities';
 import { ENEMIES } from './data/enemies';
 import { ARC_JUMP_RANGE, FLAK_SHELL_SPEED, LANCE_BEAM_WIDTH, MISSILE_SPEED, MORTAR_FLIGHT_TIME, TURRETS } from './data/turrets';
-import { LANES } from './data/map';
 import { applyDamage, applyStun } from './damage';
 import { enemySpeed } from './enemies';
 import { emit } from './events';
+import { laneOf } from './map';
 import { dist2, pointSegmentDistance } from './math';
 import { normalAt, pointAt } from './path';
 import { spawnProjectile } from './projectiles';
@@ -21,7 +22,7 @@ export function turretStats(t: Turret): TurretLevelStats {
 }
 
 export function effectiveRange(s: GameState, t: Turret): number {
-  return turretStats(t).range * (s.storm ? STORM_RANGE_MULT : 1);
+  return turretStats(t).range * (s.storm ? STORM_RANGE_MULT : 1) * s.mods.turretRangeMult; // mods: turretRangeMult
 }
 
 /** Step 4: reset per-step aura flags, then apply Stasis slow / resonance / cryo pulses. */
@@ -56,8 +57,8 @@ const aimTmp: Vec2 = { x: 0, z: 0 };
 const nTmp: Vec2 = { x: 0, z: 0 };
 
 /** Predicted position of e after `time` seconds on its lane, incl. lateral offset. */
-export function predictPosition(e: Enemy, time: number, out: Vec2 = { x: 0, z: 0 }): Vec2 {
-  const lane = LANES[e.lane];
+export function predictPosition(s: GameState, e: Enemy, time: number, out: Vec2 = { x: 0, z: 0 }): Vec2 {
+  const lane = laneOf(s, e.lane);
   const d = Math.min(lane.length, e.dist + enemySpeed(e) * time);
   pointAt(lane, d, aimTmp);
   normalAt(lane, d, nTmp);
@@ -68,7 +69,7 @@ export function predictPosition(e: Enemy, time: number, out: Vec2 = { x: 0, z: 0
 
 /** Step 6: cooldowns, targeting and firing for every non-aura turret. */
 export function updateTurrets(s: GameState, dt: number): void {
-  const ocMult = s.abilities.overcharge.activeT > 0 ? OVERCHARGE.rateMult : 1;
+  const ocMult = overchargeActive(s) ? OVERCHARGE.rateMult : 1; // mods: overchargePermanent
   for (const t of s.turrets) {
     if (t.type === 'stasis') continue;
     if (t.stunT > 0) {
@@ -122,7 +123,7 @@ function firePulse(s: GameState, t: Turret, st: TurretLevelStats, e: Enemy): voi
 }
 
 function fireMortar(s: GameState, t: Turret, st: TurretLevelStats, e: Enemy): void {
-  const aim = predictPosition(e, MORTAR_FLIGHT_TIME);
+  const aim = predictPosition(s, e, MORTAR_FLIGHT_TIME);
   fireEvent(s, t, aim.x, aim.z, [e.id]);
   if (st.bomblets) {
     for (let i = 0; i < st.bomblets.count; i++) {

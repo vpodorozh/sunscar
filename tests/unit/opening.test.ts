@@ -7,7 +7,7 @@ import { sellValue } from '../../src/sim/economy';
 import { drainEvents } from '../../src/sim/events';
 import { createGame, openingActive } from '../../src/sim/state';
 import { getWaveDef } from '../../src/sim/waves';
-import { run, runBot } from './helpers';
+import { SCAR, run, runBot } from './helpers';
 
 describe('first-run opening (P1-B)', () => {
   it('default config: wave 1 is the table wave and the game is unchanged', () => {
@@ -23,9 +23,9 @@ describe('first-run opening (P1-B)', () => {
   it('opening config: countdown, two free turrets on the data pads, wave 1 from data, money unchanged', () => {
     const s = createGame({ seed: 3, opening: 'firstRun' });
     expect(s.money).toBe(START_MONEY);
-    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual(OPENING.turrets);
-    for (const [padId] of OPENING.turrets) expect(s.pads[padId]!.turretId).not.toBeNull();
-    for (const t of s.turrets) { expect(t.level).toBe(1); expect(sellValue(t)).toBe(0); }
+    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual(SCAR.opening);
+    for (const [padId] of SCAR.opening) expect(s.pads[padId]!.turretId).not.toBeNull();
+    for (const t of s.turrets) { expect(t.level).toBe(1); expect(sellValue(s, t)).toBe(0); }
     expect(s.events).toEqual([]); // no build events, no money events
     expect(s.countdown).toBe(OPENING.countdown);
     cmd.startGame(s);

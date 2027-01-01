@@ -123,11 +123,11 @@ export class TurretPanel {
     const s = this.game.state;
     const ui = this.game.ui;
     const def = TURRETS[t.type];
-    const cost = t.level < 3 ? upgradeCost(t) : null;
+    const cost = t.level < 3 ? upgradeCost(s, t) : null;
     const afford = cost === null ? true : s.money >= cost;
-    const bA = t.level === 3 ? s.money >= branchCost(t, 'A') : false;
-    const bB = t.level === 3 ? s.money >= branchCost(t, 'B') : false;
-    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(t)].join('|');
+    const bA = t.level === 3 ? s.money >= branchCost(s, t, 'A') : false;
+    const bB = t.level === 3 ? s.money >= branchCost(s, t, 'B') : false;
+    const key = [t.id, t.level, t.branch, t.mode, afford, bA, bB, t.stunT > 0, ui.branchPrompt, s.storm, sellValue(s, t)].join('|');
     if (key !== this.key) {
       const fresh = this.key === '' || !this.key.startsWith(`${t.id}|`);
       this.key = key;
@@ -139,7 +139,7 @@ export class TurretPanel {
       if (t.level === 4) actions = `<button class="act max" disabled data-testid="upgrade-button">MAX LEVEL</button>`;
       else if (t.level === 3 && ui.branchPrompt) {
         const card = (b: 'A' | 'B') => {
-          const c = branchCost(t, b);
+          const c = branchCost(s, t, b);
           return `<button class="branch b${b}" data-act="${b}" data-testid="branch-${b.toLowerCase()}" ${c > s.money ? 'disabled' : ''}>
             <span class="bk"><kbd>${b === 'A' ? 'Z' : 'C'}</kbd>${def.branchNames[b].toUpperCase()}</span>
             <span class="bs">${this.branchSummary(t.type, b)}</span>
@@ -166,7 +166,7 @@ export class TurretPanel {
         ${actions}
         ${modes}
         <div class="row">
-          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>SELL <span class="num" data-testid="sell-value">${sellValue(t)}</span></button>
+          <button class="sell" data-act="sell" data-testid="sell-button"><kbd>X</kbd>SELL <span class="num" data-testid="sell-value">${sellValue(s, t)}</span></button>
           ${t.type === 'stasis' ? '' : `<span class="hint"><kbd>T</kbd>target</span>`}
         </div>`;
       this.root.classList.remove('hidden');

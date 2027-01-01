@@ -1,16 +1,15 @@
 // Deterministic greedy autoplayer (balance tests, ?autoplay). PLAN M2 task 9, revised in M5 (docs/BALANCE.md).
 import { CANNON_FLIGHT_TIME, CANNON_LEVELS, ORBITAL } from './data/abilities';
 import { ENEMIES } from './data/enemies';
-import { LANES } from './data/map';
-import { TURRETS } from './data/turrets';
 import {
   callNextWave, castOrbital, castOvercharge, chooseBranch, fireCannon, placeTurret, startGame, upgradeCannon, upgradeTurret,
 } from './commands';
-import { branchCost, upgradeCost } from './economy';
+import { branchCost, buildCost, upgradeCost } from './economy';
+import { laneOf, mapOf } from './map';
 import { dist2 } from './math';
 import { isTargetable } from './targeting';
 import { predictPosition } from './turrets';
-import { getWaveDef, isBossWave } from './waves';
+import { isBossWave, waveDefFor } from './waves';
 import type { Branch, Enemy, GameState, Turret, TurretType } from './types';
 
 export const BOT_INTERVAL = 0.5;
@@ -18,12 +17,10 @@ export const BOT_INTERVAL = 0.5;
 export const BOT_OVERCHARGE_BOSS_FRAC = 0.6;
 export const BOT_OVERCHARGE_PANIC_FRAC = 0.85;
 
-export const BOT_BUILD_ORDER: [number, TurretType][] = [
-  [17, 'pulse'], [15, 'pulse'], [14, 'mortar'], [16, 'pulse'], [7, 'arc'], [13, 'stasis'],
-  [20, 'flak'], [3, 'mortar'], [10, 'pulse'], [19, 'flak'], [21, 'lance'], [6, 'arc'],
-  [2, 'pulse'], [11, 'mortar'], [18, 'lance'], [4, 'flak'], [9, 'stasis'], [1, 'pulse'],
-  [8, 'pulse'], [0, 'mortar'], [12, 'flak'], [5, 'arc'],
-];
+/** Build order of the run's map (MapDef.botPlan; The Scar's is the phase-1 BOT_BUILD_ORDER). */
+export function botPlan(s: GameState): readonly [number, TurretType][] {
+  return mapOf(s).botPlan;
+}
 
 export interface BotOptions {
   upgrades?: boolean; // default true (turrets and the Bastion Cannon)
@@ -44,17 +41,17 @@ export function createBot(opts: BotOptions = {}): Bot {
   };
 }
 
-function nextUpgradeCost(t: Turret, branch: Branch): number | null {
+function nextUpgradeCost(s: GameState, t: Turret, branch: Branch): number | null {
   if (t.level === 4) return null;
-  return upgradeCost(t) ?? branchCost(t, branch);
+  return upgradeCost(s, t) ?? branchCost(s, t, branch);
 }
 
 function isBoss(e: Enemy): boolean {
   return ENEMIES[e.type].boss;
 }
 
-function frac(e: Enemy): number {
-  return e.dist / LANES[e.lane].length;
+function frac(s: GameState, e: Enemy): number {
+  return e.dist / laneOf(s, e.lane).length;
 }
 
 /** Densest enemy cluster centre (enemy with most neighbours within the orbital radius). */
@@ -81,7 +78,7 @@ export function cannonTarget(s: GameState): Enemy | null {
   let bestK = Infinity;
   for (const e of s.enemies) {
     if (!isTargetable(e)) continue;
-    const k = isBoss(e) ? -1 : LANES[e.lane].length - e.dist;
+    const k = isBoss(e) ? -1 : laneOf(s, e.lane).length - e.dist;
     if (k < bestK || (k === bestK && best && e.id < best.id)) { best = e; bestK = k; }
   }
   return best;
@@ -103,8 +100,8 @@ export function botTick(bot: Bot, s: GameState): void {
     if (e.hp <= 0) continue;
     if (isBoss(e)) {
       bossAlive = true;
-      if (!e.burrowed && frac(e) >= BOT_OVERCHARGE_BOSS_FRAC) bossInReach = true;
-    } else if (frac(e) >= BOT_OVERCHARGE_PANIC_FRAC) panic = true;
+      if (!e.burrowed && frac(s, e) >= BOT_OVERCHARGE_BOSS_FRAC) bossInReach = true;
+    } else if (frac(s, e) >= BOT_OVERCHARGE_PANIC_FRAC) panic = true;
     if (isTargetable(e)) alive++;
   }
 
@@ -118,7 +115,7 @@ export function botTick(bot: Bot, s: GameState): void {
   if (o.cannon && s.abilities.cannon.cd <= 0) {
     const tgt = cannonTarget(s);
     if (tgt) {
-      const p = predictPosition(tgt, CANNON_FLIGHT_TIME);
+      const p = predictPosition(s, tgt, CANNON_FLIGHT_TIME);
       fireCannon(s, p.x, p.z);
     }
   }
@@ -132,7 +129,7 @@ export function botTick(bot: Bot, s: GameState): void {
     let best: Turret | null = null;
     let bestCost = Infinity;
     for (const t of s.turrets) {
-      const c = nextUpgradeCost(t, o.branch);
+      const c = nextUpgradeCost(s, t, o.branch);
       if (c !== null && (c < bestCost || (c === bestCost && best && t.id < best.id))) { best = t; bestCost = c; }
     }
     const cl = s.abilities.cannon.level;
@@ -146,13 +143,13 @@ export function botTick(bot: Bot, s: GameState): void {
     }
   }
   if (!acted && o.build) {
-    for (const [padId, type] of BOT_BUILD_ORDER) {
+    for (const [padId, type] of botPlan(s)) {
       if (s.pads[padId]!.turretId !== null) continue;
-      if (TURRETS[type].levels[0].cost <= s.money) placeTurret(s, padId, type);
+      if (buildCost(s, type) <= s.money) placeTurret(s, padId, type);
       break; // strictly in order
     }
   }
 
   // 6 call waves early, except while a boss is alive or when the next wave is a boss wave
-  if (o.callEarly && s.countdown > 0 && !bossAlive && !isBossWave(getWaveDef(s.seed, s.wave + 1))) callNextWave(s);
+  if (o.callEarly && s.countdown > 0 && !bossAlive && !isBossWave(waveDefFor(s, s.wave + 1))) callNextWave(s);
 }

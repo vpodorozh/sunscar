@@ -7,8 +7,15 @@ import { ENEMIES } from '../../src/sim/data/enemies';
 import { TURRETS } from '../../src/sim/data/turrets';
 import { spawnEnemy as simSpawn, updateEnemyPosition } from '../../src/sim/enemies';
 import { drainEvents, type GameEvent } from '../../src/sim/events';
+import { getMap } from '../../src/sim/map';
+import type { Path } from '../../src/sim/path';
 import { updateProjectiles } from '../../src/sim/projectiles';
 import { applyAuras, updateTurrets } from '../../src/sim/turrets';
+
+/** The Scar, compiled (what phase-1 tests knew as data/map.ts). */
+export const SCAR = getMap('scar');
+/** The Scar's lane paths (phase-1 `LANES`). */
+export const LANES = SCAR.paths as Record<LaneId, Path>;
 
 export function run(s: GameState, seconds: number, each?: (s: GameState) => void): void {
   const n = Math.floor(seconds * 60 + 1e-6);
@@ -48,7 +55,7 @@ export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, dist = 0
   const e = simSpawn(s, type, lane, 1);
   e.offset = 0;
   e.dist = dist;
-  updateEnemyPosition(e);
+  updateEnemyPosition(s, e);
   Object.assign(e, over);
   return e;
 }

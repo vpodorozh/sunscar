@@ -22,6 +22,18 @@ export interface UiState {
 
 export type ResultListener = (action: string, r: Result) => void;
 
+/**
+ * Persistent run-config layers (PHASE2 §A.3, P2-A). Each phase-2 feature owns one layer; layers merge into EVERY new
+ * run (RETRY included) in this order, later wins, then the one-shot setNextRunConfig patch on top:
+ *   'modes'     P2-B select strip: map, length, difficulty, mutators
+ *   'perks'     P2-C arsenal: perks (equipped)
+ *   'challenge' P2-D daily / ?c= run code: full run options + perks: [] + seed (overrides the two above)
+ * A layer may carry `seed`: the highest layer with a seed fixes the seed of every run while it is set (dailies and
+ * challenge links replay the same seed on RETRY); otherwise ?seed= or a random seed per run.
+ */
+export const CONFIG_LAYERS = ['modes', 'perks', 'challenge'] as const;
+export type ConfigLayerId = (typeof CONFIG_LAYERS)[number];
+
 export class Game {
   state: GameState;
   bot: Bot | null;
@@ -34,12 +46,18 @@ export class Game {
   onRestart: () => void = () => {};
   /** One-shot config patch for the next run (setNextRunConfig). */
   private nextConfig: Partial<GameConfig> | null = null;
+  /** Persistent layers (setConfigLayer), merged in CONFIG_LAYERS order. */
+  private layers: Partial<Record<ConfigLayerId, Partial<GameConfig>>> = {};
   /** Per-run bus bookkeeping (not in sim state). */
   private runStarted = false;
   private firstShotSeen = false;
   private runEnded = false;
 
+  /** Seed of the current run before any layer pinned one (restored when a seed-pinning layer is cleared in the menu). */
+  private menuSeed: number;
+
   constructor(readonly params: Params, readonly bus: AppBus = appBus) {
+    this.menuSeed = params.seed;
     this.state = createGame(this.configFor(params.seed));
     this.bot = params.autoplay ? createBot() : null;
     this.loop = new GameLoop(() => this.stepOnce());
@@ -52,7 +70,9 @@ export class Game {
     if (this.params.wave !== null) c.startWave = this.params.wave;
     if (this.params.money !== null) c.startMoney = this.params.money;
     if (this.params.god) c.god = true;
-    const merged: GameConfig = { ...c, ...this.nextConfig, ...patch, seed };
+    let layered: Partial<GameConfig> = {};
+    for (const id of CONFIG_LAYERS) if (this.layers[id]) layered = { ...layered, ...this.layers[id] };
+    const merged: GameConfig = { ...c, ...layered, ...this.nextConfig, ...patch, seed };
     this.nextConfig = null;
     for (const k of Object.keys(merged) as (keyof GameConfig)[]) if (merged[k] === undefined) delete merged[k];
     return merged;
@@ -65,8 +85,35 @@ export class Game {
    */
   setNextRunConfig(patch: Partial<GameConfig>): void {
     this.nextConfig = { ...this.nextConfig, ...patch };
+    this.rebuildMenuState();
+  }
+
+  /**
+   * Set (or clear with null) a persistent config layer; applies to every later run and, while the start screen is
+   * up (phase 'menu', run not started), rebuilds the menu state at once (same seed) so START plays it.
+   */
+  setConfigLayer(id: ConfigLayerId, patch: Partial<GameConfig> | null): void {
+    if (patch) this.layers[id] = { ...patch };
+    else delete this.layers[id];
+    this.rebuildMenuState();
+  }
+
+  /** Current layer value (read-only copy), for features that need to know who overrides them. */
+  configLayer(id: ConfigLayerId): Partial<GameConfig> | null {
+    const l = this.layers[id];
+    return l ? { ...l } : null;
+  }
+
+  /** Seed pinned by a config layer (highest layer wins), or null. */
+  private layerSeed(): number | null {
+    let seed: number | null = null;
+    for (const id of CONFIG_LAYERS) if (typeof this.layers[id]?.seed === 'number') seed = this.layers[id]!.seed!;
+    return seed;
+  }
+
+  private rebuildMenuState(): void {
     if (this.state.phase === 'menu' && !this.runStarted) {
-      this.state = createGame(this.configFor(this.state.seed));
+      this.state = createGame(this.configFor(this.layerSeed() ?? this.menuSeed));
       this.pending = [];
       this.onRestart();
     }
@@ -179,8 +226,9 @@ export class Game {
 
   /** Fresh run with a config patch (on top of any setNextRunConfig patch). Does not emit 'retry'. */
   newRun(patch?: Partial<GameConfig>, autoStart = true): void {
-    const seed = this.params.seedGiven ? this.params.seed : randomSeed();
+    const seed = patch?.seed ?? this.layerSeed() ?? (this.params.seedGiven ? this.params.seed : randomSeed());
     this.state = createGame(this.configFor(seed, patch));
+    this.menuSeed = seed;
     this.resetForNewState();
     if (autoStart) this.start();
   }
@@ -188,6 +236,7 @@ export class Game {
   /** Resume path: adopt a deserialized state. Resets loop and UI, calls onRestart, emits run_start{resumed:true}. */
   replaceState(s: GameState): void {
     this.state = s;
+    this.menuSeed = s.seed;
     this.resetForNewState();
     this.firstShotSeen = true; // a resumed run already fired; first_shot measures fresh runs only
     if (s.phase === 'won' || s.phase === 'lost') this.runEnded = true;

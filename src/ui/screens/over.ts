@@ -1,7 +1,7 @@
 // Victory / defeat screen. Slots: score (above the stats grid), share (in the button row, after RETRY — never before
 // it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
 import type { Game } from '../../app/game';
-import { FINAL_WAVE } from '../../sim/constants';
+import { finalWaveOf } from '../../sim/score';
 import { el, Text } from '../dom';
 import { formatScore } from '../scoreCard';
 import { SlotMap, type ScreenHandle } from './slots';
@@ -42,7 +42,7 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.root.classList.toggle('won', s.phase === 'won');
     if (!on) return;
     const won = s.phase === 'won';
-    this.kicker.set(won ? `WAVE ${s.wave} CLEARED` : `FELL ON WAVE ${s.wave}${s.endless ? '' : ` / ${FINAL_WAVE}`}`);
+    this.kicker.set(won ? `WAVE ${s.wave} CLEARED` : `FELL ON WAVE ${s.wave}${s.endless ? '' : ` / ${finalWaveOf(s)}`}`);
     this.title.set(won ? 'VICTORY' : 'FORTRESS FALLEN');
     this.continueBtn.classList.toggle('hidden', !won);
     this.renderStats();

@@ -1,17 +1,18 @@
 // Enemy spawning, statuses, shield regen, movement and leaks.
 import { AIR_OFFSET, BOSS_SLOW_FACTOR, GROUND_OFFSET, SHIELD_REGEN_DELAY, SHIELD_REGEN_RATE } from './constants';
 import { BOSS, ENEMIES, hpMult } from './data/enemies';
-import { LANES } from './data/map';
 import { emit } from './events';
+import { laneOf } from './map';
 import { normalAt, pointAt } from './path';
 import { randRange } from './rng';
+import { WAVE_LEAKED, logWave } from './waveLog';
 import type { Enemy, EnemyType, GameState, LaneId, Vec2 } from './types';
 
 const tmpP: Vec2 = { x: 0, z: 0 };
 const tmpN: Vec2 = { x: 0, z: 0 };
 
-export function updateEnemyPosition(e: Enemy): void {
-  const lane = LANES[e.lane];
+export function updateEnemyPosition(s: GameState, e: Enemy): void {
+  const lane = laneOf(s, e.lane);
   pointAt(lane, e.dist, tmpP);
   normalAt(lane, e.dist, tmpN);
   e.x = tmpP.x + tmpN.x * e.offset;
@@ -21,7 +22,7 @@ export function updateEnemyPosition(e: Enemy): void {
 /** Create an enemy at the start of its lane (or `dist` along it). Counts it in waveRemaining and stats. */
 export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: number, hpScale = 1, dist = 0): Enemy {
   const def = ENEMIES[type];
-  const m = hpMult(wave) * hpScale;
+  const m = hpMult(wave) * hpScale * s.mods.enemyHpMult; // mods: enemyHpMult (HP stays fractional, no rounding)
   const off = def.boss ? 0 : def.flying ? AIR_OFFSET : GROUND_OFFSET;
   const e: Enemy = {
     id: s.nextId++, type, wave, lane,
@@ -31,12 +32,18 @@ export function spawnEnemy(s: GameState, type: EnemyType, lane: LaneId, wave: nu
     burrowed: def.boss, cycleT: 0,
     lastHitBy: -1, killSrc: '', overkill: false, overloadMark: false,
   };
-  updateEnemyPosition(e);
+  updateEnemyPosition(s, e);
   s.enemies.push(e);
   s.waveRemaining[wave] = (s.waveRemaining[wave] ?? 0) + 1;
   s.stats.spawned++;
   emit(s, { t: 'spawn', id: e.id, type, lane });
   return e;
+}
+
+/** Armor used by the damage formula: table armor, plus RunMods.enemyArmorAdd for ground non-boss enemies. */
+export function enemyArmor(s: GameState, e: Enemy): number {
+  const def = ENEMIES[e.type];
+  return def.flying || def.boss ? def.armor : def.armor + s.mods.enemyArmorAdd; // mods: enemyArmorAdd
 }
 
 /** Current movement speed including burrow state, slow and stun. */
@@ -61,14 +68,14 @@ export function moveEnemies(s: GameState, dt: number): void {
       e.shield = Math.min(e.maxShield, e.shield + e.maxShield * SHIELD_REGEN_RATE * dt);
     }
     e.dist += v * dt;
-    const len = LANES[e.lane].length;
+    const len = laneOf(s, e.lane).length;
     if (e.dist >= len) {
       e.dist = len;
-      updateEnemyPosition(e);
+      updateEnemyPosition(s, e);
       leakEnemy(s, i);
       continue;
     }
-    updateEnemyPosition(e);
+    updateEnemyPosition(s, e);
   }
 }
 
@@ -78,6 +85,7 @@ function leakEnemy(s: GameState, index: number): void {
   if (!s.config.god) s.coreHp = Math.max(0, s.coreHp - def.leak);
   s.stats.leaks++;
   s.waveRemaining[e.wave] = (s.waveRemaining[e.wave] ?? 1) - 1;
+  logWave(s, e.wave, WAVE_LEAKED);
   emit(s, { t: 'leak', id: e.id, type: e.type, dmg: def.leak, coreHp: s.coreHp });
   removeEnemyAt(s, index);
 }

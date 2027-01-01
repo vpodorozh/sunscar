@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { ENEMY_CAP } from '../sim/constants';
 import { BOSS, ENEMIES, ENEMY_TYPES } from '../sim/data/enemies';
-import { LANES } from '../sim/data/map';
+import { laneOf } from '../sim/map';
 import { directionAt, normalAt, pointAt } from '../sim/path';
 import type { Enemy, EnemyType, GameState, Vec2 } from '../sim/types';
 import {
@@ -193,7 +193,7 @@ export class EnemyViews {
       const def = ENEMIES[e.type];
       const f = this.fxOf(e.id);
       f.seen = this.frame;
-      const lane = LANES[e.lane];
+      const lane = laneOf(s, e.lane);
       const dir = directionAt(lane, e.dist, this.tmp);
       const targetYaw = Math.atan2(dir.x, dir.z);
       if (Number.isNaN(f.yaw)) f.yaw = targetYaw;

@@ -26,3 +26,21 @@ describe('parseParams', () => {
     expect(parseParams('?test=0', () => 1).test).toBe(false);
   });
 });
+
+describe('phase-2 params (P2-A: parse only)', () => {
+  it('defaults are null / empty', () => {
+    expect(parseParams('', () => 1)).toMatchObject({ map: null, length: null, difficulty: null, mutators: [], daily: null, code: null });
+  });
+  it('valid values, case-insensitive; mutators de-duplicated in MUTATOR_IDS order, unknown dropped', () => {
+    const p = parseParams('?map=SCAR&len=skirmish&diff=Scorched&mut=glass,swarm,nope,glass&daily=2028-02-29&c=AbC-_123', () => 1);
+    expect(p).toMatchObject({ map: 'scar', length: 'skirmish', difficulty: 'scorched', mutators: ['swarm', 'glass'], daily: '2028-02-29', code: 'AbC-_123' });
+  });
+  it('garbage → null', () => {
+    const p = parseParams('?map=moon&len=long&diff=easy&mut=&daily=2027-02-29&c=%%%', () => 1);
+    expect(p).toMatchObject({ map: null, length: null, difficulty: null, mutators: [], daily: null, code: null });
+    expect(parseParams('?daily=2027-13-01').daily).toBeNull();
+    expect(parseParams('?daily=27-01-01').daily).toBeNull();
+    expect(parseParams('?daily=2100-02-29').daily).toBeNull();
+    expect(parseParams('?daily=2000-02-29').daily).toBe('2000-02-29');
+  });
+});

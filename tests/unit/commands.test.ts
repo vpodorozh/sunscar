@@ -84,7 +84,7 @@ describe('build / upgrade / sell', () => {
         if (stop < 3) expect(cmd.chooseBranch(s, t.id, branch)).toEqual({ ok: false, reason: 'invalid' });
         if (stop >= 2) expect(cmd.upgradeTurret(s, t.id).ok).toBe(true);
         if (stop >= 3) expect(cmd.upgradeTurret(s, t.id).ok).toBe(true);
-        if (stop === 3) expect(upgradeCost(t)).toBeNull();
+        if (stop === 3) expect(upgradeCost(s, t)).toBeNull();
         if (stop === 4) {
           expect(cmd.chooseBranch(s, t.id, branch).ok).toBe(true);
           expect(cmd.chooseBranch(s, t.id, branch)).toEqual({ ok: false, reason: 'maxLevel' });
@@ -93,7 +93,7 @@ describe('build / upgrade / sell', () => {
         expect(t).toMatchObject({ level: stop, spent, branch: stop === 4 ? branch : null });
         expect(s.money).toBe(start - spent);
         const refund = Math.floor(0.7 * spent);
-        expect(sellValue(t)).toBe(refund);
+        expect(sellValue(s, t)).toBe(refund);
         drainEvents(s);
         expect(cmd.sellTurret(s, t.id)).toEqual({ ok: true });
         const ev = drainEvents(s);
@@ -163,7 +163,7 @@ describe('early call', () => {
     const m = s.money;
     expect(cmd.callNextWave(s)).toEqual({ ok: true });
     const bonus = EARLY_CALL_PER_SECOND * Math.floor(rem);
-    expect(earlyCallBonus(rem)).toBe(bonus);
+    expect(earlyCallBonus(s, rem)).toBe(bonus);
     expect(s.money).toBe(m + bonus);
     expect(s.abilities.cannon.cd).toBe(0);
     expect(s.abilities.orbital.cd).toBeCloseTo(30 - EARLY_CALL_CD_FACTOR * rem);

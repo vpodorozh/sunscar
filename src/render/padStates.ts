@@ -5,7 +5,7 @@
 import * as THREE from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 import type { Game } from '../app/game';
-import { TURRETS } from '../sim/data/turrets';
+import { buildCost } from '../sim/economy';
 import { rangeStyle } from './overlays';
 import { C } from './palette';
 import type { World } from './world';
@@ -32,10 +32,10 @@ function tickGeometry(): THREE.BufferGeometry {
 export class PadStates {
   private readonly col = new THREE.Color();
   private readonly mat = new THREE.Matrix4();
-  private readonly key: string[] = [];
+  private key: string[] = [];
   private hint: number | null = null;
 
-  private readonly ticks: THREE.InstancedMesh;
+  private ticks: THREE.InstancedMesh;
   private readonly outer: THREE.InstancedMesh;
 
   constructor(private readonly world: World, private readonly game: Game) {
@@ -46,6 +46,21 @@ export class PadStates {
     this.outer.visible = false;
     this.ticks.frustumCulled = this.outer.frustumCulled = false;
     world.scene.add(this.ticks, this.outer);
+  }
+
+  /** After World.setMap: re-key every pad and resize the tick mesh to the new pad count. */
+  onMapChanged(): void {
+    this.key = [];
+    this.hint = null;
+    const n = this.game.state.pads.length;
+    if (this.ticks.count !== n) {
+      const next = new THREE.InstancedMesh(this.ticks.geometry, this.ticks.material, n);
+      next.frustumCulled = false;
+      this.world.scene.remove(this.ticks);
+      this.ticks.dispose();
+      this.ticks = next;
+      this.world.scene.add(next);
+    }
   }
 
   /** Highlight one pad (pulsing cyan rim, 2 Hz), or null to clear. */
@@ -61,7 +76,7 @@ export class PadStates {
     const s = game.state;
     let dirty = false;
     const armed = ui.armed !== null;
-    rangeStyle.unaffordable = ui.armed !== null && !game.focusTurret() && TURRETS[ui.armed].levels[0].cost > s.money;
+    rangeStyle.unaffordable = ui.armed !== null && !game.focusTurret() && buildCost(s, ui.armed) > s.money;
     const sel = ui.selectedPad === null ? undefined : s.pads[ui.selectedPad];
     this.outer.visible = !!sel;
     if (sel) {

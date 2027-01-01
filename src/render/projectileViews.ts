@@ -1,6 +1,6 @@
 // Instanced glowing projectiles, oriented along their flight direction, with arcing heights.
 import * as THREE from 'three';
-import { CANNON_MUZZLE } from '../sim/constants';
+import { getMap, mapOf } from '../sim/map';
 import type { GameState, Projectile } from '../sim/types';
 import { Geo } from './geometry/builders';
 import { glowMaterial } from './materials';
@@ -11,11 +11,13 @@ const COLORS: Record<Projectile['kind'], number> = {
 };
 const SIZES: Record<Projectile['kind'], number> = { mortar: 0.75, bomblet: 0.45, flak: 0.45, missile: 0.55, cannon: 1.0 };
 
-/** Visual altitude of a projectile. */
-export function projectileHeight(pr: Projectile): number {
+const DEFAULT_MUZZLE_Y = getMap().cannonMuzzle.y;
+
+/** Visual altitude of a projectile. `muzzleY` = the run map's cannonMuzzle.y (cannon shells start there). */
+export function projectileHeight(pr: Projectile, muzzleY = DEFAULT_MUZZLE_Y): number {
   const k = pr.flightTime > 0 ? Math.min(1, pr.t / pr.flightTime) : 0;
   if (pr.kind === 'mortar' || pr.kind === 'bomblet') return 2.4 * (1 - k) + 60 * k * (1 - k) + 0.3;
-  if (pr.kind === 'cannon') return CANNON_MUZZLE.y * (1 - k) + 14 * k * (1 - k) + 0.4;
+  if (pr.kind === 'cannon') return muzzleY * (1 - k) + 14 * k * (1 - k) + 0.4;
   if (pr.kind === 'missile') return 2.5 + Math.min(1, pr.t * 2) * 4 + Math.sin(pr.t * 9 + pr.id) * 0.4;
   return 2.6 + Math.min(1, pr.t * 4) * 3;
 }
@@ -42,11 +44,12 @@ export class ProjectileViews {
   }
 
   sync(s: GameState): void {
+    const muzzleY = mapOf(s).cannonMuzzle.y;
     let n = 0;
     const seen = new Set<number>();
     for (const pr of s.projectiles) {
       if (n >= CAP) break;
-      const y = projectileHeight(pr);
+      const y = projectileHeight(pr, muzzleY);
       this.p.set(pr.x, y, pr.z);
       let pv = this.prev.get(pr.id);
       if (!pv) { pv = new THREE.Vector3(pr.ox, y, pr.oz); this.prev.set(pr.id, pv); }

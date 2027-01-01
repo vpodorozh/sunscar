@@ -70,11 +70,11 @@ describe('computeScore', () => {
     expect(hasWon(debug)).toBe(false);
   });
 
-  it('scoreMult: absent mods → 1; present → scales and rounds', () => {
+  it('scoreMult: identity mods → 1; set → scales and rounds', () => {
     const s = st({ phase: 'playing', waves: 3, core: 7, early: 3, combo: 1 });
     const plain = computeScore(s).score;
-    expect((s as unknown as { mods?: unknown }).mods).toBeUndefined();
-    (s as unknown as { mods: { scoreMult: number } }).mods = { scoreMult: 1.37 };
+    expect(s.mods.scoreMult).toBe(1); // P2-A: every state carries RunMods
+    s.mods.scoreMult = 1.37;
     expect(computeScore(s).score).toBe(Math.round(plain * 1.37));
   });
 

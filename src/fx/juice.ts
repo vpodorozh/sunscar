@@ -2,7 +2,8 @@
 // 300-enemy waves readable. Audio is handled separately (src/audio), HUD juice in src/ui.
 import * as THREE from 'three';
 import { ENEMIES } from '../sim/data/enemies';
-import { ORBITAL } from '../sim/data/abilities';
+import { orbitalRadius } from '../sim/abilities';
+import { mapOf } from '../sim/map';
 import type { EnemyType, GameEvent, GameState, Turret } from '../sim/types';
 import type { CameraRig } from '../render/camera';
 import type { EnemyViews } from '../render/enemyViews';
@@ -248,11 +249,12 @@ export class Juice {
         case 'leak': {
           this.damage = 0.5;
           this.desat = 0.4;
-          this.addTrauma(0.45, 46, 0);
+          const gate = mapOf(s).gates[0]!;
+          this.addTrauma(0.45, gate.x, gate.z);
           this.stop(70);
-          this.particles.burst(PR.hotSpark, 30, 45.5, 3, (Math.random() - 0.5) * 6, 10, 24, 0.5, { up: 0.6 });
-          this.particles.emit(PR.redPop, 45.5, 3, 0, 0, 0, 0, 0.15, 2);
-          this.lights.flash(44, 4, 0, 0xff3b30, 500, 0.35, 24);
+          this.particles.burst(PR.hotSpark, 30, gate.x - 0.5, 3, gate.z + (Math.random() - 0.5) * 6, 10, 24, 0.5, { up: 0.6 });
+          this.particles.emit(PR.redPop, gate.x - 0.5, 3, gate.z, 0, 0, 0, 0.15, 2);
+          this.lights.flash(gate.x - 2, 4, gate.z, 0xff3b30, 500, 0.35, 24);
           break;
         }
         case 'build': {
@@ -485,7 +487,7 @@ export class Juice {
         this.beam(e.x, 140, e.z, e.x, y, e.z, 2, 0.25, 0xffffff, 10, 1.2);
         this.beam(e.x, 140, e.z, e.x, y, e.z, 6, 0.35, 0xbfefff, 3, 1.0);
         p.emit(PR.column, e.x, y + 2, e.z, 0, 0, 0, 0.3, 3);
-        this.explosion(e.x, y, e.z, ORBITAL.radius, 3.2, { color: 0xbfefff });
+        this.explosion(e.x, y, e.z, e.r, 3.2, { color: 0xbfefff });
         p.burst(PR.hotSpark, 60, e.x, y + 1, e.z, 20, 50, 0.6, { up: 0.9 });
         this.smoke.burst(PR.darkSmoke, 30, e.x, y + 1, e.z, 2, 10, 2.2, { up: 0.6, jitter: 6 });
         this.ground.ring(e.x, e.z, 2, 14, 0.8, 0xffffff, 2.5, 1.2);
@@ -719,7 +721,7 @@ export class Juice {
     if (tg && tg.t > 0) {
       const k = 1 - tg.t / tg.max;
       const y = groundHeight(tg.x, tg.z);
-      const r = ORBITAL.radius * (2.2 - 1.2 * k);
+      const r = orbitalRadius(s) * (2.2 - 1.2 * k);
       this.ground.ring(tg.x, tg.z, r, r, 0.02, 0xbfefff, 1.2 + k * 2, 0.35);
       const flick = Math.random() < 0.5 ? 1 : 0.4;
       bm.seg(tg.x, 140, tg.z, tg.x, y, tg.z, 0.25 + k * 0.6, 2 * flick, 4 * flick, 6 * flick, 0.5 + k * 0.5, 0.5);

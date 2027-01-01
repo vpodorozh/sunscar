@@ -1,10 +1,38 @@
-// Bastion Cannon, Orbital Lance, Overcharge (DESIGN §8).
-import { CANNON_MUZZLE } from './constants';
+// Bastion Cannon, Orbital Lance, Overcharge (DESIGN §8). Effective numbers go through the helpers below, which read
+// s.mods (cooldown / radius / duration multipliers); UI and render call the same helpers.
 import { CANNON_FLIGHT_TIME, CANNON_LEVELS, ORBITAL, OVERCHARGE } from './data/abilities';
 import { applySplash } from './damage';
 import { emit } from './events';
+import { getMap } from './map';
 import { spawnProjectile } from './projectiles';
 import type { GameState, TurretLevelStats } from './types';
+
+/** Cannon cooldown at the current level. */
+export function cannonCooldown(s: GameState): number {
+  const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
+  return lv.cooldown * s.mods.cannonCdMult * s.mods.abilityCdMult; // mods: cannonCdMult, abilityCdMult
+}
+
+export function orbitalCooldown(s: GameState): number {
+  return ORBITAL.cooldown * s.mods.orbitalCdMult * s.mods.abilityCdMult; // mods: orbitalCdMult, abilityCdMult
+}
+
+export function orbitalRadius(s: GameState): number {
+  return ORBITAL.radius * s.mods.orbitalRadiusMult; // mods: orbitalRadiusMult
+}
+
+export function overchargeCooldown(s: GameState): number {
+  return OVERCHARGE.cooldown * s.mods.abilityCdMult; // mods: abilityCdMult
+}
+
+export function overchargeDuration(s: GameState): number {
+  return OVERCHARGE.duration * s.mods.overchargeDurMult; // mods: overchargeDurMult
+}
+
+/** Overcharge doubles fire rate while active, or all run long with RunMods.overchargePermanent. */
+export function overchargeActive(s: GameState): boolean {
+  return s.abilities.overcharge.activeT > 0 || s.mods.overchargePermanent; // mods: overchargePermanent
+}
 
 export function cannonStats(s: GameState): TurretLevelStats {
   const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
@@ -12,21 +40,21 @@ export function cannonStats(s: GameState): TurretLevelStats {
 }
 
 export function launchCannon(s: GameState, x: number, z: number): void {
-  const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
-  s.abilities.cannon.cd = lv.cooldown;
-  spawnProjectile(s, 'cannon', -1, CANNON_MUZZLE.x, CANNON_MUZZLE.z, x, z, -1, CANNON_FLIGHT_TIME, 0, cannonStats(s));
+  s.abilities.cannon.cd = cannonCooldown(s);
+  const m = getMap(s.config.map).cannonMuzzle;
+  spawnProjectile(s, 'cannon', -1, m.x, m.z, x, z, -1, CANNON_FLIGHT_TIME, 0, cannonStats(s));
   emit(s, { t: 'cannonFire', tx: x, tz: z });
 }
 
 export function beginOrbital(s: GameState, x: number, z: number): void {
-  s.abilities.orbital.cd = ORBITAL.cooldown;
+  s.abilities.orbital.cd = orbitalCooldown(s);
   s.abilities.orbital.pending = { x, z, t: ORBITAL.delay };
   emit(s, { t: 'orbitalCast', x, z, delay: ORBITAL.delay });
 }
 
 export function beginOvercharge(s: GameState): void {
-  s.abilities.overcharge.cd = OVERCHARGE.cooldown;
-  s.abilities.overcharge.activeT = OVERCHARGE.duration;
+  s.abilities.overcharge.cd = overchargeCooldown(s);
+  s.abilities.overcharge.activeT = overchargeDuration(s);
   emit(s, { t: 'overcharge', on: true });
 }
 
@@ -49,10 +77,11 @@ export function updateAbilities(s: GameState, dt: number): void {
     p.t -= dt;
     if (p.t <= 0) {
       a.orbital.pending = null;
-      const kills = applySplash(s, p.x, p.z, ORBITAL.radius, ORBITAL.damage, {
+      const r = orbitalRadius(s);
+      const kills = applySplash(s, p.x, p.z, r, ORBITAL.damage, {
         src: 'orbital', turretId: -1, hitAir: true, hitGround: true, armorPierce: ORBITAL.armorPierce,
       });
-      emit(s, { t: 'explode', x: p.x, z: p.z, r: ORBITAL.radius, kind: 'orbital', kills });
+      emit(s, { t: 'explode', x: p.x, z: p.z, r, kind: 'orbital', kills });
     }
   }
   if (a.overcharge.activeT > 0) {

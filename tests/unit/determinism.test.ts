@@ -1,14 +1,13 @@
 import { describe, expect, it } from 'vitest';
-import { LANES } from '../../src/sim/data/map';
 import * as cmd from '../../src/sim/commands';
 import { FIXED_DT } from '../../src/sim/constants';
-import { createBot, botTick, cannonTarget, densestCluster, BOT_BUILD_ORDER, BOT_INTERVAL } from '../../src/sim/bot';
+import { createBot, botTick, cannonTarget, densestCluster, BOT_INTERVAL } from '../../src/sim/bot';
 import { createGame } from '../../src/sim/state';
 import { step } from '../../src/sim/step';
 import { toSnapshot } from '../../src/sim/snapshot';
 import { drainEvents, type GameEvent } from '../../src/sim/events';
 import type { GameState } from '../../src/sim/types';
-import { arena, runBot, spawnEnemy } from './helpers';
+import { LANES, SCAR, arena, runBot, spawnEnemy } from './helpers';
 
 /** 120 s scripted game touching every command and most systems. */
 function* script(seed: number): Generator<void, { s: GameState; events: GameEvent[] }> {
@@ -98,12 +97,12 @@ describe('bot', () => {
     const bot = createBot({ callEarly: false });
     botTick(bot, s);
     expect(s.phase).toBe('countdown');
-    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual([BOT_BUILD_ORDER[0]]);
+    expect(s.turrets.map((t) => [t.padId, t.type])).toEqual([SCAR.botPlan[0]]);
     const n = s.events.length;
     botTick(bot, s);
     expect(s.events).toHaveLength(n);
     expect(bot.nextAt).toBeCloseTo(s.time + BOT_INTERVAL);
-    expect(new Set(BOT_BUILD_ORDER.map(([p]) => p)).size).toBe(s.pads.length);
+    expect(new Set(SCAR.botPlan.map(([p]) => p)).size).toBe(s.pads.length);
   });
 
   it('densestCluster picks the enemy with the most neighbours, ignoring burrowed', () => {
