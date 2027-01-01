@@ -517,3 +517,35 @@ flapping-wing craft. No text beyond HUD labels and callouts.
 - TD + direct weapon: https://www.gamedeveloper.com/design/combining-tower-defense-with-a-shooter-game-design-implications
 - Early wave call: https://www.levelwinner.com/kingdom-rush-5-alliance-beginners-guide/
 - Three.js post-processing: https://threejs.org/manual/en/webgpu-postprocessing.html ; https://threejs.org/docs/pages/UnrealBloomPass
+
+## 16. Score
+
+One deterministic score per run (`src/sim/score.ts`, weights in `src/sim/data/score.ts`), shown on the over screen
+with a grade, NEW BEST or the standing best with a delta. Same seed + same commands → same score.
+
+```
+core  = phase lost ? 0 : coreHp
+base  = W_WAVE·wavesCleared + W_CORE·core + W_EARLY·earlyBonus + W_COMBO·bestCombo + (won ? W_WIN : 0)
+score = round(base · scoreMult)        scoreMult = 1 in phase 1 (phase 2: s.mods.scoreMult)
+```
+
+| Weight | Value | Input |
+|---|---|---|
+| W_WAVE | 1000 | waves cleared (endless keeps adding) |
+| W_CORE | 250 | Core HP left (0 on defeat) |
+| W_EARLY | 2 | Solite paid out by early calls |
+| W_COMBO | 25 | best combo |
+| W_WIN | 5000 | once, for holding the final wave |
+
+| Grade | Rule (ratios, never raw balance numbers) |
+|---|---|
+| S | won, no leaks |
+| A | won, Core ≥ 75% of the starting Core |
+| B | won |
+| C | lost after clearing ≥ 50% of the final wave |
+| D | otherwise |
+
+Endless after a victory counts as won and keeps adding W_WAVE per wave; the grade shown at the victory stays frozen.
+Bests are kept per run key (`map:length:difficulty`, phase 1 always `scar:siege:veteran`); debug runs (`?god`,
+`?wave`, `?money`, `?autoplay`) never set one. The card counts up over 0.6 s (instant with reduced motion), then the
+grade slams in and NEW BEST stamps; RETRY stays the first focusable control.

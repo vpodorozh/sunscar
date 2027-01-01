@@ -1,0 +1,69 @@
+// Full GameState <-> string (roadmap 1.5 autosave, PHASE1 §A.4 task 2). Pure.
+//
+// Format: JSON `{"sv":1,"state":{…}}` with `events` emptied. JSON cannot carry Infinity, -Infinity or -0, so those
+// become the marker object {"$n":"inf" | "-inf" | "-0"} and come back exactly (a -0 that turned into 0 could flip an
+// atan2 and break the round-trip determinism test). NaN means a broken state: serialize throws.
+// Nothing in GameState references a module singleton by identity (projectile `stats` and spawner `group` are only
+// read), and JSON writes them as plain copies anyway.
+import { PAD_POSITIONS } from './data/map';
+import type { GameState, Phase } from './types';
+
+export const SERIAL_VERSION = 1;
+const MARK = '$n';
+const PHASES: readonly Phase[] = ['menu', 'countdown', 'playing', 'won', 'lost'];
+
+function replacer(this: unknown, key: string, v: unknown): unknown {
+  if (typeof v !== 'number') return v;
+  if (Number.isNaN(v)) throw new Error(`serialize: NaN at '${key}'`);
+  if (v === Infinity) return { [MARK]: 'inf' };
+  if (v === -Infinity) return { [MARK]: '-inf' };
+  if (v === 0 && Object.is(v, -0)) return { [MARK]: '-0' };
+  return v;
+}
+
+const MARKS: Record<string, number> = { inf: Infinity, '-inf': -Infinity, '-0': -0 };
+
+function reviver(_key: string, v: unknown): unknown {
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return v;
+  const o = v as Record<string, unknown>;
+  const m = o[MARK];
+  if (typeof m === 'string' && m in MARKS && Object.keys(o).length === 1) return MARKS[m];
+  return v;
+}
+
+/** Serialize the whole state (events dropped). Throws on NaN anywhere in the state. */
+export function serialize(s: GameState): string {
+  return JSON.stringify({ sv: SERIAL_VERSION, state: { ...s, events: [] } }, replacer);
+}
+
+const isObj = (v: unknown): v is Record<string, unknown> => typeof v === 'object' && v !== null && !Array.isArray(v);
+const isNum = (v: unknown): v is number => typeof v === 'number' && !Number.isNaN(v);
+
+/** Cheap structural sanity check: enough to reject garbage and states from an incompatible build. */
+function isStateShape(s: unknown): s is GameState {
+  if (!isObj(s)) return false;
+  for (const k of ['seed', 'rngState', 'time', 'tick', 'money', 'coreHp', 'wave', 'countdown', 'nextId']) if (!isNum(s[k])) return false;
+  for (const k of ['endless', 'storm', 'gameOverEmitted']) if (typeof s[k] !== 'boolean') return false;
+  if (!PHASES.includes(s.phase as Phase)) return false;
+  for (const k of ['spawners', 'enemies', 'turrets', 'projectiles', 'pads']) if (!Array.isArray(s[k])) return false;
+  if ((s.pads as unknown[]).length !== PAD_POSITIONS.length) return false;
+  if (!isObj(s.waveRemaining) || !isObj(s.config) || !isNum(s.config.seed)) return false;
+  const a = s.abilities;
+  if (!isObj(a) || !isObj(a.cannon) || !isObj(a.orbital) || !isObj(a.overcharge)) return false;
+  if (!isObj(s.combo) || !isNum(s.combo.best) || !isNum(s.combo.count)) return false;
+  const st = s.stats;
+  if (!isObj(st)) return false;
+  for (const k of ['kills', 'leaks', 'spawned', 'damageDealt', 'earned', 'earlyBonus', 'wavesCleared']) if (!isNum(st[k])) return false;
+  return true;
+}
+
+/** Parse a serialize() string. Returns null on a version mismatch, garbage or an implausible shape. */
+export function deserialize(str: string): GameState | null {
+  let doc: unknown;
+  try { doc = JSON.parse(str, reviver); } catch { return null; }
+  if (!isObj(doc) || doc.sv !== SERIAL_VERSION) return null;
+  const s = doc.state;
+  if (!isStateShape(s)) return null;
+  s.events = [];
+  return s;
+}

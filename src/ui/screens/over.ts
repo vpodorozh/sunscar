@@ -3,6 +3,7 @@
 import type { Game } from '../../app/game';
 import { FINAL_WAVE } from '../../sim/constants';
 import { el, Text } from '../dom';
+import { formatScore } from '../scoreCard';
 import { SlotMap, type ScreenHandle } from './slots';
 
 export const OVER_SLOTS = ['score', 'rewards', 'share'] as const;
@@ -47,12 +48,13 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.renderStats();
   }
 
-  /** The stats grid block (P1-A owns this method and may move the grid under the `score` slot card). */
+  /** The stats grid block (P1-A). When the `score` slot holds a card, the grid docks flush under it (css/score.css). */
   private renderStats(): void {
     const s = this.game.state;
+    this.stats.classList.toggle('with-score', this.slots.get('score').childElementCount > 0);
     const st = s.stats;
     const cell = (k: string, v: string | number) => `<div><dt>${k}</dt><dd>${v}</dd></div>`;
     this.stats.innerHTML = cell('WAVE', s.wave) + cell('KILLS', st.kills) + cell('BEST COMBO', `×${s.combo.best}`)
-      + cell('SOLITE EARNED', st.earned) + cell('DAMAGE', Math.round(st.damageDealt).toLocaleString('en-US')) + cell('LEAKS', st.leaks);
+      + cell('SOLITE EARNED', st.earned) + cell('DAMAGE', formatScore(st.damageDealt)) + cell('LEAKS', st.leaks);
   }
 }

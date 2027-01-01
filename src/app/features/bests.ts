@@ -1,0 +1,116 @@
+// Score, grade and personal bests (roadmap 1.2, PHASE1 §A.3–A.4). On run_end: compute the score, compare with the
+// stored best for this run key, store it if higher, and fill the over screen `score` slot with the score card.
+// Endless after a victory: the grade shown at the victory is frozen; when the endless run finally falls the card
+// and the best are refreshed with the larger score (that gameOver does not emit a second run_end).
+import { computeScore, hasWon, type Grade, type ScoreResult } from '../../sim/score';
+import type { GameConfig, GameState } from '../../sim/types';
+import { ScoreCard } from '../../ui/scoreCard';
+import type { AppContext, Feature } from '../features';
+import type { Slice } from '../profile';
+
+export interface BestEntry { score: number; grade: string; wave: number; at: number }
+/** 'bests' slice v1, keyed by run key. */
+export type Bests = Record<string, BestEntry>;
+
+export const BESTS_VERSION = 1;
+
+/**
+ * Run key: map, length, difficulty. Phase 1 has one of each, so every run is 'scar:siege:veteran'; phase 2 adds
+ * the GameConfig fields (read loosely here so this file needs no edit when they land).
+ */
+export function runKey(config: GameConfig): string {
+  const c = config as GameConfig & { map?: string; length?: string; difficulty?: string };
+  return `${c.map ?? 'scar'}:${c.length ?? 'siege'}:${c.difficulty ?? 'veteran'}`;
+}
+
+/** Debug runs (?god, ?wave, ?money) never set a best. */
+export function isRankedConfig(config: GameConfig): boolean {
+  return !config.god && config.startWave === undefined && config.startMoney === undefined;
+}
+
+export function sanitizeBests(v: unknown): Bests {
+  const out: Bests = {};
+  if (typeof v !== 'object' || v === null || Array.isArray(v)) return out;
+  for (const [k, e] of Object.entries(v as Record<string, unknown>)) {
+    if (typeof e !== 'object' || e === null) continue;
+    const r = e as Record<string, unknown>;
+    if (typeof r.score !== 'number' || !Number.isFinite(r.score)) continue;
+    out[k] = {
+      score: r.score,
+      grade: typeof r.grade === 'string' ? r.grade : 'D',
+      wave: typeof r.wave === 'number' ? r.wave : 0,
+      at: typeof r.at === 'number' ? r.at : 0,
+    };
+  }
+  return out;
+}
+
+/** Define the slice; a malformed stored value (same version, bad data) is sanitized in place. */
+export function defineBests(ctx: Pick<AppContext, 'profile'>): Slice<Bests> {
+  const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old) });
+  const cur = slice.get();
+  const clean = sanitizeBests(cur);
+  if (JSON.stringify(clean) !== JSON.stringify(cur)) slice.replace(clean);
+  return slice;
+}
+
+export interface BestOutcome { previousBest: number | null; isNewBest: boolean }
+
+/** Pure comparison + the entry to store (null = keep the stored one). */
+export function judgeBest(prev: BestEntry | undefined, score: number, grade: Grade, wave: number, at: number): BestOutcome & { store: BestEntry | null } {
+  const previousBest = prev ? prev.score : null;
+  const isNewBest = previousBest === null || score > previousBest;
+  return { previousBest, isNewBest, store: isNewBest ? { score, grade, wave, at } : null };
+}
+
+function init(ctx: AppContext): void {
+  const bests = defineBests(ctx);
+  const card = new ScoreCard();
+  const slot = ctx.screens.over.slot('score');
+  const reduced = () => (typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches) || ctx.settings.get().flash === 'reduced';
+
+  /** Grade at the moment of victory; frozen for the rest of an endless continuation. */
+  let frozenGrade: Grade | null = null;
+  /** Best before this run started (so an endless refresh compares against the same baseline). */
+  let baseline: BestEntry | undefined;
+  let key = '';
+
+  const settle = (s: Readonly<GameState>, r: ScoreResult) => {
+    const grade = frozenGrade ?? r.grade;
+    const ranked = isRankedConfig(s.config) && !ctx.params.autoplay;
+    const j = judgeBest(baseline, r.score, grade, s.wave, Date.now());
+    const stored = bests.get()[key];
+    if (ranked && j.store && (!stored || j.store.score > stored.score)) {
+      const entry = j.store;
+      bests.update((d) => { d[key] = entry; });
+    }
+    if (!slot.contains(card.root)) slot.append(card.root);
+    card.show({ score: r.score, grade, parts: r.parts, previousBest: j.previousBest, isNewBest: ranked && j.isNewBest }, !reduced(), (d) => {
+      if (d.isNewBest) ctx.audio.ui('upgrade');
+    });
+  };
+
+  ctx.bus.on('run_start', (e) => {
+    frozenGrade = null;
+    key = runKey(e.config);
+    baseline = bests.get()[key];
+    card.clear();
+    card.root.remove();
+  });
+
+  ctx.bus.on('run_end', (e) => {
+    const s = e.state;
+    if (!key) { key = runKey(s.config); baseline = bests.get()[key]; }
+    const r = computeScore(s);
+    if (e.won) frozenGrade = r.grade;
+    settle(s, r);
+  });
+
+  // endless after a victory: the final fall carries no run_end
+  ctx.onSimEvents((events, s) => {
+    if (!frozenGrade || s.phase !== 'lost' || !hasWon(s)) return;
+    if (events.some((ev) => ev.t === 'gameOver' && !ev.won)) settle(s, computeScore(s));
+  });
+}
+
+export default { id: 'bests', order: 100, init } satisfies Feature;
