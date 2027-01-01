@@ -25,10 +25,10 @@ async function phone(browser: Browser, width: number, height: number): Promise<P
   return ctx.newPage();
 }
 
-test('normal build: the bar shows the six available turrets, no reserved stubs', async ({ page }) => {
+test('normal build: the bar shows the six phase-1 turrets; Arsenal-locked P3-B cards stay hidden', async ({ page }) => {
   const errs = await boot(page, 'seed=1');
   expect(await cards(page)).toEqual(P1);
-  await expect(page.getByTestId('build-rail')).toHaveCount(0);
+  await expect(page.getByTestId('build-rail')).toBeHidden(); // P3-B: available but locked until bought
   await expect(page.getByTestId('build-bar')).not.toHaveClass(/many/);
   expect(errs).toEqual([]);
 });

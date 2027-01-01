@@ -12,6 +12,7 @@ import { ENEMY_HOOKS } from '../../src/sim/kinds/enemies';
 import { PROJECTILE_KINDS } from '../../src/sim/kinds/projectiles';
 import { TURRET_KINDS } from '../../src/sim/kinds/turrets';
 import type { EnemyHooks, TurretKind } from '../../src/sim/kinds/types';
+import { isMapRegistered } from '../../src/sim/map';
 import { createGame } from '../../src/sim/state';
 import { processDeaths } from '../../src/sim/step';
 import { updateTurrets } from '../../src/sim/turrets';
@@ -33,14 +34,14 @@ const P3_ENEMIES: EnemyType[] = ['splitter', 'jammer', 'burrower', 'bulwark', 'c
 const PROJECTILES: ProjectileKind[] = ['mortar', 'bomblet', 'flak', 'missile', 'cannon', 'rail', 'mine'];
 
 describe('registries: ids and stubs', () => {
-  it('every turret id has a def and a kind; only the phase-1 six are available', () => {
+  it('every turret id has a def and a kind; the phase-1 six plus P3-B rail / mine are available', () => {
     expect(ALL_TURRET_TYPES).toEqual([...PHASE1_TURRETS, 'rail', 'mine']);
     for (const t of ALL_TURRET_TYPES) {
       expect(TURRETS[t].type).toBe(t);
       expect(TURRET_KINDS[t]).toBeDefined();
     }
-    expect(TURRET_TYPES).toEqual(PHASE1_TURRETS);
-    expect(TURRETS.rail.available || TURRETS.mine.available).toBe(false);
+    expect(TURRET_TYPES).toEqual([...PHASE1_TURRETS, 'rail', 'mine']); // P3-B flipped rail / mine
+    expect(TURRETS.rail.available && TURRETS.mine.available).toBe(true);
     expect(new Set(ALL_TURRET_TYPES.map((t) => TURRETS[t].hotkey)).size).toBe(ALL_TURRET_TYPES.length);
   });
 
@@ -76,8 +77,14 @@ describe('registries: ids and stubs', () => {
 
   it('placeTurret refuses a reserved (unavailable) turret', () => {
     const s = arena();
-    expect(placeTurret(s, 0, 'rail')).toEqual({ ok: false, reason: 'invalid' });
-    expect(placeTurret(s, 0, 'mine')).toEqual({ ok: false, reason: 'invalid' });
+    const saved = TURRETS.rail.available;
+    TURRETS.rail.available = false;
+    try {
+      expect(placeTurret(s, 0, 'rail')).toEqual({ ok: false, reason: 'invalid' });
+    } finally {
+      TURRETS.rail.available = saved;
+    }
+    expect(placeTurret(s, 1, 'mine').ok).toBe(true); // P3-B: available
     expect(placeTurret(s, 0, 'pulse').ok).toBe(true);
   });
 });
@@ -160,30 +167,31 @@ describe('bot: build plan', () => {
 
 describe('build bar and content unlocks', () => {
   it('the bar shows available turrets; ?allturrets shows the stubs; hotkeys skip locked cards', () => {
-    expect(barTurrets({})).toEqual(PHASE1_TURRETS);
+    expect(barTurrets({})).toEqual([...PHASE1_TURRETS, 'rail', 'mine']); // P3-B: available (Arsenal locks hide them)
     expect(barTurrets({ allturrets: true })).toEqual([...PHASE1_TURRETS, 'rail', 'mine']);
-    expect(turretForHotkey(7, {}, new Set())).toBeNull();
+    expect(turretForHotkey(7, {}, new Set())).toBe('rail');
+    expect(turretForHotkey(7, {}, new Set<TurretType>(['rail']))).toBeNull();
     expect(turretForHotkey(7, { allturrets: true }, new Set())).toBe('rail');
     expect(turretForHotkey(7, { allturrets: true }, new Set<TurretType>(['rail']))).toBeNull();
     expect(turretForHotkey(2, {}, new Set())).toBe('mortar');
   });
 
-  it('phase-3 content has unlock entries but is not listed or buyable until it exists', () => {
+  it('phase-3 content has unlock entries and is listed / buyable once it exists', () => {
     for (const id of [...CONTENT_UNLOCKS.turrets, ...CONTENT_UNLOCKS.maps]) expect(UNLOCKS[id]).toBeDefined();
-    // P3-A registered both maps: listed as soon as they exist; turrets stay hidden until their package flips them
-    for (const id of CONTENT_UNLOCKS.turrets) expect(contentListed(UNLOCKS[id]!)).toBe(false);
-    for (const id of CONTENT_UNLOCKS.maps) expect(contentListed(UNLOCKS[id]!)).toBe(true);
+    for (const id of CONTENT_UNLOCKS.turrets) expect(contentListed(UNLOCKS[id]!)).toBe(true); // P3-B
+    for (const id of CONTENT_UNLOCKS.maps) expect(contentListed(UNLOCKS[id]!)).toBe(true); // P3-A
     expect(UNLOCKS.rail!.price).toBe(200);
     expect(UNLOCKS.glasspan!.price).toBe(150);
-    expect(listedContent().map((c) => c.id)).toEqual([...CONTENT_UNLOCKS.maps]);
+    expect(listedContent().filter((c) => c.kind === 'turret').map((c) => c.id)).toEqual(['rail', 'mine']);
+    expect(listedContent().filter((c) => c.kind === 'map').map((c) => c.id)).toEqual([...CONTENT_UNLOCKS.maps]);
     installStorage(new MemoryStorage());
     resetStorageForTests();
     try {
       const bus = createBus();
       const profile = createProfile({ bus });
       grantCores(profile, bus, 1000, 'test');
-      expect(buyUnlock(profile, bus, 'rail')).toEqual({ ok: false, reason: 'unknown' });
-      expect(arsenalSlice(profile).get().cores).toBe(1000);
+      expect(buyUnlock(profile, bus, 'rail').ok).toBe(true); // P3-B: listed → buyable
+      expect(arsenalSlice(profile).get().cores).toBe(1000 - UNLOCKS.rail!.price);
     } finally {
       removeStorage();
     }

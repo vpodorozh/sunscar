@@ -88,6 +88,16 @@ export class TurretPanel {
     if (t.type === 'stasis') {
       return row('SLOW', (cur.slow ?? 0) * 100, nxt?.slow !== undefined ? nxt.slow * 100 : undefined, '%') + row('RANGE', range, nr);
     }
+    // P3-B rows: mines are damage per blast (no fire rate); the rail shows its pierce count
+    if (cur.mines) {
+      return row('DMG', cur.damage, nxt?.damage) + row('MINES', cur.mines.cap, nxt?.mines?.cap) + row('SPLASH', cur.splash, nxt?.splash)
+        + row('RANGE', range, nr) + row('TREMOR', cur.tremorRadius, nxt?.tremorRadius);
+    }
+    if (cur.pierce) {
+      return row('DPS', Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
+        + row('DMG', cur.damage, nxt?.damage) + row('PIERCE', cur.pierce, nxt?.pierce) + row('RATE', cur.rate, nxt?.rate, '/s')
+        + row('RANGE', range, nr) + row('BURN', cur.strip?.dps, nxt?.strip?.dps, '/s');
+    }
     return row('DPS', Math.round(dps(cur, t.type)), nxt ? Math.round(dps(nxt, t.type)) : undefined)
       + row('DMG', cur.damage, nxt?.damage) + row('RATE', cur.rate, nxt?.rate, '/s') + row('RANGE', range, nr)
       + row('SPLASH', cur.splash, nxt?.splash) + row('CHAIN', cur.chains, nxt?.chains);
