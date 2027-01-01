@@ -3,6 +3,9 @@ import { EARLY_CALL_CD_FACTOR } from './constants';
 import { CANNON_LEVELS } from './data/abilities';
 import { TURRETS } from './data/turrets';
 import { beginOrbital, beginOvercharge, launchCannon, reduceCooldowns } from './abilities';
+import { pickBoon } from './boons';
+import { SELL_BLAST_DMG, SELL_BLAST_RADIUS } from './data/boons';
+import { applySplash } from './damage';
 import { addMoney, branchCost, buildCost, earlyCallBonus, sellValue, trySpend, upgradeCost } from './economy';
 import { emit } from './events';
 import { clamp } from './math';
@@ -97,6 +100,11 @@ export function sellTurret(s: GameState, turretId: number): Result {
   s.pads[t.padId]!.turretId = null;
   addMoney(s, refund);
   emit(s, { t: 'sell', turretId: t.id, padId: t.padId, type: t.type, level: t.level, branch: t.branch, amount: refund });
+  if (s.mods.sellBlast > 0) { // mods: sellBlast (P3-D Parting Gift)
+    const dmg = t.spent * SELL_BLAST_DMG * s.mods.sellBlast;
+    const kills = applySplash(s, t.x, t.z, SELL_BLAST_RADIUS, dmg, { src: t.type, turretId: -1, hitAir: true, hitGround: true });
+    emit(s, { t: 'explode', x: t.x, z: t.z, r: SELL_BLAST_RADIUS, kind: 'cannon', kills });
+  }
   return OK;
 }
 
@@ -119,6 +127,7 @@ export function callNextWave(s: GameState): Result {
     return OK;
   }
   if (s.phase !== 'playing' || s.countdown <= 0) return fail('phase');
+  if (s.draft) return fail('phase'); // mods: P3-D an open Gauntlet draft holds the next wave
   const remaining = s.countdown;
   const bonus = earlyCallBonus(s, remaining);
   addMoney(s, bonus, true);
@@ -174,6 +183,12 @@ export function castOvercharge(s: GameState): Result {
   if (s.abilities.overcharge.cd > 0) return fail('cooldown');
   beginOvercharge(s);
   return OK;
+}
+
+/** P3-D Gauntlet: take boon `id` from the open draft. 'phase' without an active draft, 'invalid' for an id not on offer. */
+export function chooseBoon(s: GameState, id: string): Result {
+  if (!active(s) || !s.draft) return fail('phase');
+  return pickBoon(s, id) ? OK : fail('invalid');
 }
 
 export function continueEndless(s: GameState): Result {

@@ -36,7 +36,7 @@ export function overchargeActive(s: GameState): boolean {
 
 export function cannonStats(s: GameState): TurretLevelStats {
   const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
-  return { cost: lv.cost, damage: lv.damage, rate: 1 / lv.cooldown, range: 999, splash: lv.splash };
+  return { cost: lv.cost, damage: lv.damage * s.mods.cannonDmgMult, rate: 1 / lv.cooldown, range: 999, splash: lv.splash }; // mods: cannonDmgMult (P3-D)
 }
 
 export function launchCannon(s: GameState, x: number, z: number): void {
@@ -78,13 +78,14 @@ export function updateAbilities(s: GameState, dt: number): void {
     if (p.t <= 0) {
       a.orbital.pending = null;
       const r = orbitalRadius(s);
-      const kills = applySplash(s, p.x, p.z, r, ORBITAL.damage, {
+      const kills = applySplash(s, p.x, p.z, r, ORBITAL.damage * s.mods.orbitalDmgMult, { // mods: orbitalDmgMult (P3-D)
         src: 'orbital', turretId: -1, hitAir: true, hitGround: true, armorPierce: ORBITAL.armorPierce,
       });
       emit(s, { t: 'explode', x: p.x, z: p.z, r, kind: 'orbital', kills });
     }
   }
-  if (a.overcharge.activeT > 0) {
+  // mods: overchargeWave (P3-D Surge Lock): hold the timer while the current wave is still alive
+  if (a.overcharge.activeT > 0 && !(s.mods.overchargeWave && s.waveRemaining[s.wave] !== undefined)) {
     a.overcharge.activeT = Math.max(0, a.overcharge.activeT - dt);
     if (a.overcharge.activeT === 0) emit(s, { t: 'overcharge', on: false });
   }

@@ -3,6 +3,7 @@ import { ENEMY_CAP, NEXT_WAVE_TIMER } from './constants';
 import { ENEMIES, endlessWeights } from './data/enemies';
 import { OPENING } from './data/opening';
 import { ENDLESS, WAVES, clearBonus, waveTable } from './data/waves';
+import { maybeOpenDraft } from './boons';
 import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
@@ -157,11 +158,13 @@ export function checkWaveClears(s: GameState): void {
     const w = Number(key);
     if (s.waveRemaining[w] !== 0 || hasSpawners(s, w)) continue;
     delete s.waveRemaining[w];
-    const bonus = clearBonus(w);
+    const cm = s.mods.clearBonusMult; // mods: clearBonusMult (P3-D Dividend)
+    const bonus = cm === 1 ? clearBonus(w) : Math.round(clearBonus(w) * cm);
     addMoney(s, bonus, true);
     s.stats.wavesCleared++;
     logWave(s, w, WAVE_CLEAN);
     emit(s, { t: 'waveClear', wave: w, bonus });
+    maybeOpenDraft(s, w); // P3-D Gauntlet: boss waves of an endless run open the boon draft
   }
 }
 

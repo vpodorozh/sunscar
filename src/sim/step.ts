@@ -27,7 +27,7 @@ export function step(s: GameState, dt: number): void {
   // 1 timers / countdown
   updateCombo(s, dt);
   for (const t of s.turrets) if (t.stunT > 0) t.stunT = Math.max(0, t.stunT - dt);
-  if (s.countdown >= 0) {
+  if (s.countdown >= 0 && !s.draft) { // P3-D: an open Gauntlet draft freezes the next-wave countdown
     s.countdown -= dt;
     if (s.countdown <= 0) startNextWave(s);
   }

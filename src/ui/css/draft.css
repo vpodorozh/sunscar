@@ -1,0 +1,81 @@
+/* Gauntlet boon draft (ui/draft.ts): three ticked cards slam up over a dimmed band, centre screen. Only the cards take
+   input; the rest of the field stays visible and live (slow-mo). Square corners and 1px rules like the HUD. */
+#overlay > .draft { position: fixed; left: 0; right: 0; top: 50%; transform: translateY(-50%); z-index: 30; pointer-events: none;
+  display: flex; flex-direction: column; align-items: center; gap: 10px; padding: 22px calc(12px + var(--sa-r)) 24px calc(12px + var(--sa-l));
+  background: linear-gradient(180deg, transparent, rgba(12, 7, 4, 0.72) 22%, rgba(12, 7, 4, 0.72) 78%, transparent);
+  animation: draft-band 240ms ease-out both; }
+#overlay > .draft.out { animation: draft-band-out 260ms ease-in forwards; }
+.draft-head { display: flex; align-items: baseline; gap: 14px; }
+.draft-kicker { color: var(--orange); letter-spacing: 0.26em; }
+.draft-pick { font-size: 30px; font-weight: 900; letter-spacing: -0.03em; line-height: 1; color: var(--text);
+  text-shadow: 0 0 22px rgba(255, 138, 31, 0.5); }
+.draft-best { color: var(--blue); min-width: 1px; }
+.draft-row { display: flex; gap: 12px; justify-content: center; }
+
+.draft-card { --accent: var(--orange); --glow: rgba(255, 138, 31, 0.35);
+  position: relative; pointer-events: auto; cursor: pointer; width: 208px; min-height: 124px; padding: 12px 14px 14px;
+  display: flex; flex-direction: column; align-items: flex-start; gap: 6px; text-align: left; color: var(--text);
+  font: inherit; background: rgba(18, 12, 8, 0.95); border: 1px solid color-mix(in srgb, var(--accent) 55%, transparent);
+  box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.45), 0 12px 40px var(--glow); touch-action: manipulation;
+  -webkit-tap-highlight-color: transparent;
+  animation: draft-in 380ms calc(var(--i, 0) * 70ms) cubic-bezier(0.2, 0.9, 0.3, 1.25) both;
+  transition: transform 120ms ease-out, border-color 120ms ease-out, background-color 120ms ease-out; }
+.draft-card[data-kind='econ'] { --accent: var(--good); --glow: rgba(125, 255, 176, 0.2); }
+.draft-card[data-kind='power'] { --accent: var(--blue); --glow: rgba(58, 209, 255, 0.25); }
+.draft-card[data-kind='core'] { --accent: var(--danger); --glow: rgba(255, 59, 48, 0.25); }
+.draft-card::before, .draft-card::after { content: ''; position: absolute; width: 9px; height: 9px; border: solid var(--accent); }
+.draft-card::before { top: -1px; left: -1px; border-width: 2px 0 0 2px; }
+.draft-card::after { bottom: -1px; right: -1px; border-width: 0 2px 2px 0; }
+@media (hover: hover) {
+  .draft-card:hover { transform: translateY(-4px); border-color: var(--accent); background-color: rgba(30, 20, 13, 0.97); }
+}
+.draft-card:active { transform: scale(0.97); }
+.draft-card:focus-visible { outline: 2px solid var(--accent); outline-offset: 3px; }
+.draft-top { display: flex; align-items: center; justify-content: space-between; width: 100%; }
+.draft-card kbd { position: static; font-size: 11px; padding: 2px 5px; color: var(--accent); border-color: color-mix(in srgb, var(--accent) 60%, transparent); }
+.draft-pips { display: flex; gap: 3px; }
+.draft-pips i { width: 7px; height: 7px; background: var(--faint); }
+.draft-pips i.on { background: var(--accent); box-shadow: 0 0 6px var(--accent); }
+.draft-pips i.next { background: transparent; outline: 1px solid var(--accent); outline-offset: -1px; animation: blink 0.9s steps(2) infinite; }
+.draft-name { font-size: 22px; font-weight: 900; letter-spacing: -0.03em; line-height: 0.95; margin-top: auto; color: var(--text); }
+.draft-line { font-family: var(--mono); font-size: 11px; letter-spacing: 0.04em; color: var(--accent); line-height: 1.25; }
+
+.draft[data-picked] .draft-card:not(.picked) { animation: draft-drop 220ms ease-in forwards; }
+.draft-card.picked { animation: draft-picked 260ms ease-out forwards; border-color: var(--accent); }
+
+@keyframes draft-band { from { opacity: 0; } to { opacity: 1; } }
+@keyframes draft-band-out { to { opacity: 0; } }
+@keyframes draft-in {
+  0% { opacity: 0; transform: translateY(46px) scale(0.92); }
+  65% { opacity: 1; transform: translateY(-4px) scale(1.02); }
+  100% { opacity: 1; transform: translateY(0) scale(1); }
+}
+@keyframes draft-drop { to { opacity: 0; transform: translateY(24px) scale(0.94); } }
+@keyframes draft-picked {
+  0% { transform: scale(1); background-color: rgba(18, 12, 8, 0.95); }
+  35% { transform: scale(1.08); background-color: color-mix(in srgb, var(--accent) 35%, rgba(18, 12, 8, 0.95)); }
+  100% { transform: scale(1.04); opacity: 0; }
+}
+
+/* phones, portrait: three narrow cards in one row (centre stays clear of the two-row build bar) */
+@media (max-width: 640px) and (orientation: portrait) {
+  #overlay > .draft { padding-top: 16px; padding-bottom: 14px; gap: 8px; }
+  .draft-pick { font-size: 22px; }
+  .draft-row { gap: 6px; width: 100%; }
+  .draft-card { flex: 1 1 0; width: auto; min-width: 0; min-height: 118px; padding: 9px 8px 10px; }
+  .draft-name { font-size: 16px; overflow-wrap: anywhere; }
+  .draft-line { font-size: 10px; letter-spacing: 0; }
+}
+/* phones, landscape / short screens: compact cards */
+@media (max-height: 460px) {
+  #overlay > .draft { padding-top: 10px; padding-bottom: 10px; gap: 6px; }
+  .draft-pick { font-size: 20px; }
+  .draft-card { width: 176px; min-height: 92px; padding: 8px 10px 10px; gap: 4px; }
+  .draft-name { font-size: 18px; }
+  .draft-line { font-size: 10px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .draft-card, .draft[data-picked] .draft-card:not(.picked), .draft-card.picked { animation: draft-band 160ms ease-out both; transition: none; }
+  .draft[data-picked] .draft-card, .draft-card.picked { animation: draft-band-out 160ms ease-in forwards; }
+  .draft-pips i.next { animation: none; }
+}

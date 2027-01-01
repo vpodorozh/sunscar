@@ -10,10 +10,35 @@ import type { Profile, Slice } from '../profile';
 import { int, isGrade } from '../slices/sanitize';
 
 export interface BestEntry { score: number; grade: string; wave: number; at: number }
-/** 'bests' slice v1, keyed by run key. */
+/**
+ * 'bests' slice, keyed by run key. v2 (P3-D) adds one Gauntlet row per map under `gauntlet:<map>` (gauntletKey):
+ * best endless wave and best score, each kept at its own maximum. v1 data is valid v2 data (migrate = sanitize).
+ */
 export type Bests = Record<string, BestEntry>;
 
-export const BESTS_VERSION = 1;
+export const BESTS_VERSION = 2;
+
+/** Gauntlet (endless boon draft) leaderboard row key for a map. */
+export function gauntletKey(config: GameConfig): string {
+  return `gauntlet:${config.map ?? 'scar'}`;
+}
+
+/** Gauntlet row after a run: best wave and best score tracked independently. null = nothing improved. */
+export function judgeGauntlet(prev: BestEntry | undefined, score: number, grade: Grade, wave: number, at: number): BestEntry | null {
+  if (prev && score <= prev.score && wave <= prev.wave) return null;
+  const better = !prev || score > prev.score;
+  return { score: better ? score : prev.score, grade: better ? grade : prev.grade, wave: Math.max(wave, prev?.wave ?? 0), at };
+}
+
+/** Store the Gauntlet row for a finished endless run (ranked runs only; the caller checks). Returns the stored row. */
+export function recordGauntlet(ctx: Pick<AppContext, 'profile'>, s: Readonly<GameState>, at: number): BestEntry | null {
+  const slice = defineBests(ctx);
+  const key = gauntletKey(s.config);
+  const r = computeScore(s);
+  const row = judgeGauntlet(slice.get()[key], r.score, r.grade, s.wave, at);
+  if (row) slice.update((d) => { d[key] = row; });
+  return row;
+}
 
 /**
  * Run key: map, length, difficulty. Phase 1 has one of each, so every run is 'scar:siege:veteran'; phase 2 adds
@@ -55,7 +80,7 @@ const bestsSlices = new WeakMap<Profile, Slice<Bests>>();
 export function defineBests(ctx: Pick<AppContext, 'profile'>): Slice<Bests> {
   const known = bestsSlices.get(ctx.profile);
   if (known) return known;
-  const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old), sanitize: sanitizeBests });
+  const slice = ctx.profile.defineSlice<Bests>({ key: 'bests', version: BESTS_VERSION, defaults: () => ({}), migrate: (old) => sanitizeBests(old) /* v1 → v2: same record shape */, sanitize: sanitizeBests });
   bestsSlices.set(ctx.profile, slice);
   const cur = slice.get();
   const clean = sanitizeBests(cur);

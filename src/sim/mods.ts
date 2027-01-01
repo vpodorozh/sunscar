@@ -32,6 +32,9 @@ export function identityMods(): RunMods {
     cannonCdMult: 1, orbitalRadiusMult: 1, orbitalCdMult: 1, overchargeDurMult: 1,
     turretRangeMult: 1, upgradeCostMult: 1, buildCostMult: 1,
     scoreMult: 1,
+    // P3-D Gauntlet boons (sim/boons.ts applyBoon)
+    boons: {}, turretDmgMult: 1, typeDmgMult: {}, fireRateMult: 1, echoShots: {}, cannonDmgMult: 1, cannonChain: 0,
+    orbitalDmgMult: 1, overchargeWave: false, stormBountyMult: 1, sellBlast: 0, clearBonusMult: 1,
   };
 }
 

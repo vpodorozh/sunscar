@@ -1,9 +1,24 @@
-// Bot boon choice — RESERVED STUB (P3-0). P3-D owns this file.
-// Called by botTick every step before the action interval gate. While `s.draft` is open, pick one option by a fixed
-// priority list (data in sim/data/boons.ts) through the `chooseBoon` command. No randomness.
+// Bot boon choice (P3-D). Called by botTick every step before the action interval gate: while `s.draft` is open, take
+// the offered boon with the lowest `bot` priority (data in sim/data/boons.ts; ties by offer order). No randomness.
+import { chooseBoon } from '../commands';
+import { BOONS, isBoonId } from '../data/boons';
 import type { GameState } from '../types';
 import type { Bot } from './index';
 
-export function botBoons(_bot: Bot, _s: GameState): void {
-  // P3-D: if (s.draft) chooseBoon(s, pickBoon(s.draft.options, s));
+/** The option the bot takes from `options` (pure). */
+export function pickBoonFor(options: readonly string[]): string | null {
+  let best: string | null = null;
+  let bestP = Infinity;
+  for (const id of options) {
+    if (!isBoonId(id)) continue;
+    const p = BOONS[id].bot;
+    if (p < bestP) { best = id; bestP = p; }
+  }
+  return best ?? options[0] ?? null;
+}
+
+export function botBoons(_bot: Bot, s: GameState): void {
+  if (!s.draft) return;
+  const id = pickBoonFor(s.draft.options);
+  if (id !== null) chooseBoon(s, id);
 }

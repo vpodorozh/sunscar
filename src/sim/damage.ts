@@ -4,6 +4,7 @@ import {
 } from './constants';
 import { ENEMIES, ENEMY_TYPES } from './data/enemies';
 import { BOSSES } from './bosses';
+import { CHAIN_DMG, CHAIN_JUMP } from './data/boons';
 import { emit } from './events';
 import { ENEMY_HOOKS } from './kinds/enemies';
 import { dist2 } from './math';
@@ -52,6 +53,8 @@ export function applyDamage(s: GameState, e: Enemy, base: number, o: DamageOpts)
   const shieldMult = o.shieldMult ?? 1;
   const ap = o.armorPierce ?? 0;
   let d = base * (def.flying ? (o.airMult ?? 1) : 1) * (e.resonance ? RESONANCE_MULT : 1) * (o.falloff ?? 1);
+  const bm = turretDmgMult(s, o); // mods: turretDmgMult, typeDmgMult (P3-D boons)
+  if (bm !== 1) d *= bm;
   d = intercept(s, e, d, o); // P3-0 hook: EnemyHooks.interceptDamage
   if (def.boss) { const b = BOSSES[e.type]; if (b?.onHit) d = b.onHit(s, e, d, o); } // P3-0 hook: BossBehavior.onHit
   if (d <= 0) return 0;
@@ -90,6 +93,46 @@ export function applyDamage(s: GameState, e: Enemy, base: number, o: DamageOpts)
     e.overloadMark = !!o.overload;
   }
   return dealt;
+}
+
+/** P3-D boon damage multiplier for turret-sourced hits (1 for the cannon, orbital, overload and identity mods). */
+export function turretDmgMult(s: GameState, o: DamageOpts): number {
+  if (o.turretId < 0 || o.src === 'cannon' || o.src === 'orbital' || o.src === 'overload') return 1;
+  const m = s.mods;
+  const t = m.typeDmgMult[o.src];
+  return t === undefined ? m.turretDmgMult : m.turretDmgMult * t;
+}
+
+/**
+ * P3-D Thunder Shell: lightning jumps from a cannon impact to up to `s.mods.cannonChain` enemies outside the blast
+ * (nearest first, each jump from the previous victim). Returns kills.
+ */
+function cannonChain(s: GameState, x: number, z: number, r: number, base: number): number {
+  const j2 = CHAIN_JUMP * CHAIN_JUMP;
+  const r2 = r * r;
+  const hit: number[] = [];
+  let px = x;
+  let pz = z;
+  let kills = 0;
+  for (let k = 0; k < s.mods.cannonChain; k++) {
+    let best: Enemy | null = null;
+    let bestD = Infinity;
+    for (const e of s.enemies) {
+      if (e.hp <= 0 || e.burrowed || hit.includes(e.id) || dist2(x, z, e.x, e.z) <= r2) continue;
+      const d2 = dist2(px, pz, e.x, e.z);
+      if (d2 > j2) continue;
+      if (d2 < bestD || (d2 === bestD && best && e.id < best.id)) { best = e; bestD = d2; }
+    }
+    if (!best) break;
+    hit.push(best.id);
+    applyDamage(s, best, base * CHAIN_DMG, { src: 'cannon', turretId: -1 });
+    const killed = best.hp <= 0;
+    if (killed) kills++;
+    emit(s, { t: 'explode', x: best.x, z: best.z, r: 1.2, kind: 'overload', kills: killed ? 1 : 0 });
+    px = best.x;
+    pz = best.z;
+  }
+  return kills;
 }
 
 /** 1.0 inside half radius, linear to 0.5 at the edge, 0 outside. */
@@ -131,6 +174,7 @@ export function applySplash(s: GameState, x: number, z: number, r: number, base:
   }
   o.falloff = 1;
   o.splash = false;
+  if (o.src === 'cannon' && s.mods.cannonChain > 0) kills += cannonChain(s, x, z, r, base); // mods: cannonChain (P3-D)
   return kills;
 }
 

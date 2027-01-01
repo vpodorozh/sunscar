@@ -86,7 +86,9 @@ export function updateTurrets(s: GameState, dt: number): void {
     }
     if (t.cooldown <= 0) {
       kind.fire!(s, t, st, target, range);
-      t.cooldown += 1 / (st.rate * ocMult * spinMult);
+      const echo = s.mods.echoShots[t.type]; // mods: echoShots (P3-D Twin Tubes)
+      if (echo) for (let k = 0; k < echo && target.hp > 0; k++) kind.fire!(s, t, st, target, range);
+      t.cooldown += 1 / (st.rate * ocMult * spinMult * s.mods.fireRateMult); // mods: fireRateMult (P3-D)
     }
   }
 }

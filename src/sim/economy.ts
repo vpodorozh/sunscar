@@ -51,7 +51,7 @@ export function earlyCallBonus(s: GameState, remaining: number): number {
 
 /** Kill bounty before the combo bonus. */
 export function killBounty(s: GameState, base: number): number {
-  return scaled(base, s.mods.bountyMult); // mods: bountyMult
+  return scaled(base, s.storm ? s.mods.bountyMult * s.mods.stormBountyMult : s.mods.bountyMult); // mods: bountyMult, stormBountyMult (P3-D)
 }
 
 export function waveBounty(def: WaveDef): number {
