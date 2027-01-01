@@ -92,6 +92,7 @@ test('screens expose empty, collapsed slots', async ({ page }) => {
     'over:rewards', 'over:score', 'over:share', 'pause:footer', 'pause:settings',
     'start:daily', 'start:footer', 'start:meta', 'start:modes', 'start:resume',
   ]);
-  const startSlots = page.locator('.screen.start .slot');
+  // `meta` holds the SETTINGS button (P1-C)
+  const startSlots = page.locator('.screen.start .slot:not([data-slot="meta"])');
   for (let i = 0; i < (await startSlots.count()); i++) await expect(startSlots.nth(i)).toBeHidden();
 });

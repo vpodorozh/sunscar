@@ -147,6 +147,14 @@ export class Juice {
     this.debris.limit = Math.max(1, Math.floor(this.baseLimits.debris * k));
   }
 
+  private flashScale = 1;
+
+  /** Flash reduction (settings): scales the post flash and point-light flash intensity. 1 = full. */
+  setFlashScale(k: number): void {
+    this.flashScale = k;
+    this.lights.scale = k;
+  }
+
   get active(): number { return this.particles.count + this.smoke.count + this.debris.active; }
 
   // ---------- helpers ----------
@@ -161,7 +169,7 @@ export class Juice {
 
   private postFlash(amount: number, color = 0xffffff): void {
     this.v.set(0, 0, 0);
-    const c = new THREE.Color(color).multiplyScalar(amount);
+    const c = new THREE.Color(color).multiplyScalar(amount * this.flashScale);
     this.flash.r = Math.max(this.flash.r, c.r);
     this.flash.g = Math.max(this.flash.g, c.g);
     this.flash.b = Math.max(this.flash.b, c.b);

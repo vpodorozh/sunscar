@@ -4,7 +4,7 @@ import { el } from '../dom';
 
 export const CONTROLS: [string, string][] = [
   ['LMB', 'pad / fire'], ['1–6', 'build'], ['U', 'upgrade'], ['X', 'sell'], ['T', 'target'],
-  ['Q', 'orbital'], ['E', 'overcharge'], ['SPACE', 'next wave'], ['WASD', 'pan'], ['RMB', 'rotate'], ['F', 'speed'], ['P', 'pause'],
+  ['Q', 'orbital'], ['E', 'overcharge'], ['SPACE', 'next wave'], ['WASD', 'pan'], ['RMB', 'rotate'], ['F', 'speed'], ['P · ESC', 'pause'],
 ];
 
 export const TOUCH_LEGEND = ['Tap a pad to build', 'Hold ground to fire', 'Drag · pinch · twist camera'];

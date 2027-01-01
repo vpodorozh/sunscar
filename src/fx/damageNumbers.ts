@@ -13,7 +13,7 @@ export class DamageNumbers {
   private pool: Num[] = [];
   private byId = new Map<number, Num>();
   private pt = { x: 0, y: 0 };
-  enabled = true;
+  private on = true;
 
   constructor(root: HTMLElement, private readonly project: (x: number, y: number, z: number, out: { x: number; y: number }) => boolean, n = 48) {
     const layer = document.createElement('div');
@@ -26,6 +26,14 @@ export class DamageNumbers {
       layer.appendChild(el);
       this.pool.push({ el, id: -1, x: 0, y: 0, z: 0, dmg: 0, shown: -1, age: LIFE, agg: 0, overkill: false, active: false, shield: false, jx: 0 });
     }
+  }
+
+  get enabled(): boolean { return this.on; }
+
+  /** Disabled: add() is a no-op and numbers already on screen are hidden. */
+  set enabled(v: boolean) {
+    this.on = v;
+    if (!v) this.clear();
   }
 
   add(id: number, x: number, y: number, z: number, dmg: number, shield: boolean, overkill = false): void {
