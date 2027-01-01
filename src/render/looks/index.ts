@@ -15,7 +15,8 @@ export type FloraKind = 'palm' | 'acacia' | 'cactus' | 'bloomCactus' | 'scrub' |
 /** MAPS2 water: pools [x, z, rx, rz, depth] and channels (polylines with a half width). */
 export interface WaterDef {
   pools: [x: number, z: number, rx: number, rz: number, depth: number][];
-  channels: { pts: [number, number][]; half: number; depth: number; mud: boolean }[];
+  /** `arc0`: arc-length value at the first point (the flood view drives its reveal front in bed-lane distance). */
+  channels: { pts: [number, number][]; half: number; depth: number; mud: boolean; arc0?: number }[];
   shallow: number; deep: number; foam: number;
   /** Water surface height (world y). */
   level: number;

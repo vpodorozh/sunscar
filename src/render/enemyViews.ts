@@ -19,6 +19,8 @@ const modelOf = (type: EnemyType): EnemyModel | undefined => (ENEMY_MODELS as Pa
 
 const MAX_BOSSES = 8;
 const CORPSE_CAP = 32;
+/** MAPS2 flood tumble duration (the sim stun is 1.2 s). */
+const SWEEP_T = 0.9;
 
 interface Fx { flash: number; squash: number; shieldHit: number; kb: number; kbAmt: number; yaw: number; seen: number; stunSpark: number }
 interface Corpse { type: EnemyType; x: number; y: number; z: number; yaw: number; t: number; max: number }
@@ -186,6 +188,12 @@ export class EnemyViews {
 
   yawOf(id: number): number { return this.fx.get(id)?.yaw ?? 0; }
 
+  /** MAPS2 flood: tumble enemy `id` from where the water caught it to its new (bank) position over 0.9 s. */
+  private swept = new Map<number, { x: number; z: number; t: number }>();
+  onSwept(id: number, fromX: number, fromZ: number): void {
+    this.swept.set(id, { x: fromX, z: fromZ, t: SWEEP_T });
+  }
+
   private put(type: EnemyType, m: THREE.Matrix4, color: THREE.Color, flash: number): void {
     const mesh = this.meshes.get(type)!;
     const i = this.counts[type] ?? 0;
@@ -201,7 +209,9 @@ export class EnemyViews {
     for (const t of ENEMY_TYPES) this.counts[t] = 0;
     let legN = 0, wingN = 0, segN = 0, ripN = 0, shieldN = 0, barN = 0;
     this.burrowed.length = 0;
-    const bossTint = lookOf(mapOf(s)).bossTint;
+    const look = lookOf(mapOf(s));
+    const bossTint = look.bossTint;
+    const lift = look.unitLift; // MAPS2 night readability
     const legF = this.legFlash.array as Float32Array;
     const wingF = this.wingFlash.array as Float32Array;
     const segF = this.segFlash.array as Float32Array;
@@ -238,16 +248,33 @@ export class EnemyViews {
       else if (e.type === 'scuttler') y += Math.abs(Math.sin(ph * 14)) * 0.1 * slowK;
       else if (e.type === 'walker') y += Math.abs(Math.sin(ph * 2.6)) * 0.35 * slowK;
       else { const bob = modelOf(e.type)?.bob; if (bob) y += bob(ph) * slowK; }
+      // MAPS2 flood tumble: ease from the catch point to the bank with a hop and a roll
+      const sw = this.swept.size > 0 ? this.swept.get(e.id) : undefined;
+      let roll = 0;
+      if (sw) {
+        sw.t -= dt;
+        if (sw.t <= 0) this.swept.delete(e.id);
+        else {
+          const k = sw.t / SWEEP_T;
+          const ease = k * k;
+          x += (sw.x - x) * ease;
+          z += (sw.z - z) * ease;
+          y += Math.sin((1 - k) * Math.PI) * 1.4;
+          roll = (1 - k) * Math.PI * 3;
+        }
+      }
       const scale = ENEMY_SCALE[e.type];
       const sq = (f.squash > 0 ? f.squash / 0.08 : 0) * (e.type === 'colossus' ? 0.12 : 1);
       this.sc.set(scale * (1 + 0.15 * sq), scale * (1 - 0.12 * sq), scale * (1 + 0.15 * sq));
       this.q.setFromAxisAngle(this.up, f.yaw);
       if (e.type === 'gunship') { this.q2.setFromAxisAngle(this.fwd, Math.sin(ph * 0.9) * 0.08); this.q.multiply(this.q2); }
       if (stunned && !def.boss) { this.q2.setFromAxisAngle(this.fwd, Math.sin(time * 40 + e.id) * 0.08); this.q.multiply(this.q2); }
+      if (roll !== 0) { this.q2.setFromAxisAngle(this.fwd, roll); this.q.multiply(this.q2); }
       // the Sand Colossus is hit by everything at once: a soft flicker instead of a white-out
       const flash = (f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0) * (e.type === 'colossus' ? 0.05 : 1);
       this.col.setHex(ENEMY_TINT[e.type]);
       if (bossTint && def.boss) { this.col.r *= bossTint[0]; this.col.g *= bossTint[1]; this.col.b *= bossTint[2]; }
+      if (lift) { this.col.r *= lift[0]; this.col.g *= lift[1]; this.col.b *= lift[2]; }
       if (stunned) this.col.lerp(this.stunCol, 0.55);
       else if (e.slow > 0) this.col.lerp(this.stunCol, 0.25);
 
@@ -456,6 +483,7 @@ export class EnemyViews {
   }
 
   clear(): void {
+    this.swept.clear();
     this.lastPos.clear();
     this.fx.clear();
     this.segPos.clear();

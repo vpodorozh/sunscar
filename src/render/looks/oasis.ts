@@ -13,7 +13,7 @@ export const OASIS: Look = {
         { pts: [[-12, -46], [-11, -30], [-13, -18], [-12, -8]], half: 2.5, depth: 1.0, mud: false },
         { pts: [[-12, 8], [-13, 20], [-11, 32], [-12, 46]], half: 2.5, depth: 1.0, mud: false },
       ],
-      shallow: 0x9fe0d0, deep: 0x2f8f8a, foam: 0xeafff6, level: 0.12,
+      shallow: 0x4fb4a8, deep: 0x17606a, foam: 0xeafff6, level: 0.12,
     },
     green: {
       grass: 0x6fa04a, grass2: 0x8cbf5a, wet: 0x4d6e3a, reach: 16,

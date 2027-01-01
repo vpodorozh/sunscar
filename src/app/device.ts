@@ -73,10 +73,12 @@ export interface QualityPreset {
   numbers: number;
   grain: boolean;
   ladderMs: number;
+  /** MAPS2: flora density (instances per species × this). */
+  flora: number;
 }
 
 export const PRESETS: Record<Tier, QualityPreset> = {
-  desktop: { maxDpr: 2, shadows: true, shadowMapSize: 2048, bloom: true, sparks: 4096, smoke: 1536, debris: 512, wrecks: 24, lights: 8, numbers: 48, grain: true, ladderMs: 18 },
-  'mobile-high': { maxDpr: 2, shadows: true, shadowMapSize: 1024, bloom: true, sparks: 1536, smoke: 512, debris: 192, wrecks: 8, lights: 4, numbers: 24, grain: true, ladderMs: 20 },
-  'mobile-low': { maxDpr: 1.5, shadows: false, shadowMapSize: 1024, bloom: false, sparks: 768, smoke: 256, debris: 96, wrecks: 4, lights: 2, numbers: 16, grain: false, ladderMs: 22 },
+  desktop: { maxDpr: 2, shadows: true, shadowMapSize: 2048, bloom: true, sparks: 4096, smoke: 1536, debris: 512, wrecks: 24, lights: 8, numbers: 48, grain: true, ladderMs: 18, flora: 1 },
+  'mobile-high': { maxDpr: 2, shadows: true, shadowMapSize: 1024, bloom: true, sparks: 1536, smoke: 512, debris: 192, wrecks: 8, lights: 4, numbers: 24, grain: true, ladderMs: 20, flora: 0.6 },
+  'mobile-low': { maxDpr: 1.5, shadows: false, shadowMapSize: 1024, bloom: false, sparks: 768, smoke: 256, debris: 96, wrecks: 4, lights: 2, numbers: 16, grain: false, ladderMs: 22, flora: 0.35 },
 };
