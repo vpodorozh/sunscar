@@ -34,7 +34,11 @@ export interface RendererBundle {
   setPixelRatio(dpr: number): void;
   setShadows(on: boolean, scene: THREE.Scene): void;
   setBloom(on: boolean): void;
+  /** Film grain in the final pass (chroma is driven by Juice). */
+  setGrain(on: boolean): void;
   readonly pixelRatio: number;
+  readonly shadows: boolean;
+  readonly bloom: boolean;
 }
 
 export function createRenderer(canvas: HTMLCanvasElement, opts: { nofx: boolean }): RendererBundle {
@@ -103,6 +107,11 @@ export function createRenderer(canvas: HTMLCanvasElement, opts: { nofx: boolean 
     setBloom(on) {
       if (bloom) bloom.enabled = on;
     },
+    setGrain(on) {
+      if (post) post.uGrain.value = on ? 0.03 : 0;
+    },
     get pixelRatio() { return dpr; },
+    get shadows() { return renderer.shadowMap.enabled; },
+    get bloom() { return bloom !== null && bloom.enabled; },
   };
 }

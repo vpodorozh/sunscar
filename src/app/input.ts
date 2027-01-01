@@ -1,8 +1,10 @@
-// Mouse/keyboard → picking → commands, plus camera controls.
+// Mouse/keyboard → picking → commands, plus camera controls. Touch goes through the gesture recognizer
+// (MOBILE §A1): touch acts on release, mouse acts on press.
 import { PAD_PICK_RADIUS } from '../sim/constants';
 import { TURRET_TYPES } from '../sim/data/turrets';
 import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
+import { GestureRecognizer, type GestureHandler } from './gestures';
 
 export interface InputState {
   mouseX: number;
@@ -10,6 +12,35 @@ export interface InputState {
   ground: { x: number; z: number } | null;
   firing: boolean;
   keys: Set<string>;
+  /** Last pointer was touch (or `?touch=1`). */
+  touch: boolean;
+  /** Touch path wants a live ground point under the finger (hold-fire / orbital aim). */
+  touchTrack: boolean;
+  gestures: GestureRecognizer | null;
+  /** Drop all pointers, stop firing (page hidden / context lost). */
+  reset(): void;
+}
+
+/** Minimum touch pick radius in CSS px (MOBILE §A1). */
+export const TOUCH_PICK_PX = 28;
+
+/** Screen-space pad pick for touch: nearest pad within max(projected PAD_PICK_RADIUS, 28 px). */
+export function pickPadScreen(game: Game, rig: CameraRig, sx: number, sy: number): number | null {
+  let best: number | null = null;
+  let bestD = Infinity;
+  const c = { x: 0, y: 0 };
+  const e = { x: 0, y: 0 };
+  for (const p of game.state.pads) {
+    if (!rig.project(p.x, 0.35, p.z, c)) continue;
+    const d = Math.hypot(c.x - sx, c.y - sy);
+    if (d >= bestD) continue;
+    rig.project(p.x + PAD_PICK_RADIUS, 0.35, p.z, e);
+    let r = Math.hypot(e.x - c.x, e.y - c.y);
+    rig.project(p.x, 0.35, p.z + PAD_PICK_RADIUS, e);
+    r = Math.max(r, Math.hypot(e.x - c.x, e.y - c.y), TOUCH_PICK_PX);
+    if (d <= r) { bestD = d; best = p.id; }
+  }
+  return best;
 }
 
 export function pickPad(game: Game, x: number, z: number): number | null {
@@ -22,18 +53,144 @@ export function pickPad(game: Game, x: number, z: number): number | null {
   return best;
 }
 
-export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraRig, hooks: { toggleMute(): void }): InputState {
-  const st: InputState = { mouseX: 0, mouseY: 0, ground: null, firing: false, keys: new Set() };
+export interface InputOptions {
+  toggleMute(): void;
+  /** Treat primary-button mouse/pen pointers as touch (`?touch=1`). */
+  forceTouch?: boolean;
+  /** Initial input kind (from `pointer: coarse`). */
+  touch?: boolean;
+  /** Called whenever the input kind changes (drives `<html data-input>`). */
+  onInputKind?(touch: boolean): void;
+}
+
+export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraRig, hooks: InputOptions): InputState {
   let rmb: { x: number; moved: number } | null = null;
   let mmb: { x: number; y: number } | null = null;
   const ui = game.ui;
+  const st: InputState = {
+    mouseX: 0, mouseY: 0, ground: null, firing: false, keys: new Set(),
+    touch: !!hooks.touch || !!hooks.forceTouch, touchTrack: false, gestures: null,
+    reset: () => {
+      st.firing = false;
+      st.touchTrack = false;
+      rmb = null; mmb = null;
+      gestures.cancel();
+      for (const id of captured) { try { canvas.releasePointerCapture(id); } catch { /* ignore */ } }
+      captured.clear();
+    },
+  };
+  const captured = new Set<number>();
+  const setKind = (touch: boolean) => {
+    if (st.touch === touch) return;
+    st.touch = touch;
+    hooks.onInputKind?.(touch);
+  };
+  const isTouch = (e: PointerEvent) => e.pointerType === 'touch' || (!!hooks.forceTouch && e.button <= 0);
 
+  // ---- touch path ----
+  const setFinger = (x: number, y: number) => { st.mouseX = x; st.mouseY = y; };
+  const handler: GestureHandler = {
+    tap(x, y) {
+      setFinger(x, y);
+      const g = rig.screenToGround(x, y);
+      const pad = pickPadScreen(game, rig, x, y);
+      if (pad !== null) {
+        const hasTurret = game.state.pads[pad]!.turretId !== null;
+        if (!hasTurret && ui.armed) {
+          game.placeTurret(pad, ui.armed);
+          ui.armed = null;
+        }
+        ui.selectedPad = pad;
+        ui.branchPrompt = false;
+        return;
+      }
+      ui.selectedPad = null;
+      ui.branchPrompt = false;
+      if (g && ui.armed === null) game.fireCannon(g.x, g.z);
+    },
+    pan(px, py, x, y) {
+      const a = rig.screenToGround(px, py);
+      const b = rig.screenToGround(x, y);
+      if (!a || !b) return;
+      rig.panWorld(a.x - b.x, a.z - b.z);
+      rig.apply();
+    },
+    holdStart(x, y) {
+      setFinger(x, y);
+      st.touchTrack = true;
+      st.ground = rig.screenToGround(x, y);
+      st.firing = true;
+      if (st.ground && game.state.abilities.cannon.cd <= 0) game.fireCannon(st.ground.x, st.ground.z);
+    },
+    holdMove(x, y) { setFinger(x, y); },
+    holdEnd() { st.firing = false; st.touchTrack = false; },
+    aimMove(x, y) { setFinger(x, y); st.touchTrack = true; },
+    aimEnd(x, y, commit) {
+      st.touchTrack = false;
+      if (!commit || ui.targeting !== 'orbital') return;
+      const g = rig.screenToGround(x, y);
+      if (g) game.castOrbital(g.x, g.z);
+      ui.targeting = null;
+    },
+    transform(pcx, pcy, cx, cy, scale, rotation) {
+      if (scale > 0 && Math.abs(scale - 1) > 1e-4) rig.zoomBy(1 / scale, true);
+      if (rotation) rig.rotate(rotation);
+      rig.apply();
+      const a = rig.screenToGround(pcx, pcy);
+      const b = rig.screenToGround(cx, cy);
+      if (a && b) { rig.panWorld(a.x - b.x, a.z - b.z); rig.apply(); }
+    },
+  };
+  const gestures = new GestureRecognizer(handler);
+  st.gestures = gestures;
+  const clearHover = () => {
+    if (gestures.active > 0) return;
+    ui.hoverPad = null;
+    st.ground = null;
+    st.touchTrack = false;
+  };
+
+  canvas.addEventListener('pointerdown', (e) => {
+    if (!isTouch(e)) return;
+    setKind(true);
+    e.preventDefault();
+    canvas.setPointerCapture?.(e.pointerId);
+    captured.add(e.pointerId);
+    ui.hoverPad = null;
+    const onPad = pickPadScreen(game, rig, e.clientX, e.clientY) !== null;
+    gestures.down(e.pointerId, e.clientX, e.clientY, e.timeStamp || performance.now(), {
+      aim: ui.targeting === 'orbital',
+      holdAllowed: !onPad && ui.armed === null && ui.targeting === null,
+    });
+  }, { capture: true });
+  canvas.addEventListener('pointermove', (e) => {
+    if (!isTouch(e) || !captured.has(e.pointerId)) return;
+    gestures.move(e.pointerId, e.clientX, e.clientY, e.timeStamp || performance.now());
+  }, { capture: true });
+  const touchUp = (e: PointerEvent) => {
+    if (!captured.has(e.pointerId)) return;
+    captured.delete(e.pointerId);
+    gestures.up(e.pointerId, e.clientX, e.clientY, e.timeStamp || performance.now());
+    clearHover();
+  };
+  canvas.addEventListener('pointerup', (e) => { if (captured.has(e.pointerId)) { e.stopImmediatePropagation(); touchUp(e); } }, { capture: true });
+  canvas.addEventListener('pointercancel', (e) => {
+    if (!captured.has(e.pointerId)) return;
+    e.stopImmediatePropagation();
+    captured.clear();
+    gestures.cancel();
+    st.firing = false;
+    clearHover();
+  }, { capture: true });
+
+  // ---- mouse / pen path (unchanged) ----
   const updateHover = () => {
     st.ground = rig.screenToGround(st.mouseX, st.mouseY);
     ui.hoverPad = st.ground ? pickPad(game, st.ground.x, st.ground.z) : null;
   };
 
   canvas.addEventListener('pointermove', (e) => {
+    if (captured.has(e.pointerId) || e.pointerType === 'touch') return;
     if (rmb) {
       const dx = e.clientX - rmb.x;
       rmb.moved += Math.abs(dx);
@@ -51,6 +208,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   });
 
   canvas.addEventListener('pointerdown', (e) => {
+    if (captured.has(e.pointerId) || e.pointerType === 'touch') return;
+    setKind(false);
     st.mouseX = e.clientX;
     st.mouseY = e.clientY;
     updateHover();
@@ -88,12 +247,13 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   });
 
   const up = (e: PointerEvent) => {
+    if (e.pointerType === 'touch') return;
     if (e.button === 0) st.firing = false;
     if (e.button === 2) rmb = null;
     if (e.button === 1) mmb = null;
   };
   canvas.addEventListener('pointerup', up);
-  canvas.addEventListener('pointercancel', () => { st.firing = false; rmb = null; mmb = null; });
+  canvas.addEventListener('pointercancel', (e) => { if (e.pointerType === 'touch') return; st.firing = false; rmb = null; mmb = null; });
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); rig.zoom(e.deltaY * 0.05); }, { passive: false });
 
@@ -167,7 +327,24 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   });
   window.addEventListener('keyup', (e) => st.keys.delete(e.key.toLowerCase()));
   window.addEventListener('blur', () => { st.keys.clear(); st.firing = false; });
+  installGestureSuppression(canvas, () => st.touch);
   return st;
+}
+
+/** MOBILE §A2: stop page zoom / scroll / callouts / selection, in JS (independent of CSS). */
+function installGestureSuppression(canvas: HTMLCanvasElement, lastTouch: () => boolean): void {
+  canvas.style.touchAction = 'none';
+  const stop = (e: Event) => { if (e.cancelable) e.preventDefault(); };
+  canvas.addEventListener('touchstart', stop, { passive: false });
+  canvas.addEventListener('touchmove', stop, { passive: false });
+  canvas.addEventListener('dblclick', stop);
+  for (const t of ['gesturestart', 'gesturechange', 'gestureend']) document.addEventListener(t, stop, { passive: false });
+  document.addEventListener('contextmenu', (e) => { if (lastTouch()) e.preventDefault(); });
+  document.addEventListener('selectstart', (e) => {
+    const t = e.target as HTMLElement | null;
+    if (t && (t instanceof HTMLInputElement || t instanceof HTMLTextAreaElement)) return;
+    e.preventDefault();
+  });
 }
 
 /** Per-frame continuous input: WASD pan and hold-to-fire. */
@@ -182,7 +359,10 @@ export function updateInput(st: InputState, game: Game, rig: CameraRig, dt: numb
   if (r || f) {
     rig.pan(r * speed, f * speed);
   }
-  st.ground = rig.screenToGround(st.mouseX, st.mouseY);
+  st.gestures?.tick(performance.now());
+  // touch: no sticky hover — only track the ground while a finger is aiming / holding fire
+  if (!st.touch || st.touchTrack) st.ground = rig.screenToGround(st.mouseX, st.mouseY);
+  else st.ground = null;
   if (st.firing && st.ground && game.ui.targeting === null && game.state.abilities.cannon.cd <= 0) {
     game.fireCannon(st.ground.x, st.ground.z);
   }

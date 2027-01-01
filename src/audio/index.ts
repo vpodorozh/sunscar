@@ -16,6 +16,12 @@ export type UiSound = 'build' | 'upgrade' | 'sell' | 'deny' | 'click';
 export interface AudioSystem {
   /** Call from a user gesture (START click / any first pointerdown / keydown). Lazily creates + resumes the AudioContext. No-op if disabled. */
   resume(): void;
+  /** True once the context has been observed running (unlock listeners may then be dropped). */
+  readonly unlocked: boolean;
+  /** Page hidden: suspend the context (never creates one). */
+  suspend(): void;
+  /** Page visible again: resume an existing context if not muted (never creates one). */
+  wake(): void;
   setMuted(muted: boolean): void; // ramps master gain; must not create the context
   readonly muted: boolean;
   /** Drained sim events for this frame. Called once per rendered frame. */
@@ -31,7 +37,10 @@ export interface AudioSystem {
 
 class NullAudio implements AudioSystem {
   muted = false;
+  readonly unlocked = true;
   resume(): void {}
+  suspend(): void {}
+  wake(): void {}
   setMuted(muted: boolean): void { this.muted = muted; }
   handle(): void {}
   update(): void {}
@@ -47,8 +56,11 @@ class WebAudioSystem implements AudioSystem {
   private live: Live | null = null;
   private failed = false;
   private sweepT = 0;
+  private _unlocked = false;
+  private hidden = false;
 
   get muted(): boolean { return this._muted; }
+  get unlocked(): boolean { return this._unlocked; }
 
   resume(): void {
     if (this.failed) return;
@@ -57,22 +69,50 @@ class WebAudioSystem implements AudioSystem {
         const Ctor: typeof AudioContext | undefined =
           globalThis.AudioContext ?? (globalThis as unknown as { webkitAudioContext?: typeof AudioContext }).webkitAudioContext;
         if (!Ctor) { this.failed = true; return; }
+        // iOS: let the game play through the hardware silent switch (the in-game mute is the control)
+        const session = (navigator as Navigator & { audioSession?: { type: string } }).audioSession;
+        if (session) { try { session.type = 'playback'; } catch { /* ignore */ } }
         const ctx = new Ctor({ latencyHint: 'interactive' });
         const eng = new Engine(ctx, this._muted);
         this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: new Music(eng) };
+        ctx.onstatechange = () => { if (ctx.state === 'running') this._unlocked = true; };
       }
       const ctx = this.live.eng.ctx;
-      if (ctx.state !== 'running') void ctx.resume().catch(() => undefined);
+      if (ctx.state === 'running') { this._unlocked = true; return; }
+      // older iOS only unlocks after a buffer has been started inside the gesture
+      try {
+        const src = ctx.createBufferSource();
+        src.buffer = ctx.createBuffer(1, 1, ctx.sampleRate);
+        src.connect(ctx.destination);
+        src.start(0);
+      } catch { /* ignore */ }
+      void ctx.resume().then(() => { if (ctx.state === 'running') this._unlocked = true; }, () => undefined);
     } catch {
       this.failed = true;
       this.live = null;
     }
   }
 
+  suspend(): void {
+    this.hidden = true;
+    const l = this.live;
+    if (!l) return;
+    try { if (l.eng.ctx.state === 'running') void l.eng.ctx.suspend().catch(() => undefined); } catch { /* ignore */ }
+  }
+
+  wake(): void {
+    this.hidden = false;
+    const l = this.live;
+    if (!l || this._muted) return;
+    // may be rejected without a gesture (iOS 'interrupted'); the gesture unlock listeners retry
+    try { if (l.eng.ctx.state !== 'running') void l.eng.ctx.resume().catch(() => undefined); } catch { /* ignore */ }
+  }
+
   setMuted(muted: boolean): void {
     this._muted = muted;
     if (this.live) {
       try { this.live.eng.setMuted(muted); } catch { /* ignore */ }
+      if (!muted && !this.hidden) this.wake();
     }
   }
 

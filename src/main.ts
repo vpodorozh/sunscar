@@ -1,6 +1,7 @@
 // Bootstrap: parse params → create sim → create presentation → install debug hook → start loop.
 import * as THREE from 'three';
 import { installDebugHook, installErrorCapture, type PerfInfo } from './app/debugHook';
+import { PRESETS, detectDevice, readDeviceEnv } from './app/device';
 import { Game } from './app/game';
 import { installInput, updateInput } from './app/input';
 import { parseParams } from './app/params';
@@ -9,7 +10,7 @@ import { createAudio, type AudioView } from './audio';
 import { HitStop } from './fx/hitstop';
 import { Juice } from './fx/juice';
 import { Trauma } from './fx/shake';
-import { CameraRig } from './render/camera';
+import { CameraRig, DEFAULT_DIST, NO_INSETS, type Insets } from './render/camera';
 import { EnemyViews } from './render/enemyViews';
 import { Overlays } from './render/overlays';
 import { C } from './render/palette';
@@ -30,9 +31,21 @@ const canvas = document.getElementById('game') as HTMLCanvasElement;
 const gfx = createRenderer(canvas, { nofx: params.nofx });
 const { renderer } = gfx;
 renderer.info.autoReset = false;
+
+// device tier + quality preset (MOBILE §A4), before the first frame
+const device = detectDevice(readDeviceEnv(renderer.getContext()), { quality: params.quality, touch: params.touch });
+const preset = PRESETS[device.tier];
+const html = document.documentElement;
+html.dataset.quality = device.tier;
+html.dataset.input = device.touch ? 'touch' : 'mouse';
+gfx.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.maxDpr));
+if (!preset.bloom) gfx.setBloom(false);
+if (!preset.grain) gfx.setGrain(false);
+
 const rig = new CameraRig();
-const world = buildWorld();
+const world = buildWorld({ shadowMapSize: preset.shadowMapSize });
 const scene = world.scene;
+if (!preset.shadows) gfx.setShadows(false, scene);
 const turretViews = new TurretViews(scene);
 const enemyViews = new EnemyViews(scene);
 const projectileViews = new ProjectileViews(scene);
@@ -45,30 +58,67 @@ const hudRoot = document.getElementById('hud')!;
 const juice = new Juice({
   scene, enemies: enemyViews, turrets: turretViews, fortress: world.fortress, rig, post: gfx.post, trauma, hitstop,
   hudRoot, nofx: params.nofx, speed: () => game.loop.speed,
+  budget: {
+    sparks: preset.sparks, smoke: preset.smoke, debris: preset.debris, wrecks: preset.wrecks,
+    lights: preset.lights, numbers: preset.numbers, chroma: preset.grain,
+  },
 });
 const quality = new QualityLadder({
   get pixelRatio() { return gfx.pixelRatio; },
-  setPixelRatio: (n) => gfx.setPixelRatio(n),
+  get shadows() { return gfx.shadows; },
+  get bloom() { return gfx.bloom; },
+  setPixelRatio: (n) => gfx.setPixelRatio(Math.max(1, n)),
   setShadows: (on) => gfx.setShadows(on, scene),
   setBloom: (on) => gfx.setBloom(on),
-});
+  setParticleScale: (k) => juice.setParticleScale(k),
+}, preset.ladderMs);
 
-gfx.resize(rig.camera);
-window.addEventListener('resize', () => gfx.resize(rig.camera));
-rig.apply();
+// ---- layout: viewport size + HUD insets (C2) → renderer size + camera framing (MOBILE §A3) ----
+const readInsets = (): Insets => {
+  const probe = document.getElementById('hud-insets');
+  if (!probe) return NO_INSETS;
+  const cs = getComputedStyle(probe);
+  const n = (v: string) => { const x = parseFloat(v); return Number.isFinite(x) ? x : 0; };
+  return { top: n(cs.paddingTop), right: n(cs.paddingRight), bottom: n(cs.paddingBottom), left: n(cs.paddingLeft) };
+};
+const layout = () => {
+  gfx.resize(rig.camera);
+  rig.frame(window.innerWidth, window.innerHeight, readInsets());
+  rig.apply();
+};
+let layoutQueued = false;
+const scheduleLayout = () => {
+  if (layoutQueued) return;
+  layoutQueued = true;
+  requestAnimationFrame(() => { layoutQueued = false; layout(); });
+};
+layout();
+window.addEventListener('resize', scheduleLayout);
+window.addEventListener('orientationchange', scheduleLayout);
+window.visualViewport?.addEventListener('resize', scheduleLayout);
+window.addEventListener('sunscar:layout', scheduleLayout);
+window.addEventListener('sunscar:camera-reset', () => {
+  rig.frame(window.innerWidth, window.innerHeight, readInsets());
+  rig.reset();
+});
 
 // hit-stop gates the sim; slow-mo scales it
 game.loop.frozen = () => hitstop.frozen;
 
 const startGame = () => { audio.resume(); game.start(); };
-const toggleMute = () => { game.ui.muted = !game.ui.muted; audio.setMuted(game.ui.muted); };
+const toggleMute = () => { game.ui.muted = !game.ui.muted; audio.setMuted(game.ui.muted); if (!game.ui.muted) audio.resume(); };
 audio.setMuted(game.ui.muted);
-// any first gesture unlocks audio
-const unlock = () => audio.resume();
-window.addEventListener('pointerdown', unlock, { capture: true });
-window.addEventListener('keydown', unlock, { capture: true });
+// Audio unlock (MOBILE §A5): iOS only counts touchend / pointerup / click / keydown as activation. The listeners
+// stay registered: resume() is a no-op while running, and retries after an iOS interruption.
+const unlock = () => { if (!document.hidden) audio.resume(); };
+for (const t of ['pointerdown', 'touchend', 'pointerup', 'click', 'keydown']) window.addEventListener(t, unlock, { capture: true });
 
-const input = installInput(canvas, game, rig, { toggleMute });
+const input = installInput(canvas, game, rig, {
+  toggleMute,
+  forceTouch: params.touch,
+  touch: device.touch,
+  onInputKind: (touch) => { html.dataset.input = touch ? 'touch' : 'mouse'; },
+});
 const hud = new Hud(hudRoot, document.getElementById('overlay')!, game, {
   toggleMute,
   start: startGame,
@@ -96,7 +146,10 @@ const perf = (): PerfInfo => ({
   triangles: renderer.info.render.triangles,
   particles: juice.active,
 });
-const hook = installDebugHook(game, errors, (x, y, z) => rig.worldToScreen(x, y, z), perf);
+const hook = installDebugHook(game, errors, (x, y, z) => rig.worldToScreen(x, y, z), perf, {
+  device: { touch: device.touch, tier: device.tier },
+  camera: () => rig.state,
+});
 (window as unknown as { __quality: QualityLadder; __rig: CameraRig }).__quality = quality;
 (window as unknown as { __rig: CameraRig }).__rig = rig;
 
@@ -137,6 +190,27 @@ const stormTarget = new THREE.Color();
 let last = performance.now();
 let cannonYaw = -Math.PI / 2;
 let stormK = 0;
+let contextLost = false;
+
+// ---- lifecycle (MOBILE §A6) ----
+const pauseForBackground = () => {
+  input.reset();
+  audio.suspend();
+  const ph = game.state.phase;
+  if (!params.autoplay && (ph === 'playing' || ph === 'countdown')) game.pause(true);
+};
+document.addEventListener('visibilitychange', () => {
+  if (document.hidden) pauseForBackground();
+  else { last = performance.now(); audio.wake(); }
+});
+window.addEventListener('pagehide', pauseForBackground);
+window.addEventListener('pageshow', () => { last = performance.now(); if (!document.hidden) audio.wake(); });
+canvas.addEventListener('webglcontextlost', (e) => {
+  e.preventDefault();
+  contextLost = true;
+  pauseForBackground();
+});
+canvas.addEventListener('webglcontextrestored', () => { contextLost = false; last = performance.now(); });
 
 function frame(now: number): void {
   const realDt = Math.min(0.1, (now - last) / 1000);
@@ -194,7 +268,7 @@ function frame(now: number): void {
     const lv = CANNON_LEVELS[s.abilities.cannon.level - 1]!;
     overlays.setCannon(g.x, g.z, lv.splash, 1 - s.abilities.cannon.cd / lv.cooldown);
   } else overlays.setCannon(0, 0, null, 1);
-  canvas.style.cursor = ui.targeting || (g && playing && ui.hoverPad === null) ? 'crosshair' : ui.hoverPad !== null ? 'pointer' : 'default';
+  if (!input.touch) canvas.style.cursor = ui.targeting || (g && playing && ui.hoverPad === null) ? 'crosshair' : ui.hoverPad !== null ? 'pointer' : 'default';
 
   // fortress main gun tracks the last shot
   const gun = world.fortress.gunYaw;
@@ -204,7 +278,9 @@ function frame(now: number): void {
 
   // storm: fog + sun + streaks, lerped over ~3 s
   stormK += ((s.storm ? 1 : 0) - stormK) * Math.min(1, realDt / 3 * 3);
-  world.fog.density = FOG_CLEAR + (FOG_STORM - FOG_CLEAR) * stormK;
+  // pull-back (portrait) thins the fog so the far lane is not washed out
+  const fogK = Math.min(1, Math.max(0.5, DEFAULT_DIST / rig.distance));
+  world.fog.density = (FOG_CLEAR + (FOG_STORM - FOG_CLEAR) * stormK) * fogK;
   stormTarget.copy(FOG_COLOR).lerp(FOG_STORM_COLOR, stormK);
   world.fog.color.copy(stormTarget);
   (scene.background as THREE.Color).copy(stormTarget);
@@ -217,7 +293,7 @@ function frame(now: number): void {
   rig.setShake(trauma.sample(time, shakeOut));
   rig.update(realDt);
   renderer.info.reset();
-  gfx.render(scene, rig.camera);
+  if (!contextLost) gfx.render(scene, rig.camera);
 
   frameMs = frameMs * 0.9 + (performance.now() - t0) * 0.1;
   if (realDt > 0) fps = fps * 0.95 + (1 / realDt) * 0.05;

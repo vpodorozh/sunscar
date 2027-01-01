@@ -5,8 +5,31 @@ import type { ShakeOffsets } from '../fx/shake';
 
 const PITCH = THREE.MathUtils.degToRad(52);
 const DEFAULT_FOCUS = new THREE.Vector2(-6, 0);
-const DEFAULT_DIST = 105;
+/** Legacy landscape distance; also the reference for fog scaling. */
+export const DEFAULT_DIST = 105;
 const BASE_FOV = 40;
+const MIN_DIST = 35;
+const FIT_MAX_DIST = 600;
+
+/** Ground box that must be visible at the default framing: all lane entrances + the fortress (MOBILE §A3). */
+export const PLAY_BOX = { minX: -60, maxX: 64, minZ: -33, maxZ: 33 };
+/**
+ * Outline that must stay on screen: the far-end corners of PLAY_BOX, the wide pad field, then tapering to the
+ * fortress (the empty desert corners beside the fortress are allowed to crop, which matters in portrait).
+ */
+export const PLAY_HULL: readonly [number, number][] = [
+  [PLAY_BOX.minX, PLAY_BOX.minZ], [PLAY_BOX.minX, PLAY_BOX.maxZ],
+  [-12, PLAY_BOX.minZ], [-12, PLAY_BOX.maxZ],
+  [32, -24], [32, 24],
+  [PLAY_BOX.maxX, -12], [PLAY_BOX.maxX, 12],
+];
+/** Portrait yaw: camera behind the fortress (+x), so the fortress sits at the bottom of the screen. */
+export const PORTRAIT_YAW = Math.PI / 2;
+
+export interface Insets { top: number; right: number; bottom: number; left: number }
+export const NO_INSETS: Insets = { top: 0, right: 0, bottom: 0, left: 0 };
+
+export interface Framing { yaw: number; distance: number; focusX: number; focusZ: number; portrait: boolean }
 
 export class CameraRig {
   readonly camera = new THREE.PerspectiveCamera(BASE_FOV, 1, 1, 1400);
@@ -23,29 +46,71 @@ export class CameraRig {
   private kickVel = new THREE.Vector3();
   fovExtra = 0;
   private fovCur = 0;
+  /** Upper zoom clamp: fitted distance × 1.15 (never below the legacy 120). */
+  maxDistance = 120;
+  /** The fitted default framing for the current viewport. */
+  framing: Framing = { yaw: 0, distance: DEFAULT_DIST, focusX: DEFAULT_FOCUS.x, focusZ: DEFAULT_FOCUS.y, portrait: false };
+  /** Set by player pan/zoom/rotate; cleared by reset(). While set, viewport changes do not refit. */
+  moved = false;
+  private fitted = false;
 
   reset(): void {
-    this.focus.copy(DEFAULT_FOCUS);
-    this.yaw = 0;
-    this.targetDistance = DEFAULT_DIST;
+    const f = this.framing;
+    this.focus.set(f.focusX, f.focusZ);
+    this.yaw = f.yaw;
+    this.targetDistance = f.distance;
+    this.moved = false;
+  }
+
+  /**
+   * Fit PLAY_BOX into the unobstructed rect (viewport minus insets) and store it as the default framing.
+   * Applies it when the player has not moved the camera, on the first call, or on an orientation flip.
+   * Returns true when the framing was applied.
+   */
+  frame(viewW: number, viewH: number, insets: Insets = NO_INSETS): boolean {
+    const portrait = viewW / Math.max(1, viewH) < 1;
+    const flipped = this.fitted && portrait !== this.framing.portrait;
+    this.framing = fitFraming(viewW, viewH, insets, portrait);
+    this.maxDistance = Math.max(120, this.framing.distance * 1.15);
+    const apply = !this.fitted || flipped || !this.moved;
+    if (apply) {
+      this.reset();
+      if (!this.fitted || flipped) this.distance = this.targetDistance;
+    }
+    this.fitted = true;
+    this.targetDistance = Math.min(this.targetDistance, this.maxDistance);
+    return apply;
   }
 
   /** Pan in camera-relative screen axes (right, forward), world units. */
   pan(right: number, forward: number): void {
     const c = Math.cos(this.yaw);
     const s = Math.sin(this.yaw);
-    this.focus.x += right * c - forward * s;
-    this.focus.y += -right * s - forward * c;
-    this.focus.x = THREE.MathUtils.clamp(this.focus.x, -60, 60);
-    this.focus.y = THREE.MathUtils.clamp(this.focus.y, -40, 40);
+    this.panWorld(right * c - forward * s, -right * s - forward * c);
+  }
+
+  /** Pan by a world-space XZ delta (ground-anchored touch pan). */
+  panWorld(dx: number, dz: number): void {
+    this.focus.x = THREE.MathUtils.clamp(this.focus.x + dx, -60, 60);
+    this.focus.y = THREE.MathUtils.clamp(this.focus.y + dz, -40, 40);
+    this.moved = true;
   }
 
   zoom(delta: number): void {
-    this.targetDistance = THREE.MathUtils.clamp(this.targetDistance + delta, 35, 120);
+    this.targetDistance = THREE.MathUtils.clamp(this.targetDistance + delta, MIN_DIST, this.maxDistance);
+    this.moved = true;
+  }
+
+  /** Multiply the distance (pinch). `immediate` skips the smoothing so the pinch tracks the fingers. */
+  zoomBy(factor: number, immediate = false): void {
+    this.targetDistance = THREE.MathUtils.clamp(this.targetDistance * factor, MIN_DIST, this.maxDistance);
+    if (immediate) this.distance = this.targetDistance;
+    this.moved = true;
   }
 
   rotate(dYaw: number): void {
     this.yaw += dYaw;
+    this.moved = true;
   }
 
   /** Impulse the kick spring (world-space velocity). */
@@ -102,6 +167,10 @@ export class CameraRig {
     cam.updateMatrixWorld();
   }
 
+  get state(): { yaw: number; distance: number; focusX: number; focusZ: number } {
+    return { yaw: this.yaw, distance: this.distance, focusX: this.focus.x, focusZ: this.focus.y };
+  }
+
   private readonly v = new THREE.Vector3();
   /** World point → CSS pixels relative to the viewport. */
   worldToScreen(x: number, y: number, z: number): { x: number; y: number } {
@@ -134,4 +203,97 @@ export class CameraRig {
     const p = this.ray.ray.intersectPlane(this.plane, this.hit);
     return p ? { x: p.x, z: p.z } : null;
   }
+}
+
+// ---- framing solver (pure; no DOM) ----
+
+const fitCam = new THREE.PerspectiveCamera(BASE_FOV, 1, 1, 1400);
+const fitV = new THREE.Vector3();
+
+function placeCamera(cam: THREE.PerspectiveCamera, fx: number, fz: number, yaw: number, dist: number): void {
+  const h = Math.cos(PITCH) * dist;
+  cam.position.set(fx + Math.sin(yaw) * h, Math.sin(PITCH) * dist, fz + Math.cos(yaw) * h);
+  cam.lookAt(fx, 0, fz);
+  cam.updateMatrixWorld();
+}
+
+const CORNERS = PLAY_HULL;
+
+/** Pixel bbox of the play box corners for a camera; null if a corner is behind the camera. */
+function cornerBox(cam: THREE.PerspectiveCamera, w: number, h: number): { l: number; r: number; t: number; b: number } | null {
+  let l = Infinity, r = -Infinity, t = Infinity, b = -Infinity;
+  for (const [x, z] of CORNERS) {
+    fitV.set(x, 0, z).project(cam);
+    if (fitV.z >= 1) return null;
+    const px = (fitV.x * 0.5 + 0.5) * w;
+    const py = (-fitV.y * 0.5 + 0.5) * h;
+    l = Math.min(l, px); r = Math.max(r, px); t = Math.min(t, py); b = Math.max(b, py);
+  }
+  return { l, r, t, b };
+}
+
+/** Project every PLAY_HULL point for a framing (tests + debugging). */
+export function projectPlayHull(f: Framing, w: number, h: number): { x: number; y: number }[] {
+  fitCam.aspect = w / Math.max(1, h);
+  fitCam.fov = BASE_FOV;
+  fitCam.updateProjectionMatrix();
+  placeCamera(fitCam, f.focusX, f.focusZ, f.yaw, f.distance);
+  return CORNERS.map(([x, z]) => {
+    fitV.set(x, 0, z).project(fitCam);
+    return { x: (fitV.x * 0.5 + 0.5) * w, y: (-fitV.y * 0.5 + 0.5) * h };
+  });
+}
+
+/**
+ * Solve the default framing: bisection on distance; at each distance the focus is shifted (a few fixed-point
+ * iterations) so the corner bbox is centred in the unobstructed rect.
+ */
+export function fitFraming(w: number, h: number, ins: Insets, portrait: boolean): Framing {
+  w = Math.max(1, w); h = Math.max(1, h);
+  const yaw = portrait ? PORTRAIT_YAW : 0;
+  // unobstructed rect; never let insets eat more than 70 % of an axis
+  const il = Math.max(0, ins.left), ir = Math.max(0, ins.right), it = Math.max(0, ins.top), ib = Math.max(0, ins.bottom);
+  const kx = il + ir > w * 0.7 ? (w * 0.7) / (il + ir) : 1;
+  const ky = it + ib > h * 0.7 ? (h * 0.7) / (it + ib) : 1;
+  const rl = il * kx, rr = w - ir * kx, rt = it * ky, rb = h - ib * ky;
+  const margin = Math.min(rr - rl, rb - rt) * 0.02;
+  const rcx = (rl + rr) / 2, rcy = (rt + rb) / 2;
+  fitCam.aspect = w / h;
+  fitCam.fov = BASE_FOV;
+  fitCam.updateProjectionMatrix();
+  const cx0 = (PLAY_BOX.minX + PLAY_BOX.maxX) / 2;
+  const cz0 = 0;
+  // camera-right / camera-down (toward the camera) ground axes for this yaw
+  const rx = Math.cos(yaw), rz = -Math.sin(yaw);
+  const dx = Math.sin(yaw), dz = Math.cos(yaw);
+
+  const solve = (dist: number): { fits: boolean; fx: number; fz: number } => {
+    let fx = cx0, fz = cz0;
+    let box = null as ReturnType<typeof cornerBox>;
+    for (let i = 0; i < 6; i++) {
+      placeCamera(fitCam, fx, fz, yaw, dist);
+      box = cornerBox(fitCam, w, h);
+      if (!box) return { fits: false, fx, fz };
+      const ex = (box.l + box.r) / 2 - rcx;
+      const ey = (box.t + box.b) / 2 - rcy;
+      if (Math.abs(ex) < 0.5 && Math.abs(ey) < 0.5) break;
+      // approx world units per pixel at the focus
+      const upp = (2 * Math.tan(THREE.MathUtils.degToRad(BASE_FOV) / 2) * dist) / h;
+      fx += (ex * rx + (ey * dx) / Math.sin(PITCH)) * upp;
+      fz += (ex * rz + (ey * dz) / Math.sin(PITCH)) * upp;
+    }
+    placeCamera(fitCam, fx, fz, yaw, dist);
+    box = cornerBox(fitCam, w, h);
+    const fits = !!box && box.l >= rl + margin && box.r <= rr - margin && box.t >= rt + margin && box.b <= rb - margin;
+    return { fits, fx, fz };
+  };
+
+  let lo = MIN_DIST, hi = FIT_MAX_DIST;
+  let best = solve(hi);
+  for (let i = 0; i < 28; i++) {
+    const mid = (lo + hi) / 2;
+    const s = solve(mid);
+    if (s.fits) { hi = mid; best = s; } else lo = mid;
+  }
+  return { yaw, distance: hi, focusX: best.fx, focusZ: best.fz, portrait };
 }

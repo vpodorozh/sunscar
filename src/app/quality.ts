@@ -1,14 +1,21 @@
-// Adaptive quality ladder (DESIGN §13): if the 2 s average frame time exceeds 18 ms, step down:
-// DPR 1.5 → DPR 1 → shadows off → bloom off. Never steps back up within a session.
+// Adaptive quality ladder (DESIGN §13, MOBILE §A4): if the 2 s average frame time exceeds the tier threshold,
+// step down: DPR 1.5 → DPR 1.25 → DPR 1 → shadows off → bloom off → particle caps ×0.5.
+// Steps the preset already applied are skipped. Never steps back up within a session; DPR never below 1.
 
-export type QualityStep = 'dpr1.5' | 'dpr1' | 'shadows' | 'bloom';
+export type QualityStep = 'dpr1.5' | 'dpr1.25' | 'dpr1' | 'shadows' | 'bloom' | 'particles';
 
 export interface QualityTarget {
-  pixelRatio: number;
+  readonly pixelRatio: number;
+  readonly shadows: boolean;
+  readonly bloom: boolean;
   setPixelRatio(n: number): void;
   setShadows(on: boolean): void;
   setBloom(on: boolean): void;
+  /** Scale particle caps (1 = preset). */
+  setParticleScale(k: number): void;
 }
+
+export const LADDER: readonly QualityStep[] = ['dpr1.5', 'dpr1.25', 'dpr1', 'shadows', 'bloom', 'particles'];
 
 export class QualityLadder {
   private acc = 0;
@@ -33,14 +40,26 @@ export class QualityLadder {
     if (avgMs > this.thresholdMs) this.stepDown();
   }
 
-  private stepDown(): void {
+  /** Apply the next applicable step. Returns the step taken, or null when exhausted. */
+  stepDown(): QualityStep | null {
     const t = this.target;
-    while (this.level < 4) {
-      this.level++;
-      if (this.level === 1 && t.pixelRatio > 1.5) { t.setPixelRatio(1.5); this.log.push('dpr1.5'); this.grace = 1; return; }
-      if (this.level === 2 && t.pixelRatio > 1) { t.setPixelRatio(1); this.log.push('dpr1'); this.grace = 1; return; }
-      if (this.level === 3) { t.setShadows(false); this.log.push('shadows'); this.grace = 1; return; }
-      if (this.level === 4) { t.setBloom(false); this.log.push('bloom'); return; }
+    while (this.level < LADDER.length) {
+      const step = LADDER[this.level++]!;
+      let did = false;
+      switch (step) {
+        case 'dpr1.5': if (t.pixelRatio > 1.5) { t.setPixelRatio(1.5); did = true; } break;
+        case 'dpr1.25': if (t.pixelRatio > 1.25) { t.setPixelRatio(1.25); did = true; } break;
+        case 'dpr1': if (t.pixelRatio > 1) { t.setPixelRatio(1); did = true; } break;
+        case 'shadows': if (t.shadows) { t.setShadows(false); did = true; } break;
+        case 'bloom': if (t.bloom) { t.setBloom(false); did = true; } break;
+        case 'particles': t.setParticleScale(0.5); did = true; break;
+      }
+      if (did) {
+        this.log.push(step);
+        this.grace = 2; // at most one visible pop per 2 s
+        return step;
+      }
     }
+    return null;
   }
 }

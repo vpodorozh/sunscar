@@ -65,8 +65,23 @@ export interface JuiceDeps {
   hitstop: HitStop;
   hudRoot: HTMLElement;
   nofx: boolean;
+  /** Per-tier pool sizes (MOBILE §A4). Omitted = desktop values. `nofx` still overrides caps. */
+  budget?: Partial<JuiceBudget>;
   speed(): number;
 }
+
+export interface JuiceBudget {
+  sparks: number;
+  smoke: number;
+  debris: number;
+  wrecks: number;
+  lights: number;
+  numbers: number;
+  /** Chromatic aberration kicks in the final pass. */
+  chroma: boolean;
+}
+
+export const DESKTOP_BUDGET: JuiceBudget = { sparks: 4096, smoke: 1536, debris: 512, wrecks: 24, lights: 8, numbers: 48, chroma: true };
 
 export class Juice {
   readonly particles: Particles;
@@ -93,16 +108,23 @@ export class Juice {
   private edge = new THREE.Color(0, 0, 0);
   private stunSpark = 0;
   private frameBudget = { spark: 0, smoke: 0, debris: 0, lights: 0, tracers: 0 };
+  private readonly budget: JuiceBudget;
+  private readonly baseLimits = { sparks: 0, smoke: 0, debris: 0 };
 
   constructor(private readonly d: JuiceDeps) {
-    this.particles = new Particles(4096, true);
-    this.smoke = new Particles(1536, false);
-    if (d.nofx) { this.particles.limit = 256; this.smoke.limit = 128; }
+    const b: JuiceBudget = { ...DESKTOP_BUDGET, ...d.budget };
+    this.budget = b;
+    this.particles = new Particles(b.sparks, true);
+    this.smoke = new Particles(b.smoke, false);
+    if (d.nofx) { this.particles.limit = Math.min(256, b.sparks); this.smoke.limit = Math.min(128, b.smoke); }
     this.beams = new Beams(2048);
     this.ground = new GroundFx();
-    this.debris = new Debris(d.nofx ? 96 : 512, 24);
-    this.lights = new LightPool(d.scene, 8);
-    this.numbers = new DamageNumbers(d.hudRoot, (x, y, z, out) => d.rig.project(x, y, z, out));
+    this.debris = new Debris(d.nofx ? Math.min(96, b.debris) : b.debris, b.wrecks);
+    this.lights = new LightPool(d.scene, b.lights);
+    this.numbers = new DamageNumbers(d.hudRoot, (x, y, z, out) => d.rig.project(x, y, z, out), b.numbers);
+    this.baseLimits.sparks = this.particles.limit;
+    this.baseLimits.smoke = this.smoke.limit;
+    this.baseLimits.debris = this.debris.limit;
     d.scene.add(this.ground.decals, this.ground.rings, this.smoke.mesh, this.particles.mesh, this.beams.mesh, this.debris.mesh, this.debris.wreckMesh);
     this.debris.onWreck = (x, y, z, k, dt) => {
       if (Math.random() < dt * 14 * k) this.particles.emit(PR.fire, x + (Math.random() - 0.5), y + 0.8, z + (Math.random() - 0.5), 0, 2 + Math.random() * 2, 0, 0.5, 0.8);
@@ -116,6 +138,13 @@ export class Juice {
       }
       this.addTrauma(0.06, x, z);
     };
+  }
+
+  /** Quality ladder: scale particle / debris caps relative to the preset. */
+  setParticleScale(k: number): void {
+    this.particles.limit = Math.max(1, Math.floor(this.baseLimits.sparks * k));
+    this.smoke.limit = Math.max(1, Math.floor(this.baseLimits.smoke * k));
+    this.debris.limit = Math.max(1, Math.floor(this.baseLimits.debris * k));
   }
 
   get active(): number { return this.particles.count + this.smoke.count + this.debris.active; }
@@ -699,7 +728,7 @@ export class Juice {
     if (post) {
       post.uTime.value = time;
       post.uFlash.value.copy(this.flash);
-      post.uChroma.value = this.chroma;
+      post.uChroma.value = this.budget.chroma ? this.chroma : 0;
       post.uDamage.value = this.damage;
       post.uDesat.value = this.desat;
       post.uEdgeGlow.value.copy(this.edge);

@@ -24,7 +24,7 @@ export const FOG_STORM = 0.0125;
 export const FOG_COLOR = new THREE.Color(C.fog);
 export const FOG_STORM_COLOR = new THREE.Color(0xc48a52);
 
-export function buildWorld(): World {
+export function buildWorld(opts: { shadowMapSize?: number } = {}): World {
   const scene = new THREE.Scene();
   scene.background = new THREE.Color(C.fog);
   const fog = new THREE.FogExp2(C.fog, FOG_CLEAR);
@@ -38,7 +38,7 @@ export function buildWorld(): World {
   sun.position.copy(dir).multiplyScalar(150);
   sun.target.position.set(0, 0, 0);
   sun.castShadow = true;
-  sun.shadow.mapSize.set(2048, 2048);
+  sun.shadow.mapSize.set(opts.shadowMapSize ?? 2048, opts.shadowMapSize ?? 2048);
   const sc = sun.shadow.camera;
   sc.left = -95; sc.right = 95; sc.top = 75; sc.bottom = -75; sc.near = 10; sc.far = 330;
   sun.shadow.bias = -0.0004;

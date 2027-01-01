@@ -12,6 +12,20 @@ export interface Params {
   nofx: boolean;
   autoplay: boolean;
   debug: boolean;
+  /** Forced quality tier (`?q=desktop|high|low`), null = auto-detect. */
+  quality: QualityOverride | null;
+  /** Force the touch input path (`?touch=1`). */
+  touch: boolean;
+}
+
+export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
+
+function quality(q: URLSearchParams): QualityOverride | null {
+  const v = (q.get('q') ?? '').trim().toLowerCase();
+  if (v === 'desktop') return 'desktop';
+  if (v === 'high' || v === 'mobile-high') return 'mobile-high';
+  if (v === 'low' || v === 'mobile-low') return 'mobile-low';
+  return null;
 }
 
 function flag(q: URLSearchParams, name: string): boolean {
@@ -51,5 +65,7 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     nofx: flag(q, 'nofx'),
     autoplay: flag(q, 'autoplay'),
     debug: flag(q, 'debug'),
+    quality: quality(q),
+    touch: flag(q, 'touch'),
   };
 }

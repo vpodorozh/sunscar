@@ -18,6 +18,14 @@ export interface DebugHook {
   padScreenPos(padId: number): { x: number; y: number };
   worldToScreen(x: number, z: number): { x: number; y: number };
   perf(): PerfInfo;
+  /** MOBILE C7 */
+  device: { touch: boolean; tier: string };
+  camera(): { yaw: number; distance: number; focusX: number; focusZ: number };
+}
+
+export interface DebugExtras {
+  device: { touch: boolean; tier: string };
+  camera(): { yaw: number; distance: number; focusX: number; focusZ: number };
 }
 
 declare global {
@@ -36,6 +44,7 @@ export function installDebugHook(
   errors: string[],
   worldToScreen: (x: number, y: number, z: number) => { x: number; y: number },
   perf: () => PerfInfo,
+  extras: DebugExtras = { device: { touch: false, tier: 'desktop' }, camera: () => ({ yaw: 0, distance: 0, focusX: 0, focusZ: 0 }) },
 ): DebugHook {
   const hook: DebugHook = {
     ready: false,
@@ -61,6 +70,8 @@ export function installDebugHook(
     },
     worldToScreen: (x, z) => worldToScreen(x, 0, z),
     perf,
+    device: extras.device,
+    camera: extras.camera,
   };
   window.__game = hook;
   return hook;
