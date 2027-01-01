@@ -25,7 +25,7 @@ const playing = (seed = 1): GameState => {
 describe('enemy movement and leaks', () => {
   it('advances speed x time along its lane', () => {
     const s = arena();
-    const es = ENEMY_TYPES.filter((t) => t !== 'leviathan').map((t) =>
+    const es = ENEMY_TYPES.filter((t) => !ENEMIES[t].spawnBurrowed).map((t) => // burrowers move at burrowSpeed
       spawnEnemy(s, t, ENEMIES[t].flying ? 'N' : 'A', 1));
     stepN(s, 120);
     for (const e of es) {

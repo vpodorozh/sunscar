@@ -1,6 +1,16 @@
-// Burrower hooks — RESERVED STUB (P3-0). P3-C owns this file.
-// Contract: EnemyHooks in sim/kinds/types.ts (call sites listed there). Spec: the def's spawnBurrowed makes it untargetable + immune; onStep clears e.burrowed once
-// e.dist >= laneOf(s, e.lane).length / 3 and emits { t: 'surface' }.
+// Burrower hooks (PHASE3 §P3-C). The def's spawnBurrowed makes it untargetable + immune and moves it at burrowSpeed;
+// onStep (step 5, after movement) surfaces it once it has tunnelled BURROWER_SURFACE of its lane and emits
+// { t: 'surface' } (debris burst in fx/kinds/burrower.ts).
+import { BURROWER_SURFACE } from '../../data/enemies/burrower';
+import { emit } from '../../events';
+import { laneOf } from '../../map';
 import type { EnemyHooks } from '../types';
 
-export const BURROWER_HOOKS: EnemyHooks = {};
+export const BURROWER_HOOKS: EnemyHooks = {
+  onStep(s, e) {
+    if (!e.burrowed) return;
+    if (e.dist < laneOf(s, e.lane).length * BURROWER_SURFACE) return;
+    e.burrowed = false;
+    emit(s, { t: 'surface', id: e.id, type: e.type, x: e.x, z: e.z });
+  },
+};
