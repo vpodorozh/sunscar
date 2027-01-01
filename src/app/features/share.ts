@@ -2,6 +2,7 @@
 import { computeScore, type Grade } from '../../sim/score';
 import { ShareCard } from '../../ui/shareCard';
 import type { AppContext, Feature } from '../features';
+import { portal } from '../portal';
 import { dayOfIndex } from '../rotation';
 import { encode } from '../runCode';
 import { deliver, shareText, shareUrl, type ShareEnv } from '../share';
@@ -15,6 +16,7 @@ function shareEnv(): ShareEnv {
 }
 
 function init(ctx: AppContext): void {
+  if (!portal.capabilities.share) return; // portal builds hide share (P4-0)
   const { game } = ctx;
   /** Grade at the moment of victory stays for an endless continuation (as on the score card). */
   let wonGrade: Grade | null = null;

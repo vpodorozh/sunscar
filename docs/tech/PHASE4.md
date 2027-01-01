@@ -1,8 +1,8 @@
 # Phase 4 — Spread: technical plan
 
 Roadmap items: 4.1 Portal adapter, 4.2 Offline PWA, 4.3 Verified replays + rivals, 4.4 Discoverability pack,
-4.5 Rotating Operations, 4.6 Localisation, 4.7 Shifting Sands (stretch). Medium detail: **refine against post-phase-3
-code before dispatch.**
+4.5 Rotating Operations, 4.6 Localisation, 4.7 Shifting Sands (stretch). P4-0 is on `main`; P4-A–D are refined against
+the code as of P4-0 and ready to dispatch.
 
 Exit criteria (roadmap): `npm run build:crazygames` and `build:poki` produce zips that pass an automated checklist;
 the Pages build works offline after one visit and updates cleanly; a replay link verifies and plays back; link previews
@@ -23,150 +23,264 @@ independent and lowest risk. E touches every UI file, so it runs alone after all
 
 ---
 
-## P4-0 — Portal contract (sonnet, tiny)
+## P4-0 — Portal contract (done)
 
-Create `src/app/portal/types.ts` and `src/app/portal/index.ts` exporting:
+`src/app/portal/types.ts` (`PortalAdapter`), `src/app/portal/index.ts` (`portal`, the `'none'` adapter), bus events
+`gameplay_start`, `gameplay_stop`, `happy_moment` (no producer yet), `tests/unit/portal.test.ts`.
 
-```ts
-export interface PortalAdapter {
-  name: 'none' | 'crazygames' | 'poki';
-  init(): Promise<void>;
-  gameplayStart(): void; gameplayStop(): void; happyMoment(): void;
-  muteChanged(muted: boolean): void;
-  openLink(url: string): void;
-  capabilities: { share: boolean; installHint: boolean; externalLinks: boolean };
-  onHostMute(cb: (muted: boolean) => void): void;
-  onHostPause(cb: (paused: boolean) => void): void;
-}
-export const portal: PortalAdapter;   // 'none' implementation: capabilities all true, everything else no-op
-```
-
-Append bus events `gameplay_start`, `gameplay_stop`, `happy_moment`. Share (2.7) and the install hint read
-`portal.capabilities` from here. No other change.
+**P4-0 deviations**
+- The `'none'` adapter lives in `portal/index.ts`; there is no `none.ts` yet (P4-A may move it).
+- Share reads the capability in one place: `features/share.ts` returns early when `portal.capabilities.share` is false
+  (nothing mounted, no listeners).
+- The install hint does not exist yet; P4-B reads `portal.capabilities.installHint` when it builds it.
+- `externalLinks` / `openLink` have no consumer: the UI has no external links today.
 
 ---
 
-## P4-A — Portal adapter and portal builds (sonnet)
+## Rules for the parallel packages (A–D)
 
-**OWNS:** `src/app/portal/{none,crazygames,poki}.ts`, `src/app/portal/index.ts` (selection by
-`import.meta.env.VITE_PORTAL`), `src/app/features/portal.ts`, `vite.config.ts` (modes `crazygames`, `poki` →
-`outDir: dist-<portal>`, inject the SDK `<script>` only in that mode via a small Vite plugin), `package.json` scripts
-(`build:crazygames`, `build:poki`, `package:portals`), `scripts/package-portal.sh` (zip + checklist),
-`scripts/portal-checklist.mjs`, tests.
+- One worktree and branch each (`p4/a-portal`, `p4/b-pwa-media`, `p4/c-replay`, `p4/d-operations`); run `npm install`
+  there first.
+- **Speed rule: package agents run typecheck, vitest, build and only the desktop Playwright project
+  (`--project=chromium`); full mobile e2e and screenshot review happen at integration.**
+- **Own e2e port** (the config reuses a running server, so a shared port silently tests another worktree's build):
+  `E2E_PORT=4201` (A), `4202` (B), `4203` (C), `4204` (D). Kill servers when done.
+- Edit only the files listed under OWNS and the named insertion points. `src/main.ts`, `src/app/profile.ts`
+  (`rivals`, `rotation`, `pwa` slice keys are already reserved), `src/app/slices/sanitize.ts`, `styles.css` and
+  `README.md` (B excepted) need no edit: new features go in `src/app/features/<id>.ts` (auto-registered), new slices
+  in `src/app/slices/<id>.ts` with their own sanitizer (pattern: `sharedSlice` in `slices/define.ts`), CSS in a new
+  `src/ui/css/<id>.css`.
+- New e2e specs are `tests/e2e/p4-<x>-*.spec.ts` (matched by the `chromium` project); boot through `helpers.ts`.
 
-Tasks: event mapping — `gameplay_start` on first input of a run and on resume, `gameplay_stop` on pause, menu, draft
-overlay and run end, **never twice in a row** (state machine in `features/portal.ts`, unit-tested); `happy_moment` on
-victory, medal and new best; host mute → `audio.setMuted`; host pause → `game.pause`. Telemetry sink forwards to the
-adapter. Portal builds hide share and install hint via capabilities and route links through `openLink`. Adapters load
-the SDK lazily and fall back to `none` behaviour if the SDK global is absent (offline test).
+Shared-file map (everything not listed has one owner):
 
-Checklist script (run by `package-portal.sh`): zip size, no external URLs in built JS/HTML except the SDK host, no
-`__game` write methods without `?test`, `index.html` relative paths. e2e `p4-a-portal.spec.ts` serves `dist-poki` with
-a fake SDK global injected by `page.addInitScript` and asserts the event order for start → pause → resume → lose →
-retry.
+| File | A | B | C | D |
+|---|---|---|---|---|
+| `vite.config.ts` | mode function + SDK plugin | appends one plugin | | |
+| `package.json` scripts | yes | no | no | no |
+| `playwright.config.ts` | no | no | `webkit` project | no |
+| `src/app/features/share.ts`, `src/app/share.ts` | | | yes | one branch, after rebase on C |
+| `src/app/features/arsenal.ts` | | | `replaying` guards | `S.reasons` entry |
+| `src/app/bus.ts` | | | | `CoresReason` only |
+| `src/sim/types.ts` (`GameConfig`) | | | | two fields |
 
----
-
-## P4-B — Offline PWA and discoverability pack (opus)
-
-**OWNS:** `public/sw.js` (hand-written, no Workbox), `public/sw-kill.json`, `src/app/pwa.ts`,
-`src/app/features/pwa.ts`, `index.html` (meta, OG/Twitter tags, canonical, JSON-LD, `<noscript>`), `public/manifest.webmanifest`
-(screenshots, Daily shortcut), `public/og.png` (generated), `scripts/deploy.sh` (version stamp + precache list),
-`scripts/capture-media.ts` (Playwright script, not a test), `playwright.config.ts` (a `media` project excluded from
-the default run), `docs/media/**`, `README.md` (landing rewrite), tests.
-
-4.2 specs: registration only when `import.meta.env.VITE_PORTAL` is unset and `location.protocol === 'https:'` or
-localhost with `?sw=1`. Precache list = hashed `dist/assets/*` written into `sw.js` by the build (Vite plugin or
-`deploy.sh` step replacing a `__PRECACHE__` token) with `__BUILD_ID__`. `index.html`: network-first with cache
-fallback; assets: cache-first. On a new worker waiting → `UPDATE READY — TAP TO RELOAD` chip in start `footer` slot
-only (never mid-run) → `postMessage('skipWaiting')` + reload. Kill switch: the worker fetches `sw-kill.json`
-(network-only) on activate and on each navigation; `{ "kill": true }` → unregister + clear caches. Install hint chip
-after the second session (`pwa` slice counts sessions), dismissible, hidden in portal builds and when already
-`display-mode: standalone`. `docs/MOBILE.md` decision 5 gets a dated note pointing here.
-
-4.4 specs: metadata in `index.html`; `capture-media.ts` drives `?autoplay&seed=…&speed=…` to scripted moments (boss
-death, orbital strike, combo callout) per map, writes cover 1200×630 (`public/og.png` + `docs/media/cover.png`),
-5 screenshots per orientation, and a ~6 s clip (Playwright video → keep as `.webm`; GIF conversion is an owner action
-if wanted). Optional image card from 2.7 deferred here: only if trivial after capture works. README becomes a landing
-page (clip at top, play link, features, controls, dev section at the bottom).
-
-Tests: e2e `p4-b-offline.spec.ts` — load, wait for SW active, `context.setOffline(true)`, reload, game boots and
-starts; update flow with two builds (change `__BUILD_ID__`) shows the chip on the start screen and not during a run;
-kill switch unregisters. Unit: precache-list generator, install-hint rules.
+Feature `order` values: `portal` 50, `replay` 108, `operations` 107, `pwa` 210 (existing: telemetry 10, default 100,
+share 101, challenge 105, daily 106, resume/feats 110, medals/gauntlet 120, select 150, coach 200).
 
 ---
 
-## P4-C — Verified replays and Rivals (opus)
+## P4-A — Portal adapter and portal builds (sonnet, merge 1st)
 
-**OWNS:** `src/sim/replay.ts`, `src/app/game.ts` (record hook in `wrap()`, playback mode), `src/app/runCode.ts`
-(replay payload in the hash), `src/app/features/replay.ts`, `src/ui/rivals.ts` + css, `src/ui/watch.ts` (playback
-controls), `rivals` slice, tests. May touch `src/app/share.ts` to append the replay hash (one function).
+**OWNS:** `src/app/portal/{index,none,crazygames,poki}.ts`, `src/app/features/portal.ts`, `vite.config.ts`,
+`scripts/vite-portal.ts`, `scripts/package-portal.sh`, `scripts/portal-checklist.mjs`, `scripts/size-report.mjs`,
+`package.json` scripts, `.gitignore` (`dist-*`), `tests/unit/portal*.test.ts`, `tests/e2e/p4-a-portal.spec.ts`.
+`types.ts` may gain members but existing ones do not change (B reads `portal.name` and `capabilities`).
 
-Specs: record `{ tick, cmd, args }` for every successful command (cannon shots delta-encoded: tick delta varint +
-quantised x/z to 0.25 u as int16); header = run code v1; compress with `CompressionStream('deflate-raw')`; link format
-`…/?c=<code>#r=<base64url>`; cap 2 000 chars, else fall back to the 2.7 short code (unverified). Opening a replay link:
-re-simulate headlessly in chunks on `requestIdleCallback` / a Worker (`src/app/replayWorker.ts`) at max speed,
-compare final score and `rngState` with the claim → **VERIFIED** / **UNVERIFIED** (never "fake"; OVERVIEW §5 #14), then
-WATCH (real renderer, speed 4×, input disabled) or BEAT IT. Verified friend results stored per daily and per map in
-`rivals` (cap 50 rows).
+**Build.** `vite.config.ts` becomes `defineConfig(({ mode }) => ({ …existing…, plugins: [portalPlugin(mode)] }))`.
+For modes `crazygames` / `poki`: `build.outDir = dist-<portal>`, `define['import.meta.env.VITE_PORTAL']`, and the
+plugin's `transformIndexHtml` injects the SDK `<script>` **and strips every
+`<!-- pages-only:start -->…<!-- pages-only:end -->` block** (P4-B wraps canonical / OG / JSON-LD in these markers).
+Default mode output must be unchanged. Scripts: `build:crazygames`, `build:poki`, `package:portals`.
+`size-report.mjs` takes an optional dist dir argument (keep `summarize` exported; it has a unit test).
+`package-portal.sh` removes `sw.js` and `sw-kill.json` from the portal dist (Vite copies all of `public/`), zips, and
+runs the checklist.
 
-Cross-engine check: a Playwright `webkit` project running `p4-c-replay.spec.ts` verifies a Chromium-recorded replay.
-If it fails, implement the contingency: route `Math.sin/cos/atan2/pow/exp` in `src/sim` through `sim/math.ts`
-polynomial/fdlibm-style implementations, re-baseline the golden (balance-neutral check via the matrix), and repeat.
+**Selection** in `portal/index.ts`: `portal` stays a synchronous const chosen by `import.meta.env.VITE_PORTAL`
+(unset → `none`). Adapters touch the SDK global only inside methods; a missing or throwing SDK behaves like `none`
+(but `capabilities` stay the portal's: `share`, `installHint`, `externalLinks` all false). Check SDK script URLs and
+method names against the portals' current docs, not memory.
 
-Tests: record → playback `toEqual` final state for scripted and bot runs on all maps; codec round trip and size of a
-full Siege run within the cap (assert against the cap constant); tamper detection; e2e open a replay link in a fresh
-context → VERIFIED → WATCH reaches `gameOver`.
+**`features/portal.ts` (order 50)** needs no edit to `game.ts` or `main.ts`:
+- `await portal.init()` (non-blocking).
+- Gameplay state, evaluated in `ctx.onFrame` and on `run_end`: `active = phase ∈ {countdown, playing} &&
+  !game.loop.paused && !game.state.draft && inputSeen`. Transitions call `portal.gameplayStart/Stop` and emit the bus
+  event; the state machine is a pure exported function so "never twice in a row" is unit-tested. `inputSeen` resets
+  on `run_start` and is set by the next capture-phase `pointerdown` / `keydown` (START's own pointerdown precedes
+  `run_start`, so it does not count).
+- Happy moments (at most one per run end): `run_end` with `won`; `medal_awarded`; new best, computed as
+  `computeScore(e.state).score > defineBests(ctx).get()[runKey(e.state.config)]?.score` (order 50 runs before
+  `bests` stores the new value; import from `features/bests.ts`, no edit there).
+- Mute: poll `game.ui.muted` per frame → `portal.muteChanged`. `onHostMute` sets `game.ui.muted` and
+  `ctx.audio.setMuted`, restoring the player's own choice when the host unmutes. `onHostPause(true)` →
+  `game.pause(true)`; `false` resumes only if the host caused the pause.
+- `addSink` (`app/telemetry.ts`) is optional; only use it if a portal wants raw events.
+
+**Checklist** (`portal-checklist.mjs`): zip size; no `sw.js`; `index.html` uses relative paths only; no external URLs
+in HTML `src` / `href` except the SDK host; JS scanned for `https://` with an explicit allowlist (w3.org namespaces,
+doc links inside three.js error strings). `__game` write methods without `?test` are checked in the e2e, not
+statically.
+
+**e2e**: the spec runs `npm run build:poki` in `beforeAll` and serves `dist-poki` with `page.route` (no
+`playwright.config.ts` change), abort the real SDK request, inject a fake `PokiSDK` via `addInitScript`, assert call
+order for start → input → pause → resume → lose → retry, no share button, no `__game.placeTurret` without `?test`;
+one case with no fake SDK (offline) boots without errors.
 
 ---
 
-## P4-D — Rotating Operations (sonnet)
+## P4-B — Offline PWA and discoverability pack (opus, merge 2nd)
 
-**OWNS:** `src/app/rotation.ts` (add `weeklyOperation(isoWeek)` and `monthlyBadge(month)`), `src/ui/daily.ts` →
-`src/ui/operations.ts` (daily + weekly panel), `src/app/features/operations.ts`, `rotation` slice, tests.
+**OWNS:** `public/sw.js` (hand-written, no Workbox), `public/sw-kill.json`, `scripts/vite-sw.ts`, `src/app/pwa.ts`,
+`src/app/features/pwa.ts`, `src/app/slices/pwa.ts`, `src/ui/pwa.ts`, `src/ui/css/pwa.css`, `index.html`,
+`public/manifest.webmanifest`, `public/og.png`, `scripts/capture-media.ts` (a plain Playwright library script run
+with `node`, not a test, no config change), `docs/media/**`, `README.md`, `docs/MOBILE.md`, tests.
+Shared: in `vite.config.ts` append `swPrecache()` to `plugins` (rebase on A: keep A's function form).
+`scripts/deploy.sh` needs no change (it runs `npm run build`, where the plugin stamps the worker).
 
-Specs: ISO week (UTC) → fixed map + three mutators + one special rule from a whitelist of existing mods (no new sim
-code), own medal, Core reward; "Scorched Month" badge for clearing all four or five operations of a calendar month on
-Scorched; past weeks replayable at half reward. Epoch-versioned like the daily.
+**Reverses `docs/MOBILE.md` decision 5** ("no service worker"); add a dated note there pointing here.
 
-Tests: pinned ISO weeks incl. week 53 (2026-W53 / 2032-W53) and year boundaries; reward rules; e2e weekly card visible
+**Paths.** Production is `https://vpodorozh.github.io/sunscar/`, Vite `base: './'`. Register `'./sw.js'` (scope
+`/sunscar/`), all precache URLs relative, never a leading `/`. The origin is shared with other Pages projects: caches
+are named `sunscar-<version>` and only `sunscar-*` is ever deleted.
+
+**Registration** (`features/pwa.ts`): only when `portal.name === 'none'` and (`https:`, or localhost with `?sw=1`, so
+other e2e are unaffected). `register('./sw.js', { updateViaCache: 'none' })`.
+
+**Safe updates: a deploy must never strand a player.**
+- The build plugin (`closeBundle`) replaces tokens in `dist/sw.js` with the precache list (`index.html`, manifest,
+  icons, every file in `assets/` including P4-C's worker chunk; not `sw*.{js,json}`, `og.png` or screenshots) and a
+  version = build id + hash of that list, so the worker's bytes change with every changed build.
+- Install: fetch all with `cache: 'reload'` (GitHub Pages sends `max-age=600`), atomic `addAll`. No automatic
+  `skipWaiting`.
+- Navigations: network-first with `cache: 'no-cache'`; offline falls back to this version's precached `index.html`
+  (ignore the query string: `?c=`, `?daily=`). Never write a newer network HTML into the current cache: it would name
+  assets that are not cached and break offline boot.
+- `assets/*`: cache-first, network on miss (a newer HTML under an older worker loads straight from the network).
+- The force-pushed `gh-pages` deletes old hashed files, so an old cache is removed only on `activate`.
+- Check for updates with `registration.update()` on boot and on `visibilitychange` → visible.
+- Waiting worker: ask it for its version. Same build as the running `__BUILD_ID__` (page already new via
+  network-first) → `skipWaiting` silently, no reload. Otherwise show `UPDATE READY — TAP TO RELOAD` in
+  `ctx.screens.start.slot('footer')` only; never during a run. Tap → `postMessage('skipWaiting')` → reload once on
+  `controllerchange` (only the tab that asked reloads itself).
+- Kill switch: on activate and each navigation fetch `./sw-kill.json` with `cache: 'no-store'`; `{"kill":true}` →
+  delete `sunscar-*`, unregister, pass requests through. A failed fetch (offline) changes nothing.
+
+**Install hint** (same footer slot): from the second session (`pwa` slice counts sessions and remembers dismissal),
+only if `portal.capabilities.installHint` and not `display-mode: standalone`; use `beforeinstallprompt` where present,
+the Share → Add to Home Screen text on iOS. Start screen only.
+
+**4.4.** `index.html`: description, canonical, OG/Twitter, JSON-LD, all inside `<!-- pages-only:start/end -->`, with
+absolute URLs (`https://vpodorozh.github.io/sunscar/og.png`). Manifest: screenshots and a Daily shortcut (`./?daily=`
+needs a date, so use `./?go=daily` and handle it in `features/pwa.ts` by clicking `[data-testid=daily-start]`).
+`capture-media.ts` drives `?autoplay&seed=…&speed=…&test` to boss death, orbital strike and combo per map: cover
+1200×630 (`public/og.png`, `docs/media/cover.png`), 5 screenshots per orientation, ~6 s `.webm` (GIF is an owner
+action). README becomes a landing page (cover linking to the clip, play link, features, controls, dev section last,
+keeping today's URL-parameter notes).
+
+**Tests:** `p4-b-offline.spec.ts`: wait for an active worker, `setOffline(true)`, reload, game boots and starts. The
+update and kill cases copy `dist/` to a temp dir under a `/sunscar/` subpath and serve it with a small static server
+in the spec (worker script requests cannot be routed by Playwright): rewrite the version to simulate a deploy →
+chip on start, not during a run, tap loads the new build; kill file → unregistered and caches gone. Unit:
+precache-list generator, update and install-hint rules.
+
+---
+
+## P4-C — Verified replays and Rivals (opus, merge 3rd)
+
+**OWNS:** `src/sim/replay.ts` (pure: command union, validate, apply, headless run), `src/app/replayCode.ts` (binary
+codec, compression, base64url), `src/app/replayWorker.ts`, `src/app/game.ts`, `src/app/features/replay.ts`,
+`src/app/slices/rivals.ts`, `src/ui/rivals.ts`, `src/ui/watch.ts` + css, `src/app/features/share.ts`,
+`src/app/share.ts`, the guards listed below, `playwright.config.ts` (`webkit` project), `src/sim/bot/**` if needed,
+tests.
+
+**Recording** (`game.ts`). `wrap(action, r)` does not see arguments: each command method records
+`{ tick: state.tick (before the call), cmd, args }` when `r.ok` (`start, placeTurret, upgradeTurret, chooseBranch,
+sellTurret, setTargetMode, cycleTargetMode, callNextWave, upgradeCannon, fireCannon, castOrbital, castOvercharge,
+continueEndless`). Add `Game.chooseBoon(id)` and use it in `features/gauntlet.ts` (today it calls
+`cmd.chooseBoon(game.state, …)` directly) and in `app/debugHook.ts`. **`fireCannon` / `castOrbital` quantise x/z to
+0.25 u before calling the sim**, so the live run and the replay see identical numbers. Log resets in
+`resetForNewState`; a resumed run (`replaceState`), `?wave`/`?money`/`?god` or `?autoplay` is not recordable.
+
+**Header.** Run code v1 cannot rebuild a run (no perks, opening, daily flag). Store a validated whitelist of
+`GameConfig` fields (`seed, map, length, difficulty, mutators, perks, opening, daily`), a `SIM_VERSION` constant (bump
+when balance or sim changes; older replays show UNVERIFIED · OLDER VERSION) and the claim `{ tick, score, rngState }`.
+
+**Playback/verify.** Apply all commands whose `tick === state.tick`, then `step`; drain `s.events`; stop at the claim
+tick once the log is exhausted (`step` does not advance `tick` in `menu` / `won` / `lost`, so `start` and
+`continueEndless` apply at an unchanged tick; guard against a non-advancing loop). Fire ticks delta-varint, x/z int16.
+Compress with `CompressionStream('deflate-raw')`. Link: `…/?c=<code>#r=<base64url>`, cap `REPLAY_CAP = 2000` chars,
+over it or without `CompressionStream` → plain `?c=` link. The hash is untrusted input: cap decompressed bytes and
+command count, validate every field. `shareUrl` currently strips the hash: extend it. Verify in the Worker
+(`new Worker(new URL('../replayWorker.ts', import.meta.url), { type: 'module' })`), compare score and `rngState`
+→ **VERIFIED** / **UNVERIFIED** (never "fake", OVERVIEW §5 #14), then WATCH (4×) or BEAT IT.
+
+**Playback must not touch the profile.** `Game.startPlayback(replay)` sets `game.replaying`; `stepOnce` feeds the log;
+player commands return `{ ok: false, reason: 'phase' }` (input.ts needs no edit); `pause` / `setSpeed` work;
+`observe` emits no bus events; `restart()` while replaying leaves playback **without** emitting `retry` (resume would
+clear the autosave). Several features read sim events or state directly, so add `if (game.replaying) return` to the
+`onSimEvents` / `onFrame` handlers of `resume.ts`, `bests.ts`, `feats.ts`, `arsenal.ts`, `coach.ts` and the Gauntlet
+row in `gauntlet.ts`. Hide the over screen's `share` / `rewards` slots and CONTINUE by CSS while replaying. Entry
+point for RIVALS is a button in start `meta` slot; verified results per daily and per map in `rivals` (cap 50).
+
+**Cross-engine.** Math calls in the sim that may differ: `Math.hypot/atan2/cos/sin/pow` (turrets, projectiles, path,
+state, waves, data/enemies, kinds/*). Commit a Chromium-recorded replay fixture; `p4-c-replay.spec.ts` verifies it in
+both projects. The `webkit` project (`testMatch: 'p4-c-replay.spec.ts'`, no SwiftShader args) runs at integration. If
+it fails there: route those calls through deterministic versions in `sim/math.ts`, re-baseline the golden, confirm the
+balance matrix, repeat.
+
+**Tests:** record → playback `toEqual` final state for scripted runs on all three maps, including a Gauntlet boon pick
+and a bot-driven run; codec round trip and size of a full Siege run against `REPLAY_CAP`; tamper and oversize
+rejection; e2e open a link in a fresh context → VERIFIED → WATCH reaches game over, profile unchanged.
+
+---
+
+## P4-D — Rotating Operations (sonnet, merge 4th)
+
+**OWNS:** `src/app/rotation.ts` (append `isoWeek`, `weeklyOperation(week)`, `OPERATION_EPOCHS`, month helpers),
+`src/sim/data/operations.ts`, `src/app/features/operations.ts`, `src/app/slices/rotation.ts`, `src/ui/operations.ts` +
+css, `tests/unit/operations.test.ts`, `tests/e2e/p4-d-operations.spec.ts`. `src/ui/daily.ts` is **not** renamed (it
+also holds the challenge chip): the weekly card is a second block appended to start `daily` slot (order 107).
+
+**Special rule needs a small sim hook** (mods come only from config): add `operation?: number; rule?: OpRuleId` to
+`GameConfig` (`sim/types.ts`), `OP_RULES` (`ModOp[]` + `scoreMult` + name, existing `RunMods` fields only) in
+`sim/data/operations.ts`, and one call in `buildMods` (`sim/mods.ts`) using `applyOp`. No rule → identical mods
+(golden unchanged). Applies on Scorched too.
+
+**Run:** `game.setConfigLayer('challenge', { operation, rule, map, length, difficulty, mutators, perks: [], seed })`
+then `game.newRun({ opening: undefined })`, as `features/daily.ts` does. Difficulty is a Veteran / Scorched toggle on
+the card. ISO week in UTC, seed `fnv1a('op:YYYY-Www')`, first week is **2026-W53** (2027-01-01 falls in it).
+Epoch lists are literal and append-only like `DAILY_EPOCHS`. Reward on a ranked win (`isRankedConfig`, not autoplay):
+own medal in the `rotation` slice, `grantCores(…, 'operation')` once per week and difficulty, half for past weeks
+(add `'operation'` to `CoresReason` and to `S.reasons` in `features/arsenal.ts`). "Scorched Month" badge: every
+operation whose week's Thursday falls in the month, cleared on Scorched.
+
+**After rebasing on C:** add `operation`, `rule` to the replay header whitelist; in `features/share.ts` an operation
+run shares text headed `OPERATION <week>` with the bare page URL or the replay hash, never a plain `?c=` code (run
+code v1 drops the rule).
+
+**Tests:** pinned weeks incl. 2026-W53, 2032-W53 and year boundaries; rule mods; reward rules; e2e weekly card visible
 and starts the right config.
 
 ---
 
-## P4-E — Localisation (sonnet, alone)
+## P4-E — Localisation (sonnet, alone, after A–D merge)
 
-**OWNS:** `src/ui/i18n.ts`, `src/ui/locales/{en,es,pt,de,fr,uk,pl,tr,ja}.ts`, every `src/ui/**` file (string
-extraction from the `S` constants), `src/sim/constants.ts` + `src/sim/combo.ts` (callouts become ids; presentation maps
-ids to strings), `locale` slice + settings control, `tests/e2e/p4-e-i18n.spec.ts`.
+**OWNS:** `src/ui/i18n.ts`, `src/ui/locales/*.ts` (`en,es,pt,de,fr,uk,pl,tr,ja`), every file with user-facing strings
+(`src/ui/**`; the `S` objects in `ui/{arsenal,draft,medals,scoreCard,select,statsOverlay,toasts}.ts` and
+`app/features/{arsenal,feats,profile-io,resume}.ts`; `ui/screens/legend.ts`; the new P4 UI), display names in
+`sim/data/**` (look up by id in presentation; sim files keep ids), `COMBO_CALLOUTS` in `sim/constants.ts` /
+`sim/combo.ts` (event carries the tier; also read by `ui/hud.ts`, `fx/juice.ts`, `audio/sfx.ts`), `locale` slice +
+settings control, `tests/e2e/p4-e-i18n.spec.ts`. Share text stays English.
 
-Specs: `t(id, params?)`, `Intl.NumberFormat` for numbers, locale from settings → portal SDK → `navigator.language` →
-`en`. Translations are machine-drafted by the agent and marked `// review` for the owner (accuracy is a section 8
-concern; CrazyGames requires English to be correct). Layout e2e renders the longest locale (`de`, then `uk`) on
-360×740 and 640×360 with no overflow.
-
----
+`t(id, params?)`, `Intl.NumberFormat`, locale: settings → portal SDK (add `locale?(): string` to the adapter) →
+`navigator.language` → `en`. Machine drafts marked `// review`. Layout e2e: `de` and `uk` at 360×740 and 640×360.
 
 ## P4-F — Shifting Sands generated maps (opus, stretch)
 
-**OWNS:** `src/sim/mapgen.ts`, `src/sim/data/maps/index.ts` (resolve `gen:<seed>` ids), `src/render/looks/gen.ts`,
-`rotation.ts` (weekly "Uncharted" operation), `scripts/balance-matrix.mjs` (generated-map sweep), tests.
-
-Specs: seeded generator → `MapDef` with 1–3 ground lanes (min length, min bends), pads scored for coverage, air lanes,
-palette; validation = structural checks + the bot must land inside the Veteran band on seeds 1–5 before the map is
-offered (validated seeds list precomputed by the script into `src/sim/data/maps/genSeeds.ts`, so the client never runs
-the bot). Property tests over 500 seeds (valid geometry, determinism).
+**OWNS:** `src/sim/mapgen.ts`, `src/sim/data/maps/index.ts`, `src/render/looks/gen.ts`, `rotation.ts` (weekly
+"Uncharted" operation), `scripts/balance-matrix.mjs` + `tests/balance/**`, tests. Note before starting: `MapId` is a
+closed, append-only union (`sim/ids.ts`) used by run codes, medals and sanitizers, so add a single `'gen'` id with the
+map seed in `GameConfig`, not `gen:<seed>` ids. Validated seeds are precomputed (`genSeeds.ts`); the client never runs
+the bot. Property tests over 500 seeds.
 
 ---
 
 ## Phase 4 — Integration and verification
 
-1. P4-0 merged; worktrees `p4/a-portal`, `p4/b-pwa-media`, `p4/c-replay`, `p4/d-operations`.
-2. Merge order **A → B → C → D**; expected conflicts: `vite.config.ts` (A modes vs B precache plugin — B adds its
-   plugin to the `plugins` array after A's; prescribe that B rebases on A before merge), `package.json` scripts.
-3. P4-E alone; P4-F only if the gate is green and time remains.
-4. Gate (OVERVIEW §6) plus: `npm run package:portals` checklist; offline e2e; WebKit replay check; media regenerated
-   (`npx tsx scripts/capture-media.ts` or `node --experimental-strip-types`), reviewed by eye; link preview checked
-   with the OG image path resolving under `base: './'` (absolute canonical URL required — owner supplies domain; use
-   the Pages URL until then).
-5. `npm run deploy`; tag `phase-4`. Hand the owner the section 8 checklist with the portal zips and media paths.
+1. Merge order **A → B → C → D**; each later branch rebases first. Expected conflicts: `vite.config.ts` (A/B),
+   `features/share.ts` and `features/arsenal.ts` (C/D).
+2. P4-E alone; P4-F only if the gate is green and time remains.
+3. Gate (OVERVIEW §6) with the full Playwright run (all projects including `webkit`; `npx playwright install webkit`
+   if missing) plus: `npm run package:portals`; offline e2e; media regenerated (`node scripts/capture-media.ts`) and
+   reviewed by eye; screenshot review of the start screen on phones (A–D add footer, meta and daily content); link
+   preview checked against the absolute Pages URL (owner may supply a domain later).
+4. `npm run deploy`; tag `phase-4`. Hand the owner the section 8 checklist with the portal zips and media paths.

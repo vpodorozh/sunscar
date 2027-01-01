@@ -17,8 +17,11 @@ export type AppEvent =
   | { e: 'feat_unlocked'; id: string }
   | { e: 'cores_changed'; delta: number; total: number; reason: CoresReason }
   | { e: 'daily_complete'; day: string; score: number } // day = 'YYYY-MM-DD' (UTC)
-  | { e: 'unlock'; id: string }; // id = unlockable id (mutator / perk slot / cosmetic / phase-3 content)
-// P4-0 appends: gameplay_start, gameplay_stop, happy_moment (portal-facing)
+  | { e: 'unlock'; id: string } // id = unlockable id (mutator / perk slot / cosmetic / phase-3 content)
+  // ── P4-0 (portal-facing; producer: P4-A features/portal.ts) ──
+  | { e: 'gameplay_start' }
+  | { e: 'gameplay_stop' }
+  | { e: 'happy_moment' };
 
 /** Medal grid cell key: `${map}:${length}:${difficulty}` (P2-B `medals` slice). */
 export type MedalCell = `${MapId}:${LengthId}:${DifficultyId}`;
