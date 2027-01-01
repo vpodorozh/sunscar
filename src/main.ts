@@ -310,7 +310,7 @@ function frame(now: number): void {
   (scene.background as THREE.Color).copy(stormTarget);
   world.sun.intensity = 3.0 - stormK * 1.3;
   (world.sky.material as THREE.ShaderMaterial).uniforms.uStorm!.value = stormK;
-  world.weather.update(realDt, time, rig.focus, s.storm);
+  world.weather.update(realDt, time, rig.focus, s.storm, world.stormArea(s.stormSide)); // P3-A: one-sided storms
 
   juice.update(realDt, s, time);
   trauma.update(realDt);

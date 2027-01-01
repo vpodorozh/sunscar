@@ -6,7 +6,7 @@ import { ENDLESS, WAVES, clearBonus, waveTable } from './data/waves';
 import { addMoney } from './economy';
 import { aliveCount, spawnEnemy } from './enemies';
 import { emit } from './events';
-import { getMap } from './map';
+import { getMap, mapOf } from './map';
 import { clamp } from './math';
 import { transformWave } from './mutators';
 import { WAVE_CLEAN, logWave } from './waveLog';
@@ -102,12 +102,23 @@ export function isBossWave(def: WaveDef): boolean {
   return def.groups.some((g) => ENEMIES[g.type].boss);
 }
 
-/** Start wave s.wave + 1: spawners, storm flag, event. */
+/**
+ * Ground lane the next storm sweeps on a `storm: 'alternate'` map (P3-A): the lane after the previous storm's, first
+ * ground lane for the first storm. Kept between storms so the alternation survives calm waves (and resume).
+ */
+export function nextStormSide(s: GameState): LaneId {
+  const lanes = mapOf(s).groundLanes;
+  const prev = s.stormSide !== undefined ? lanes.indexOf(s.stormSide) : -1;
+  return lanes[(prev + 1) % lanes.length]!;
+}
+
+/** Start wave s.wave + 1: spawners, storm flag (and storm side on alternating maps), event. */
 export function startNextWave(s: GameState): void {
   const w = ++s.wave;
   const def = waveDefFor(s, w);
   const storm = def.storm || s.mods.stormAlways; // mods: stormAlways
   s.storm = storm;
+  if (storm && mapOf(s).storm === 'alternate') s.stormSide = nextStormSide(s); // table storms leave it undefined
   s.phase = 'playing';
   s.countdown = -1;
   s.waveRemaining[w] = s.waveRemaining[w] ?? 0;

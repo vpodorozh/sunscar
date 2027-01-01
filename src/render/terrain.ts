@@ -1,9 +1,10 @@
 // Dune terrain (DESIGN §12): layered sine + value-noise dunes, flattened near lanes/pads/fortress,
-// vertex-coloured, with a procedural ripple normal map whose strength fades on packed lanes.
+// vertex-coloured, with a procedural ripple normal map whose strength fades on packed lanes. Colours and shape
+// follow the map's Look (P3-A): dune amplitude, outer ramp, fused-glass plates (gloss), rock strata, ridges.
 import * as THREE from 'three';
 import { pointSegmentDistance } from '../sim/math';
 import type { MapDef, Vec2 } from '../sim/types';
-import { C } from './palette';
+import { lookOf, type Look } from './looks';
 
 const SIZE_X = 360;
 const SIZE_Z = 300;
@@ -90,12 +91,37 @@ function rippleNormalMap(): THREE.DataTexture {
   return tex;
 }
 
+/** Raised ridges of a look at (x, z): sum of soft ellipses (0 for looks without ridges). */
+function ridgeHeight(look: Look, x: number, z: number): number {
+  const rs = look.terrain.ridges;
+  if (!rs) return 0;
+  let h = 0;
+  for (const [cx, cz, rx, rz, hh] of rs) {
+    const d2 = ((x - cx) / rx) ** 2 + ((z - cz) / rz) ** 2;
+    if (d2 < 4) h += hh * Math.exp(-d2 * 1.6) * (0.75 + 0.5 * vnoise(x * 0.18 + cx, z * 0.18 + cz));
+  }
+  return h;
+}
+
+/** Fused-glass plate mask at (x, z): 0 sand … 1 glass, plus a crack-line factor at plate edges. */
+function glassAt(look: Look, x: number, z: number): { k: number; crack: number; tone: number } {
+  const g = look.terrain.glass;
+  if (!g) return { k: 0, crack: 0, tone: 0 };
+  const n = vnoise(x * g.scale + 31.7, z * g.scale - 12.4) * 0.75 + vnoise(x * g.scale * 3.1, z * g.scale * 3.1) * 0.25;
+  const k = THREE.MathUtils.smoothstep(n, g.threshold, g.threshold + 0.025);
+  const crackN = Math.abs(vnoise(x * 0.32 + 5, z * 0.32 - 3) - 0.5);
+  const crack = k * (1 - THREE.MathUtils.smoothstep(crackN, 0.0, 0.035)) + Math.exp(-Math.pow((n - g.threshold) / 0.01, 2)) * 0.8;
+  return { k, crack: Math.min(1, crack), tone: vnoise(x * 0.02 - 9, z * 0.02 + 4) };
+}
+
 /** Half extents of the dune edge ramp / haze: the map bounds plus a 2-unit margin (The Scar: 66 × 46). */
 function edgeOf(map: MapDef): { x: number; z: number } {
   return { x: Math.max(-map.bounds.min.x, map.bounds.max.x) + 2, z: Math.max(-map.bounds.min.z, map.bounds.max.z) + 2 };
 }
 
 export function buildTerrain(map: MapDef): THREE.Mesh {
+  const look = lookOf(map);
+  const T = look.terrain;
   const LANE_WIDTH = map.laneWidth;
   const FORTRESS_MIN = map.fortress.min;
   const FORTRESS_MAX = map.fortress.max;
@@ -105,13 +131,20 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
   const pos = geo.attributes.position as THREE.BufferAttribute;
   const colors = new Float32Array(pos.count * 3);
   const ripple = new Float32Array(pos.count);
+  const gloss = new Float32Array(pos.count);
   heights = new Float32Array(pos.count);
-  const lit = new THREE.Color(C.sandLit);
-  const shadow = new THREE.Color(C.sandShadow);
-  const lane = new THREE.Color(C.lane);
-  const laneDark = new THREE.Color(0x7c5034);
-  const edgeCol = new THREE.Color(0x5a3a24);
-  const plaza = new THREE.Color(0x9a7a58);
+  const lit = new THREE.Color(T.sandLit);
+  const shadow = new THREE.Color(T.sandShadow);
+  const lane = new THREE.Color(T.lane);
+  const laneDark = new THREE.Color(T.laneDark);
+  const edgeCol = new THREE.Color(T.edge);
+  const plaza = new THREE.Color(T.plaza);
+  const glassA = new THREE.Color(T.glass?.color ?? 0);
+  const glassB = new THREE.Color(T.glass?.color2 ?? 0);
+  const crackCol = new THREE.Color(T.glass?.crack ?? 0);
+  const strataA = new THREE.Color(T.strata?.a ?? 0);
+  const strataB = new THREE.Color(T.strata?.b ?? 0);
+  const tmp2 = new THREE.Color();
   const tmp = new THREE.Color();
   const p: Vec2 = { x: 0, z: 0 };
   const laneD = new Float32Array(pos.count);
@@ -130,8 +163,11 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const fortD = Math.hypot(fx, fz);
     clear = Math.min(clear, fortD);
     const flat = THREE.MathUtils.smoothstep(clear, 0.5, 11);
-    const edge = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - EDGE.x, Math.abs(z) - EDGE.z, 0), 0, 50) * 9;
-    const dunes = duneHeight(x, z) * (0.55 + 0.45 * THREE.MathUtils.smoothstep(Math.abs(x) + Math.abs(z) * 1.2, 20, 90));
+    const outer = Math.max(Math.abs(x) - EDGE.x, Math.abs(z) - EDGE.z, 0);
+    const edge = THREE.MathUtils.smoothstep(outer, 0, 50) * T.edgeRamp;
+    // the look's dune amplitude applies inside the play area; the outer dunes keep their full height
+    const amp = T.duneAmp + (1 - T.duneAmp) * THREE.MathUtils.smoothstep(outer, 0, 24);
+    const dunes = duneHeight(x, z) * amp * (0.55 + 0.45 * THREE.MathUtils.smoothstep(Math.abs(x) + Math.abs(z) * 1.2, 20, 90)) + ridgeHeight(look, x, z);
     // low berm along lane edges
     const berm = Math.exp(-Math.pow((ld - LANE_WIDTH / 2 - 1.2) / 0.9, 2)) * 0.35;
     const h = dunes * flat + edge * flat + berm * (1 - THREE.MathUtils.smoothstep(fortD, 0, 1) * 0);
@@ -152,6 +188,22 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const n = vnoise(x * 0.35, z * 0.35);
     let k = 0.58 + h * 0.045 + sunFacing * 0.22 + (n - 0.5) * 0.1;
     tmp.copy(shadow).lerp(lit, THREE.MathUtils.clamp(k, 0, 1));
+    // rock strata on raised ground (canyon walls, ridges)
+    if (T.strata && h > T.strata.from) {
+      const band = 0.5 + 0.5 * Math.sin((h + vnoise(x * 0.08, z * 0.08) * 0.8) * (Math.PI * 2 / T.strata.period));
+      tmp2.copy(strataA).lerp(strataB, band).multiplyScalar(0.75 + Math.max(0, sunFacing) * 0.45);
+      tmp.lerp(tmp2, THREE.MathUtils.smoothstep(h, T.strata.from, T.strata.from + 2.5) * 0.75);
+    }
+    // fused-glass plates: smoky teal / amber, pale crack lines; glossy (see the gloss attribute)
+    const gl = glassAt(look, x, z);
+    let glassK = 0;
+    if (gl.k > 0 || gl.crack > 0) {
+      const away = THREE.MathUtils.smoothstep(ld, LANE_WIDTH / 2 + 1, LANE_WIDTH / 2 + 4);
+      glassK = gl.k * away;
+      tmp2.copy(glassA).lerp(glassB, THREE.MathUtils.smoothstep(gl.tone, 0.35, 0.75)).multiplyScalar(0.8 + sunFacing * 0.35 + (n - 0.5) * 0.25);
+      tmp.lerp(tmp2, glassK * 0.72);
+      tmp.lerp(crackCol, gl.crack * away * 0.55);
+    }
     // lanes: packed darker sand with tread darkening toward the centre
     const laneK = 1 - THREE.MathUtils.smoothstep(ld, LANE_WIDTH / 2 - 0.6, LANE_WIDTH / 2 + 0.9);
     if (laneK > 0) {
@@ -170,23 +222,33 @@ export function buildTerrain(map: MapDef): THREE.Mesh {
     const far = THREE.MathUtils.smoothstep(Math.max(Math.abs(x) - EDGE.x - 4, Math.abs(z) - EDGE.z - 4, 0), 0, 60);
     tmp.lerp(lit, far * 0.25);
     colors[i * 3] = tmp.r; colors[i * 3 + 1] = tmp.g; colors[i * 3 + 2] = tmp.b;
-    ripple[i] = THREE.MathUtils.clamp(1 - laneK * 0.85 - plazaK, 0.1, 1);
+    ripple[i] = THREE.MathUtils.clamp(1 - laneK * 0.85 - plazaK - glassK, 0.1, 1);
+    gloss[i] = glassK * (1 - plazaK);
     k = 0;
   }
   geo.setAttribute('color', new THREE.BufferAttribute(colors, 3));
   geo.setAttribute('ripple', new THREE.BufferAttribute(ripple, 1));
+  if (T.glass) geo.setAttribute('gloss', new THREE.BufferAttribute(gloss, 1));
   const uv = geo.attributes.uv as THREE.BufferAttribute;
   for (let i = 0; i < uv.count; i++) uv.setXY(i, uv.getX(i) * (SIZE_X / 4.5), uv.getY(i) * (SIZE_Z / 4.5));
   const mat = new THREE.MeshStandardMaterial({
-    vertexColors: true, roughness: 0.93, metalness: 0, normalMap: rippleNormalMap(), normalScale: new THREE.Vector2(0.32, 0.32),
+    vertexColors: true, roughness: T.roughness, metalness: 0, normalMap: rippleNormalMap(), normalScale: new THREE.Vector2(T.ripple, T.ripple),
   });
+  const glassy = T.glass !== undefined;
+  const glassRough = (T.glass?.roughness ?? 1).toFixed(3);
+  mat.customProgramCacheKey = () => (glassy ? 'terrain-glass' : 'terrain');
   mat.onBeforeCompile = (shader) => {
     shader.vertexShader = shader.vertexShader
-      .replace('#include <common>', '#include <common>\nattribute float ripple;\nvarying float vRipple;')
-      .replace('#include <begin_vertex>', '#include <begin_vertex>\nvRipple = ripple;');
+      .replace('#include <common>', `#include <common>\nattribute float ripple;\nvarying float vRipple;${glassy ? '\nattribute float gloss;\nvarying float vGloss;' : ''}`)
+      .replace('#include <begin_vertex>', `#include <begin_vertex>\nvRipple = ripple;${glassy ? '\nvGloss = gloss;' : ''}`);
     shader.fragmentShader = shader.fragmentShader
-      .replace('#include <common>', '#include <common>\nvarying float vRipple;')
+      .replace('#include <common>', `#include <common>\nvarying float vRipple;${glassy ? '\nvarying float vGloss;' : ''}`)
       .replace('mapN.xy *= normalScale;', 'mapN.xy *= normalScale * vRipple;');
+    if (glassy) {
+      shader.fragmentShader = shader.fragmentShader
+        .replace('#include <roughnessmap_fragment>', `#include <roughnessmap_fragment>\nroughnessFactor = mix(roughnessFactor, ${glassRough}, vGloss);`)
+        .replace('#include <metalnessmap_fragment>', '#include <metalnessmap_fragment>\nmetalnessFactor = mix(metalnessFactor, 0.08, vGloss);');
+    }
   };
   const mesh = new THREE.Mesh(geo, mat);
   mesh.receiveShadow = true;
