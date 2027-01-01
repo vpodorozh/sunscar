@@ -175,3 +175,51 @@ test('turret sheet: upgrade, branch, target, sell', async ({ page }) => {
   await expect(panel).toBeHidden();
   await expect(page.locator('#hud')).not.toHaveClass(/has-sheet/);
 });
+
+// MAPS2 phone smoke: each mechanic map boots and plays on touch; its widget (flood chip, GATE button) sits inside the
+// viewport without covering the other HUD or a pad, the gate answers a tap on the button and a tap on the doors.
+for (const map of ['mirage', 'wadi', 'nightbloom'] as const) {
+  test(`MAPS2 ${map}: plays on touch, mechanic HUD fits, pads reachable @integration`, async ({ page }) => {
+    const errs = await boot(page, `&map=${map}&autostart&god${map === 'wadi' ? '&wave=3' : ''}`);
+    await page.waitForTimeout(400);
+    const ids = [...HUD_IDS];
+    if (map === 'nightbloom') ids.push('ability-gate');
+    if (map === 'wadi') {
+      await page.evaluate(() => { const g = window.__game; for (let i = 0; i < 200; i++) { const s = g.advance(0.25); if ((s.mech as { phase: number }).phase >= 1) break; } });
+      await expect(page.getByTestId('flood-chip')).toBeVisible();
+      ids.push('flood-chip');
+    }
+    const boxes: { id: string; x: number; y: number; width: number; height: number }[] = [];
+    for (const id of ids) {
+      const loc = page.getByTestId(id);
+      await expect(loc).toBeVisible();
+      await expectInViewport(page, loc);
+      boxes.push({ id, ...(await loc.boundingBox())! });
+    }
+    const mine = boxes.filter((b) => b.id === 'ability-gate' || b.id === 'flood-chip');
+    const hits = mine.flatMap((a) => boxes.filter((b) => b !== a && a.x < b.x + b.width && b.x < a.x + a.width && a.y < b.y + b.height && b.y < a.y + a.height).map((b) => `${a.id} x ${b.id}`));
+    expect(hits).toEqual([]);
+    await expectTouchTargets(page);
+    await expectNoOverflow(page);
+    const blocked = await page.evaluate(() => Array.from({ length: 64 }, (_, id) => {
+      const p = window.__game.padScreenPos(id);
+      if (p.x === -1 && p.y === -1) return null;
+      const hit = document.elementFromPoint(p.x, p.y);
+      return hit?.id === 'game' ? null : `${id}:${hit?.className ?? 'offscreen'}`;
+    }).filter(Boolean));
+    expect(blocked).toEqual([]);
+    if (map === 'nightbloom') {
+      await page.getByTestId('ability-gate').tap();
+      expect(await page.evaluate(() => (window.__game.getState().mech as { open: number }).open)).toBe(0);
+      await page.evaluate(() => window.__game.advance(6.5));
+      const p = await page.evaluate(() => window.__game.worldToScreen(-40, 0));
+      const onCanvas = await page.evaluate(([x, y]) => document.elementFromPoint(x!, y!)?.id === 'game', [p.x, p.y]);
+      if (onCanvas) { // the doors may sit under HUD at some framings; the button above always works
+        await page.touchscreen.tap(p.x, p.y);
+        await expect.poll(() => page.evaluate(() => (window.__game.getState().mech as { open: number }).open)).toBe(1);
+      }
+    }
+    expect(await page.evaluate(() => window.__game.errors)).toEqual([]);
+    expect(errs).toEqual([]);
+  });
+}

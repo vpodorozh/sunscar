@@ -70,3 +70,14 @@
   .sel-mutlist { grid-template-columns: repeat(auto-fill, minmax(150px, 1fr)); }
   .sel-row.single { display: none; }
 }
+
+/* MAPS2: seven maps on the MAP row. Phone portrait: two lines of four; short landscape: a scrolling row with snap. */
+@media (orientation: portrait) and (max-width: 520px) {
+  .sel-map .sel-seg { flex-wrap: wrap; }
+  .sel-map .sel-seg button { flex: 1 1 calc(25% - 2px); }
+}
+@media (orientation: landscape) and (max-height: 520px) {
+  .sel-map .sel-seg { max-width: min(330px, 46vw); overflow-x: auto; scroll-snap-type: x mandatory; scrollbar-width: none; overscroll-behavior-x: contain; }
+  .sel-map .sel-seg::-webkit-scrollbar { display: none; }
+  .sel-map .sel-seg button { flex: none; scroll-snap-align: start; }
+}
