@@ -6,6 +6,7 @@ import { PRESETS, detectDevice, readDeviceEnv } from './app/device';
 import { Game } from './app/game';
 import { createFeatureHooks, initFeatures, type AppContext } from './app/features';
 import { installInput, updateInput } from './app/input';
+import { createInputMode, installInputModeDom } from './app/inputMode';
 import { parseParams } from './app/params';
 import { flags, profile } from './app/profile';
 import { QualityLadder } from './app/quality';
@@ -54,7 +55,9 @@ const device = detectDevice(readDeviceEnv(renderer.getContext()), {
 const preset = PRESETS[device.tier];
 const html = document.documentElement;
 html.dataset.quality = device.tier;
-html.dataset.input = device.touch ? 'touch' : 'mouse';
+// ST-0: 'kbm' | 'pad' | 'touch' on <html data-input> + bus 'input_mode' (STEAM.md §3.1)
+const inputMode = createInputMode(device.touch ? 'touch' : 'kbm', { root: html, bus });
+installInputModeDom(inputMode, window);
 gfx.setPixelRatio(Math.min(window.devicePixelRatio || 1, preset.maxDpr));
 if (!preset.bloom) gfx.setBloom(false);
 if (!preset.grain) gfx.setGrain(false);
@@ -135,7 +138,7 @@ const input = installInput(canvas, game, rig, {
   toggleMute,
   forceTouch: params.touch,
   touch: device.touch,
-  onInputKind: (touch) => { html.dataset.input = touch ? 'touch' : 'mouse'; },
+  onInputKind: (touch) => inputMode.set(touch ? 'touch' : 'kbm'),
 });
 const overlay = document.getElementById('overlay')!;
 const hud = new Hud(hudRoot, overlay, game, {
@@ -200,7 +203,7 @@ if (params.test || params.debug) {
 const features = createFeatureHooks(errors);
 const ctx: AppContext = {
   game, bus, profile, settings, params, device, audio, juice, trauma, hitstop, gfx, rig, pads,
-  screens: hud.screens, hud, hudRoot, overlay, errors,
+  screens: hud.screens, hud, hudRoot, overlay, errors, input, inputMode,
   onFrame: features.onFrame, onSimEvents: features.onSimEvents,
 };
 initFeatures(ctx);

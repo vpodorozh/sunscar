@@ -515,4 +515,13 @@ export const tr: Catalog = {
   'feat.cannon3.desc': 'Topu 3. seviyeye çıkar', // review
   'feat.daily.name': 'SALDIRI', // review
   'feat.daily.desc': 'Bir günlük saldırı bitir', // review
+
+  // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  // ── end ST-A ──
+
+  // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  // ── end ST-B ──
+
+  // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  // ── end ST-C ──
 };

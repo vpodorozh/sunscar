@@ -55,5 +55,7 @@ export function createCrazyGames(): PortalAdapter {
       if (hostMuted) cb(true);
     },
     onHostPause() {}, // the SDK has no pause signal outside ad breaks, and the game requests no ads
+    unlockAchievement() {},
+    quit() {},
   };
 }

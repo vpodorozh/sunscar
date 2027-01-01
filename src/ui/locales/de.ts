@@ -515,4 +515,13 @@ export const de: Catalog = {
   'feat.cannon3.desc': 'Kanone auf Stufe 3 bringen', // review
   'feat.daily.name': 'SCHLAG', // review
   'feat.daily.desc': 'Einen Tagesschlag beenden', // review
+
+  // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  // ── end ST-A ──
+
+  // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  // ── end ST-B ──
+
+  // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  // ── end ST-C ──
 };

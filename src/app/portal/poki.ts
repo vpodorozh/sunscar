@@ -32,5 +32,7 @@ export function createPoki(): PortalAdapter {
     openLink() {},
     onHostMute() {},
     onHostPause() {},
+    unlockAchievement() {},
+    quit() {},
   };
 }

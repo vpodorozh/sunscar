@@ -515,4 +515,13 @@ export const pl: Catalog = {
   'feat.cannon3.desc': 'Ulepsz działo do poziomu 3', // review
   'feat.daily.name': 'ATAK', // review
   'feat.daily.desc': 'Ukończ atak dnia', // review
+
+  // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  // ── end ST-A ──
+
+  // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  // ── end ST-B ──
+
+  // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  // ── end ST-C ──
 };

@@ -10,7 +10,7 @@ import { PORTAL_SDK, portalPlugin, stripPagesOnly } from '../../scripts/vite-por
 const g = globalThis as Record<string, unknown>;
 afterEach(() => { delete g.PokiSDK; delete g.CrazyGames; });
 
-const NO_CAPS = { share: false, installHint: false, externalLinks: false };
+const NO_CAPS = { share: false, installHint: false, externalLinks: false, achievements: false, quit: false, display: false };
 
 describe.each([['crazygames', createCrazyGames], ['poki', createPoki]] as const)('%s adapter', (_, create) => {
   it('without an SDK, or with a throwing one, does nothing', async () => {
@@ -23,7 +23,7 @@ describe.each([['crazygames', createCrazyGames], ['poki', createPoki]] as const)
       const a = create();
       expect(a.capabilities).toEqual(NO_CAPS);
       await expect(a.init()).resolves.toBeUndefined();
-      expect(() => { a.gameplayStart(); a.gameplayStop(); a.happyMoment(); a.muteChanged(true); a.openLink('x'); }).not.toThrow();
+      expect(() => { a.gameplayStart(); a.gameplayStop(); a.happyMoment(); a.muteChanged(true); a.openLink('x'); a.unlockAchievement('untouched'); a.quit(); }).not.toThrow();
     }
   });
 });

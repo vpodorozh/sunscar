@@ -3,12 +3,22 @@
   "private": true,
   "version": "0.1.0",
   "type": "module",
+  "main": "desktop/out/main.cjs",
   "scripts": {
     "dev": "vite",
     "build": "tsc --noEmit && vite build && node scripts/size-report.mjs",
     "build:crazygames": "tsc --noEmit && vite build --mode crazygames && node scripts/size-report.mjs dist-crazygames",
     "build:poki": "tsc --noEmit && vite build --mode poki && node scripts/size-report.mjs dist-poki",
     "package:portals": "bash scripts/package-portal.sh",
+    "build:steam": "tsc --noEmit && vite build --mode steam && rm -f dist-steam/sw.js dist-steam/sw-kill.json && node scripts/size-report.mjs dist-steam",
+    "desktop:build": "node scripts/desktop-build.mjs",
+    "desktop:dev": "npm run build:steam && npm run desktop:build && SUNSCAR_DEV=1 electron .",
+    "package:steam": "bash scripts/steam-package.sh",
+    "steam:checklist": "node scripts/steam-checklist.mjs",
+    "steam:vdf": "node scripts/steam-vdf.mjs",
+    "steam:upload": "bash scripts/steam-upload.sh",
+    "steam:achievements": "node scripts/steam-achievements.mjs",
+    "capture:steam": "node scripts/capture-steam.ts",
     "size": "node scripts/size-report.mjs",
     "preview": "vite preview --port 4173",
     "typecheck": "tsc --noEmit",
@@ -26,11 +36,15 @@
     "@playwright/test": "1.66.1",
     "@types/node": "26.6.12",
     "@types/three": "0.188.0",
+    "electron": "45.8.3",
+    "electron-builder": "26.18.0",
+    "esbuild": "0.28.2",
     "typescript": "7.1.2",
     "vite": "8.4.6",
     "vitest": "5.1.2"
   },
   "dependencies": {
+    "steamworks-ffi-node": "0.13.1",
     "three": "0.188.0"
   }
 }

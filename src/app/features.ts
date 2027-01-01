@@ -23,6 +23,8 @@ import type { Screens } from '../ui/screens';
 import type { AppBus } from './bus';
 import type { DeviceInfo } from './device';
 import type { Game } from './game';
+import type { InputState } from './input';
+import type { InputModeStore } from './inputMode';
 import type { Params } from './params';
 import type { Profile } from './profile';
 import type { SettingsStore } from './settings';
@@ -35,6 +37,10 @@ export interface AppContext {
   game: Game; bus: AppBus; profile: Profile; settings: SettingsStore; params: Params; device: DeviceInfo;
   audio: AudioSystem; juice: Juice; trauma: Trauma; hitstop: HitStop; gfx: Gfx; rig: CameraRig; pads: PadStates;
   screens: Screens; hud: Hud; hudRoot: HTMLElement; overlay: HTMLElement;
+  /** ST-0: pointer / keyboard state (ground point under the cursor, `dispatch(action)` for the pad). */
+  input: InputState;
+  /** ST-0: last-used device ('kbm' | 'pad' | 'touch'), mirrored to `<html data-input>`. */
+  inputMode: InputModeStore;
   /** Shared with `__game.errors` (e2e asserts it stays empty). */
   errors: string[];
   /** Every frame, after hud.update. */

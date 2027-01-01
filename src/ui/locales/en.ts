@@ -513,6 +513,15 @@ export const en = {
   'feat.cannon3.desc': 'Upgrade the cannon to level 3',
   'feat.daily.name': 'STRIKE',
   'feat.daily.desc': 'Finish a Daily Strike',
+
+  // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  // ── end ST-A ──
+
+  // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  // ── end ST-B ──
+
+  // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  // ── end ST-C ──
 };
 
 export type MsgId = keyof typeof en;

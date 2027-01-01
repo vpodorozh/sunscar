@@ -1,6 +1,7 @@
 // Typed app event bus (OVERVIEW C-4). The telemetry stream of roadmap 1.7 *is* this bus: counters, feats, portal
 // adapter and share subscribe to it. New events are appended only by each phase's step-0 package.
 import type { DifficultyId, GameConfig, GameState, LengthId, MapId } from '../sim/types';
+import type { InputMode } from './inputMode';
 
 export type AppEvent =
   | { e: 'app_boot'; firstVisit: boolean }
@@ -21,7 +22,9 @@ export type AppEvent =
   // ── P4-0 (portal-facing; producer: P4-A features/portal.ts) ──
   | { e: 'gameplay_start' }
   | { e: 'gameplay_stop' }
-  | { e: 'happy_moment' };
+  | { e: 'happy_moment' }
+  // ── ST-0 (Steam phase; producer: src/app/inputMode.ts) ──
+  | { e: 'input_mode'; mode: InputMode };
 
 /** Medal grid cell key: `${map}:${length}:${difficulty}` (P2-B `medals` slice). */
 export type MedalCell = `${MapId}:${LengthId}:${DifficultyId}`;

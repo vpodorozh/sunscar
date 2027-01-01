@@ -10,13 +10,17 @@ export const nonePortal: PortalAdapter = {
   happyMoment() {},
   muteChanged() {},
   openLink() {},
-  capabilities: { share: true, installHint: true, externalLinks: true },
+  capabilities: { share: true, installHint: true, externalLinks: true, achievements: false, quit: false, display: false },
   onHostMute() {},
   onHostPause() {},
+  unlockAchievement() {},
+  quit() {},
 };
 
 /** Portals forbid sharing, install prompts and outbound links, with or without a working SDK. */
-export const portalCapabilities = (): PortalAdapter['capabilities'] => ({ share: false, installHint: false, externalLinks: false });
+export const portalCapabilities = (): PortalAdapter['capabilities'] => ({
+  share: false, installHint: false, externalLinks: false, achievements: false, quit: false, display: false,
+});
 
 /**
  * SDKs are unusable until init resolves, but the game does not wait for it: calls made before then are queued and

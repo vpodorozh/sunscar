@@ -11,7 +11,9 @@ afterEach(() => { vi.useRealTimers(); removeStorage(); resetStorageForTests(); }
 describe('settings', () => {
   it('defaults', () => {
     const s = createSettings(createProfile(), false);
-    expect(s.get()).toEqual({ master: 1, music: 1, sfx: 1, shake: 1, flash: 'full', hitstop: true, damageNumbers: true, quality: 'auto', speed: 1 });
+    expect(s.get()).toEqual({ master: 1, music: 1, sfx: 1, shake: 1, flash: 'full', hitstop: true, damageNumbers: true, quality: 'auto', speed: 1,
+      uiScale: 'auto', renderScale: 1, padDeadzone: 0.18, padCursorSpeed: 1, padInvertY: false, padVibration: false,
+    });
   });
 
   it('reduced-motion defaults apply on first creation', () => {

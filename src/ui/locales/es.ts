@@ -515,4 +515,13 @@ export const es: Catalog = {
   'feat.cannon3.desc': 'Mejora el cañón al nivel 3', // review
   'feat.daily.name': 'GOLPE', // review
   'feat.daily.desc': 'Termina un Golpe diario', // review
+
+  // ── ST-A desktop shell + Steam (ST-A adds its keys between these two lines only) ──
+  // ── end ST-A ──
+
+  // ── ST-B gamepad + focus navigation (ST-B adds its keys between these two lines only) ──
+  // ── end ST-B ──
+
+  // ── ST-C Deck + settings rows (ST-C adds its keys between these two lines only) ──
+  // ── end ST-C ──
 };

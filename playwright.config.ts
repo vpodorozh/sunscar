@@ -24,8 +24,9 @@ export default defineConfig({
   projects: [
     {
       name: 'chromium',
-      // every spec except mobile.spec.ts and portal*.spec.ts (matched against the absolute path, so anchor on the basename)
-      testMatch: /(?:^|\/)(?!mobile|portal)[^/]*\.spec\.ts$/,
+      // every spec except mobile.spec.ts, portal*.spec.ts, steam-*.spec.ts and desktop-*.spec.ts (matched against the
+      // absolute path, so anchor on the basename)
+      testMatch: /(?:^|\/)(?!mobile|portal|steam-|desktop-)[^/]*\.spec\.ts$/,
       use: { ...devices['Desktop Chrome'], launchOptions },
     },
     {
@@ -41,6 +42,17 @@ export default defineConfig({
       name: 'webkit',
       testMatch: 'p4-c-replay.spec.ts',
       use: { ...devices['Desktop Safari'] },
+    },
+    {
+      // Steam Deck layout and controller paths (STEAM.md §8): Chromium at the Deck's 1280×800, boot with `?deck`
+      name: 'deck',
+      testMatch: /(?:^|\/)steam-[^/]*\.spec\.ts$/,
+      use: { ...devices['Desktop Chrome'], viewport: { width: 1280, height: 800 }, launchOptions },
+    },
+    {
+      // Electron shell through Playwright's _electron (STEAM.md §8); specs build dist-steam + desktop/out themselves
+      name: 'desktop',
+      testMatch: /(?:^|\/)desktop-[^/]*\.spec\.ts$/,
     },
     phone('iphone-15', 'iPhone 15'),
     phone('iphone-15-landscape', 'iPhone 15 landscape'),

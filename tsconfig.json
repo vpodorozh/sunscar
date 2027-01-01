@@ -17,5 +17,5 @@
     "allowImportingTsExtensions": false,
     "resolveJsonModule": true
   },
-  "include": ["src", "tests", "vite.config.ts", "vitest.config.ts", "vitest.balance.config.ts", "playwright.config.ts"]
+  "include": ["src", "tests", "desktop", "vite.config.ts", "vitest.config.ts", "vitest.balance.config.ts", "playwright.config.ts"]
 }

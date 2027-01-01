@@ -6,3 +6,8 @@ playwright-report
 .codemap
 *.log
 .claude/
+# Steam / desktop (ST-0)
+release/
+desktop/out/
+steam/sdk/
+steam/steam.local.json

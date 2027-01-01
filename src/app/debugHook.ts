@@ -7,6 +7,8 @@ import { mapOf } from '../sim/map';
 import type { Branch, EnemyType, LaneId, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
 import type { AppEvent } from './bus';
 import type { Game } from './game';
+import type { PadSnapshot } from './pad/types';
+import { setVirtualPad } from './pad/virtual';
 
 export interface PerfInfo { fps: number; frameMs: number; simMs: number; drawCalls: number; triangles: number; particles: number }
 
@@ -43,6 +45,8 @@ export interface DebugWriteHook {
   chooseBoon(id: string): Result;
   /** P3-F perf sweep: spawn `count` enemies of `type` into the current wave on `lane` (default: every ground lane in turn). */
   spawn(type: EnemyType, count: number, lane?: LaneId): number;
+  /** ST-0: set the virtual pad's raw input (null = disconnect). Read once per frame by ST-B's pad feature. */
+  pad(state: PadSnapshot | null): void;
 }
 
 /** Declared with the write half for e2e convenience; at runtime the write half exists only when gated in. */
@@ -124,6 +128,7 @@ export function installDebugHook(
         for (let i = 0; i < count; i++) spawnEnemy(s, type, lanes[i % lanes.length]!, w, 1, 20 + (i >> 1) * 1.5); // a little way down the lane, inside the defences
         return count;
       },
+      pad: (state) => setVirtualPad(state),
     };
     Object.assign(read, write);
   }

@@ -46,6 +46,8 @@ export interface InputState {
   /** Touch path wants a live ground point under the finger (hold-fire / orbital aim). */
   touchTrack: boolean;
   gestures: GestureRecognizer | null;
+  /** Run a discrete action through the keyboard path (`dispatchAction` bound to this game, rig and mute toggle). */
+  dispatch(action: KeyAction): void;
   /** Drop all pointers, stop firing (page hidden / context lost). */
   reset(): void;
 }
@@ -99,6 +101,7 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   const st: InputState = {
     mouseX: 0, mouseY: 0, ground: null, firing: false, keys: new Set(),
     touch: !!hooks.touch || !!hooks.forceTouch, touchTrack: false, gestures: null,
+    dispatch: () => {},
     reset: () => {
       st.firing = false;
       st.touchTrack = false;
@@ -286,79 +289,98 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
   canvas.addEventListener('contextmenu', (e) => e.preventDefault());
   canvas.addEventListener('wheel', (e) => { e.preventDefault(); rig.zoom(e.deltaY * 0.05); }, { passive: false });
 
+  const env: ActionEnv = { game, rig, toggleMute: hooks.toggleMute };
+  st.dispatch = (action) => dispatchAction(action, env);
   window.addEventListener('keydown', (e) => {
     if (isFormTarget(e.target)) return;
     st.keys.add(e.code);
     const action = keyAction(e.code, e.key);
     if (!action || (e.repeat && !PAN_ACTIONS.has(action))) return;
-    const focus = game.focusTurret();
-    if (action.startsWith('build')) {
-      const type = turretForHotkey(Number(action.slice(5)), game.params, ui.lockedTurrets);
-      if (!type) return;
-      const pad = ui.hoverPad ?? ui.selectedPad;
-      if (pad !== null && game.state.pads[pad]!.turretId === null) {
-        game.placeTurret(pad, type);
-        ui.selectedPad = pad;
-      } else {
-        ui.armed = ui.armed === type ? null : type;
-      }
-      return;
-    }
-    switch (action) {
-      case 'upgrade':
-        if (focus) {
-          if (focus.level === 3) ui.branchPrompt = true;
-          else game.upgradeTurret(focus.id);
-          ui.selectedPad = focus.padId;
-        }
-        break;
-      case 'branchA':
-        if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'A'); ui.branchPrompt = false; }
-        break;
-      case 'branchB':
-        if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'B'); ui.branchPrompt = false; }
-        break;
-      case 'sell':
-        if (focus) game.sellTurret(focus.id);
-        break;
-      case 'target':
-        if (focus) game.cycleTargetMode(focus.id);
-        break;
-      case 'orbital':
-        ui.targeting = ui.targeting === 'orbital' ? null : 'orbital';
-        ui.armed = null;
-        break;
-      case 'overcharge':
-        game.castOvercharge();
-        break;
-      case 'next':
-        e.preventDefault();
-        if (game.state.phase === 'menu') game.start();
-        else game.callNextWave();
-        break;
-      case 'speed':
-        game.setSpeed(game.loop.speed === 1 ? 2 : 1);
-        break;
-      case 'pause':
-        game.pause(!game.loop.paused);
-        break;
-      case 'cancel':
-        if (ui.targeting || ui.armed || ui.selectedPad !== null) {
-          ui.targeting = null; ui.armed = null; ui.selectedPad = null; ui.branchPrompt = false;
-        } else game.pause(!game.loop.paused);
-        break;
-      case 'mute':
-        hooks.toggleMute();
-        break;
-      case 'home':
-        rig.reset();
-        break;
-    }
+    if (action === 'next') e.preventDefault();
+    dispatchAction(action, env);
   });
   window.addEventListener('keyup', (e) => st.keys.delete(e.code));
   window.addEventListener('blur', () => { st.keys.clear(); st.firing = false; });
   installGestureSuppression(canvas, () => st.touch);
   return st;
+}
+
+/** What a shared action needs: the game, the camera rig, and the mute toggle. */
+export interface ActionEnv {
+  game: Game;
+  rig: CameraRig;
+  toggleMute(): void;
+}
+
+/**
+ * One discrete action, shared by the keyboard handler and the pad (ST-0, STEAM.md §3.1). Pan actions are continuous
+ * (held keys in updateInput) and do nothing here. Build actions place on the hovered / selected empty pad, else arm.
+ */
+export function dispatchAction(action: KeyAction, env: ActionEnv): void {
+  const { game, rig } = env;
+  const ui = game.ui;
+  const focus = game.focusTurret();
+  if (action.startsWith('build')) {
+    const type = turretForHotkey(Number(action.slice(5)), game.params, ui.lockedTurrets);
+    if (!type) return;
+    const pad = ui.hoverPad ?? ui.selectedPad;
+    if (pad !== null && game.state.pads[pad]!.turretId === null) {
+      game.placeTurret(pad, type);
+      ui.selectedPad = pad;
+    } else {
+      ui.armed = ui.armed === type ? null : type;
+    }
+    return;
+  }
+  switch (action) {
+    case 'upgrade':
+      if (focus) {
+        if (focus.level === 3) ui.branchPrompt = true;
+        else game.upgradeTurret(focus.id);
+        ui.selectedPad = focus.padId;
+      }
+      break;
+    case 'branchA':
+      if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'A'); ui.branchPrompt = false; }
+      break;
+    case 'branchB':
+      if (focus && focus.level === 3) { game.chooseBranch(focus.id, 'B'); ui.branchPrompt = false; }
+      break;
+    case 'sell':
+      if (focus) game.sellTurret(focus.id);
+      break;
+    case 'target':
+      if (focus) game.cycleTargetMode(focus.id);
+      break;
+    case 'orbital':
+      ui.targeting = ui.targeting === 'orbital' ? null : 'orbital';
+      ui.armed = null;
+      break;
+    case 'overcharge':
+      game.castOvercharge();
+      break;
+    case 'next':
+      if (game.state.phase === 'menu') game.start();
+      else game.callNextWave();
+      break;
+    case 'speed':
+      game.setSpeed(game.loop.speed === 1 ? 2 : 1);
+      break;
+    case 'pause':
+      game.pause(!game.loop.paused);
+      break;
+    case 'cancel':
+      if (ui.targeting || ui.armed || ui.selectedPad !== null) {
+        ui.targeting = null; ui.armed = null; ui.selectedPad = null; ui.branchPrompt = false;
+      } else game.pause(!game.loop.paused);
+      break;
+    case 'mute':
+      env.toggleMute();
+      break;
+    case 'home':
+      rig.reset();
+      break;
+  }
 }
 
 /** MOBILE §A2: stop page zoom / scroll / callouts / selection, in JS (independent of CSS). */

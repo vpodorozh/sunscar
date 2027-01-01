@@ -12,6 +12,8 @@ export interface SettingsPanel {
   root: HTMLElement;
   /** Put focus on the first control. */
   focus(): void;
+  /** ST-0: empty containers other features fill. `display`: ST-A's Display rows (desktop shell only). */
+  slots: { display: HTMLElement };
 }
 
 type SliderKey = 'master' | 'music' | 'sfx' | 'shake';
@@ -92,7 +94,9 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void, l
     segmented('quality', t('settings.quality'), 'set-quality', QUALITY.map(([id, v]): Choice<'quality'> => [t(id), v]), t('settings.reload')),
     language(),
   );
-  panel.append(el('h2', { id: 'settings-title' }, t('settings.title')), grid, close);
+  // ST-0 slot (collapses while empty): the desktop shell's Display rows (STEAM.md §4), mounted by ST-A
+  const display = el('div', { class: 'set-grid set-extra', 'data-settings-slot': 'display' });
+  panel.append(el('h2', { id: 'settings-title' }, t('settings.title')), grid, display, close);
 
   const root = el('div', { class: 'screen settings-layer hidden' });
   root.append(panel);
@@ -101,5 +105,5 @@ export function createSettingsPanel(store: SettingsStore, onClose: () => void, l
   sync(store.get());
   store.subscribe(sync);
 
-  return { root, focus: () => grid.querySelector('input')?.focus() };
+  return { root, focus: () => grid.querySelector('input')?.focus(), slots: { display } };
 }
