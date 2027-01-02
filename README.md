@@ -4,6 +4,8 @@
 
 **[▶ Play free in your browser](https://vpodorozh.github.io/sunscar/)** (desktop and phones, no install; works offline after the first visit)
 
+**Player guide:** [every feature and icon](https://vpodorozh.github.io/sunscar/guide.html) · [text version](docs/PLAYER_GUIDE.md) (regenerate with `npm run guide`)
+
 A 3D tower defense set on a desert at dusk. Build and upgrade turrets on the dunes, fire the Bastion Cannon by hand, call
 down an Orbital Lance, and hold the fortress against the burrowing Leviathan, flyers and the Sand Colossus. One click from the page to
 the first wave.

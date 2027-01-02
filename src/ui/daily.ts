@@ -9,7 +9,7 @@ import { el, elHtml, Flag, Text } from './dom';
 import { formatScore } from './scoreCard';
 import './css/daily.css';
 
-const MUTATOR_GLYPHS: Record<MutatorId, string> = {
+export const MUTATOR_GLYPHS: Record<MutatorId, string> = {
   swarm: '⁘', glass: '◇', blackout: '◼', ironclad: '⬢', nobastion: '⊘', richveins: '◈', fastforward: '»',
   airraid: '▲', twinworms: '∞', budget: '▣', overclock: '↯',
 };

@@ -2,7 +2,7 @@
 // screen both draw them with `<use href="#gi-…">`, so the screen chunk needs no value import from the entry graph.
 const S = 'fill="none" stroke="currentColor" stroke-width="2.4" stroke-linejoin="round" stroke-linecap="round"';
 
-const ICONS = {
+export const ICONS = {
   // goals
   leaks: `<path ${S} d="M5 28V9l6-4v7l-3 5 4 4-2 7M27 28V9l-6-4v5l3 5-4 5 2 8"/>`,
   core: `<path ${S} d="M16 3l11.3 6.5v13L16 29 4.700 22.5v-13z"/><path fill="currentColor" d="M16 11l4.300 2.500v5L16 21l-4.300-2.500v-5z"/>`,
