@@ -707,6 +707,7 @@ export const en = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Kills from seam pads pay double until the seam runs dry',
   // ── end CAMPAIGN D ──
 };
 

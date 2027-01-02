@@ -8,6 +8,7 @@ import { MIRAGE } from './mirage';
 import { NIGHTBLOOM } from './nightbloom';
 import { SCAR } from './scar';
 import { TWINMAW } from './twinmaw';
+import { VEINFALL } from './veinfall';
 import { WADI } from './wadi';
 
 export const DEFAULT_MAP: MapId = 'scar';
@@ -19,10 +20,11 @@ export const MAPS: Partial<Record<MapId, MapDef>> = {
   twinmaw: TWINMAW,
   wadi: WADI,
   nightbloom: NIGHTBLOOM,
+  veinfall: VEINFALL, // CAMPAIGN (package D): a reward map, locked until mission 9 is won (app/arsenal CAMPAIGN_MAPS)
 };
 
 /** Generated maps (P4-F): the id, and the seed a 'gen' run without `mapSeed` plays (first validated seed). */
 export const GEN_MAP: MapId = 'gen';
 export const DEFAULT_GEN_SEED: number = GEN_SEEDS[0]!;
 
-export { GEN_SEEDS, GLASSPAN, MIRAGE, NIGHTBLOOM, SCAR, TWINMAW, WADI };
+export { GEN_SEEDS, GLASSPAN, MIRAGE, NIGHTBLOOM, SCAR, TWINMAW, VEINFALL, WADI };

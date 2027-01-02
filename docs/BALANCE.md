@@ -779,3 +779,55 @@ passes with the default `surplus` bot: on the new maps it first forges on wave 1
   the pre-fortress bot, so `genVerdict` judges the map layout with `fortress: 'off'`. Tuning FORT to pull those cores
   under 16 would have gutted the sink on the handcrafted maps.
 
+
+## 11. Campaign missions (docs/tech/CAMPAIGN.md §7.1, package D)
+
+Measured with the greedy bot on 10 seeds per mission (the shipped seed 7301+i first; `tests/balance/missions.test.ts`,
+part of `npm run balance`; `BALANCE_ENFORCE=0` prints the table without asserting). Bands live in
+`tests/balance/bands.ts` (`MISSION_BANDS`): Easy m01–m03 (≥ 5 three-star seeds, a goal met on 7–10 seeds), Mid
+m04–s01 (≤ 4 three-star seeds, a goal met on 2–6), Hard m06–m08 (≤ 3, 1–5), Finale m09 (≤ 2, 1–4). Build-only (no
+abilities, no fortress) must lose from m05 on. Ops, `allow` lists and money are as in P0; only goal targets and HP
+changed.
+
+**Knobs.** Goal targets in `src/sim/data/missions.ts`; per-mission HP multipliers (`MISSION_HP`, boss groups
+separately) in `src/sim/data/waves/campaign.ts`: m01 1.0, m02 1.0, m03 1.1, m04 1.8, m05 2.4 (boss 0.5), s01 3.0,
+m06 1.7, m07 1.1, m08 1.36, m09 4.78. The fortress bot skips ARRAY when `padLimit` is 0 (it only boosts turrets).
+
+| Mission | Goals | Wins | 3★ seeds | Goal A met | Goal B met | Pinned ★ (shipped seed) | Build-only |
+|---|---|---|---|---|---|---|---|
+| m01 | leaks ≤ 0, time ≤ 120 s | 10/10 | 10 | 10 | 10 | 3 | — |
+| m02 | combo ≥ 100, leaks ≤ 2 | 10/10 | 10 | 10 | 10 | 3 | — |
+| m03 | leaks ≤ 1, turrets ≤ 12 | 10/10 | 1 | 5 | 5 | 2 | — |
+| m04 | core ≥ 15, time ≤ 149 s | 10/10 | 3 | 5 | 4 | 2 | — |
+| m05 | boss ≤ 72 s, leaks ≤ 0 | 10/10 | 2 | 3 | 4 | 2 | lost |
+| s01 | core ≥ 15, combo ≥ 100 | 9/10 | 2 | 2 | 4 | 2 | lost |
+| m06 | leaks ≤ 2, time ≤ 250 s | 10/10 | 3 | 3 | 4 | 3 | lost |
+| m07 | leaks ≤ 2, turrets ≤ 21 | 10/10 | 1 | 2 | 5 | 1 | lost |
+| m08 | boss ≤ 56 s, core ≥ 18 | 10/10 | 1 | 3 | 5 | 2 | lost |
+| m09 | core ≥ 4, time ≤ 181 s | 6/10 | 2 | 2 | 4 | 2 | lost |
+
+The pinned table (`PINNED_STARS`) guards against silent drift: any sim or data change that moves a shipped-seed star
+count fails the test and must be re-measured here.
+
+**Mission 9 decision: `padLimit 0` ships.** The fortress-only finale reaches its band without the fallback (6/10
+wins, 2 three-star seeds, goals met on 2 and 4 seeds), so the `padLimit 4` fallback of CAMPAIGN §1.3 was not needed.
+
+## 12. Veinfall (docs/tech/CAMPAIGN.md §3.3 / §7.2, package D)
+
+Waves are Twin Maw's shapes re-scaled (`VEINFALL_KNOBS` in `src/sim/data/waves/veinfall.ts`): `hp 1.25` map-wide,
+`late 1.04` on waves 15–19, `l10 1.4` on the wave-10 Leviathan (without it the Veteran cell and the fortress `rush`
+guard won at Core 20 once the Leviathan died), `boss 2.4` on the wave-20 Colossus (moved to lane B). Vein mechanic:
+six pads, `reserve 500` each, `bonus 1.0` (a kill whose last hit came from a vein-pad turret pays its bounty again,
+capped by the reserve). The greedy bot uses a reference `botPlan` heavy on lances and mortars for the wave 19–20
+armoured walkers.
+
+**Siege · Veteran** (seeds 1–10, `tests/balance/maps3-d.test.ts`): wins 6/10 (L20 W7 W7 W11 W5 L20 W3 L20 W9 L20),
+median Core 7. Mechanic off: 0/10 (all L20), so the veins are worth the map. Vein Solite paid: mean 2929 of 3000
+(2705–3000); fullest vein left at the end: mean 14 %. All six new matrix cells (Recruit, Veteran, Scorched, build-only,
+skirmish) sit in their bands. Skirmish · Scorched needed the standard `SKIRMISH_SCORCHED` override row, as on the
+other two-lane maps. Fortress (`fortress.test.ts`): endless Veteran falls at 34–40, Recruit at 37–42; `rush` is never
+better than greedy.
+
+**Budgets.** Initial chunk +3.0 KB gzip for package D (budget 5 KB). Static scene on `mobile-low`: 26 draw calls
+(Scar 16, delta 10 ≤ 14). Six veins paying at once under swarms: 54 draw calls, 182 particles. Theme loudness:
+calm −21.1 LUFS, combat lift +2.3 LU.

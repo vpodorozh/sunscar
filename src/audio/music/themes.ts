@@ -116,13 +116,14 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     motif: '4--5-64--3-2------------',
     pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'flute', trim: -3, lift: 3, kit: 'frame', leadOct: -1,
   },
-  // Veinfall: C# phrygian in 7/8, red canyon (package D)
+  // Veinfall (package D): C# phrygian in 7/8 at a walking pace, golden-hour canyon: frame drums, low oud answering a
+  // plucked kanun that climbs like a seam in the rock
   veinfall: {
-    bpm: 120, steps: 14, root: 37, mode: 'phrygian', prog: [0, 1, 6, 5], barsPerChord: 2,
-    kick: '9..6..9..6.9..', low: '...6......6...', high: '4.3.4.34.3.4.3',
-    bass: '0.0..1.0.0..6.', arp: '01.21.32.21.0.',
-    motif: '0-1-3-4---3-1-0-----........',
-    pad: 'saw', bassTone: 'saw', arpTone: 'kanun', lead: 'oud', trim: -1.5, lift: 2.8, kit: 'metal',
+    bpm: 112, steps: 14, root: 37, mode: 'phrygian', prog: [0, 6, 5, 1], barsPerChord: 2,
+    kick: '9.....6..9....', low: '...6......6.5.', high: '3.3.4.3.3.4.35',
+    bass: '0..0..1..0.6..', arp: '0.2.4.2.1.3.5.',
+    motif: '4---3-1-0---1-3-4-----......', motifB: '7---6-4-3---4-3-1-0---......',
+    pad: 'saw', bassTone: 'sine', arpTone: 'kanun', lead: 'oud', trim: 2.6, lift: 2.4, kit: 'frame', leadOct: 0,
   },
   // Menu: D aeolian main theme, slow, no kick
   menu: {

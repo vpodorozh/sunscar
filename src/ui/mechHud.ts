@@ -121,5 +121,13 @@ export function mechPadRow(s: GameState, def: MapDef['mechanic'], padId: number)
   }
   if (def.kind === 'gates' && (def.padBranch[padId] ?? -1) >= 0) return t('mech.bloom.row', { pct });
   if (def.kind === 'flood' && def.lowPads.includes(padId)) return t('mech.flood.low');
+  // ── CAMPAIGN D: Veinfall vein pads (CAMPAIGN §3.3): reserve left, or spent ──
+  if (def.kind === 'veins' && st.kind === 'veins') {
+    const i = def.pads.indexOf(padId);
+    if (i < 0) return '';
+    const left = Math.max(0, Math.round(Number(st.left[i]) || 0));
+    return left > 0 ? t('mech.vein.row', { n: left }) : t('mech.vein.dry');
+  }
+  // ── end CAMPAIGN D ──
   return '';
 }

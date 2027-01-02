@@ -1,9 +1,11 @@
 // Fortress Works balance bands (docs/tech/FORTRESS.md §8), under `npm run balance`. Prints the measured tables
-// (copied into docs/BALANCE.md §9). Band numbers live in bands.ts (FORTRESS block).
+// (copied into docs/BALANCE.md §9). Band numbers live in bands.ts (FORTRESS block). CAMPAIGN: the registered reward
+// maps join the handcrafted six.
 import { afterAll, describe, expect, it } from 'vitest';
 import { FIXED_DT } from '../../src/sim/constants';
 import { botTick, createBot, type BotOptions } from '../../src/sim/bot';
 import { continueEndless } from '../../src/sim/commands';
+import { isMapRegistered } from '../../src/sim/map';
 import { createGame } from '../../src/sim/state';
 import { step } from '../../src/sim/step';
 import type { DifficultyId, GameConfig, GameState, MapId } from '../../src/sim/types';
@@ -30,11 +32,13 @@ function runEndless(config: GameConfig, opts?: BotOptions, maxSeconds = 9000): E
 }
 
 const lines: string[] = [];
+/** CAMPAIGN §7.2: the checks also run on the three reward maps, once their package has registered them. */
+const MAPS: MapId[] = [...FORTRESS.maps, ...(['mirror', 'terraces', 'veinfall'] as MapId[]).filter(isMapRegistered)];
 const compare = process.env.FORT_COMPARE === '1';
 const range = (xs: number[]) => (xs.length ? `${Math.min(...xs)}–${Math.max(...xs)}` : '—');
 
 describe('fortress bands', () => {
-  for (const map of FORTRESS.maps) {
+  for (const map of MAPS) {
     for (const difficulty of ['veteran', 'recruit'] as DifficultyId[]) {
       it(`endless ${map}:${difficulty}`, () => {
         const band = FORTRESS.endlessFall[difficulty]!;
@@ -61,7 +65,7 @@ describe('fortress bands', () => {
     }
   });
 
-  for (const map of FORTRESS.maps) {
+  for (const map of MAPS) {
     it(`rush is not better ${map}`, () => {
       const cfg = (seed: number) => ({ seed, map, length: 'siege' as const, difficulty: 'veteran' as const });
       const greedy = FORTRESS.seeds.map((seed) => runBot(cfg(seed), 3600, { fortress: 'off' }));

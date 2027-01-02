@@ -709,5 +709,6 @@ export const fr: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': "Les éliminations depuis les plateformes de filon rapportent double jusqu'à épuisement", // review
   // ── end CAMPAIGN D ──
 };

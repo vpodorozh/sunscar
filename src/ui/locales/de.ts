@@ -709,5 +709,6 @@ export const de: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Abschüsse von Ader-Plattformen zahlen doppelt, bis die Ader versiegt', // review
   // ── end CAMPAIGN D ──
 };

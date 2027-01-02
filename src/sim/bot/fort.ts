@@ -24,13 +24,15 @@ export function saturated(s: GameState): boolean {
   return !s.mods.cannonEnabled || s.abilities.cannon.level >= CANNON_LEVELS.length;
 }
 
-/** Card the bot is saving for (null: nothing can be bought). */
+/** Card the bot is saving for (null: nothing can be bought). With no turret possible (padLimit 0) ARRAY is skipped. */
 export function fortTarget(s: GameState): FortTrack | null {
   if (trackCost(s, 'flash').ok) return 'flash';
   if (s.coreHp < s.mods.startCore && (s.fort?.plating ?? 0) < platingCap(s)) return 'plating';
   let best: FortTrack | null = null;
   let bestN = Infinity;
+  const noTurrets = s.mods.padLimit === 0; // CAMPAIGN §4.6: fortress-only mission (ARRAY boosts turrets only)
   for (const t of FORT_PERMANENT) {
+    if (noTurrets && t === 'array') continue;
     if (!trackCost(s, t).ok) continue;
     const n = s.fort?.[t as 'array'] ?? 0;
     if (n < bestN) { best = t; bestN = n; }

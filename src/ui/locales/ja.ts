@@ -709,5 +709,6 @@ export const ja: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': '鉱脈パッドからの撃破は鉱脈が尽きるまで報酬2倍', // review
   // ── end CAMPAIGN D ──
 };

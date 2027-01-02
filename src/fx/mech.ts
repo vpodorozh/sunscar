@@ -14,6 +14,15 @@ const SPLASH = preset(0xf0fbff, 0x7fc8d0, { i0: 2, i1: 1, s0: 0.28, s1: 0.1, dra
 const FOAM = preset(0xf4f0e4, 0xd8d0bc, { alpha: 0.5, s0: 1.2, s1: 3.2, drag: 2.2, grav: 1.2 });
 const BLOOM = preset(0xe8fff8, 0x5affc0, { i0: 5, i1: 2, s0: 0.3, s1: 0.06, drag: 1.2, grav: 2 });
 const GATE_DUST = preset(0x6a708a, 0x3a3e54, { alpha: 0.5, s0: 1, s1: 3, drag: 2.6, grav: 0.5 });
+// ── CAMPAIGN D: Veinfall presets ──
+const VEIN_SPARK = preset(0xfff0b0, 0xff9a2a, { i0: 4, i1: 1.6, s0: 0.26, s1: 0.08, drag: 2.4, grav: -3 });
+const VEIN_DUST = preset(0x5a3428, 0x2a1a14, { alpha: 0.55, s0: 0.8, s1: 2.4, drag: 2.4, grav: 0.4 });
+/** Arc points per payout (corpse → pad) and the arc height. */
+const VEIN_ARC = { steps: 5, height: 3.2 };
+/** vein payouts: at most 10 arcs per second (shared clock). */
+let veinT = 0;
+let veinN = 0;
+// ── end CAMPAIGN D ──
 
 /** ford plips: at most 8 per second (shared clock, reset by time). */
 let fordT = 0;
@@ -64,6 +73,31 @@ export const MECH_FX: Partial<Record<MechEvent['k'], MechFx>> = {
       api.budget.smoke -= 12;
     }
   },
+  // ── CAMPAIGN D: Veinfall (§3.3): a short arc of Solite sparks from the corpse to the vein pad; a spent vein cracks ──
+  vein(api, e, s) {
+    const pad = s.pads[e.a];
+    if (!pad) return;
+    if (s.time - veinT > 1) { veinT = s.time; veinN = 0; }
+    if (veinN >= 10 || api.budget.spark <= 0) return;
+    veinN++;
+    const n = VEIN_ARC.steps;
+    for (let i = 1; i <= n; i++) {
+      const k = i / n;
+      const x = e.x + (pad.x - e.x) * k;
+      const z = e.z + (pad.z - e.z) * k;
+      const y = 0.8 + Math.sin(k * Math.PI) * VEIN_ARC.height;
+      api.particles.burst(VEIN_SPARK, 2, x, y, z, 0.3, 1.2, 0.35 + k * 0.25, { up: 0.5 });
+    }
+    api.budget.spark -= n * 2;
+    api.ground.ring(pad.x, pad.z, 1.4, 2.6, 0.35, 0xffb43c, 1.4, 0.3);
+  },
+  veinDry(api, e) {
+    api.addTrauma(0.12, e.x, e.z);
+    api.ground.ring(e.x, e.z, 1, 5, 0.6, 0x5a2a1a, 1, 0.5);
+    if (api.budget.smoke > 0) { api.smoke.burst(VEIN_DUST, 10, e.x, 0.6, e.z, 1, 4, 1.0, { up: 0.5, jitter: 3 }); api.budget.smoke -= 10; }
+    if (api.budget.spark > 0) { api.particles.burst(VEIN_SPARK, 8, e.x, 0.8, e.z, 2, 6, 0.5, { up: 0.7 }); api.budget.spark -= 8; }
+  },
+  // ── end CAMPAIGN D ──
   bloom(api, e) {
     if (api.budget.spark > 0) { api.particles.burst(BLOOM, 18, e.x, 1.5, e.z, 2, 7, 1.0, { up: 0.9, jitter: 6 }); api.budget.spark -= 18; }
     if (api.budget.lights > 0) { api.lights.flash(e.x, 3, e.z, 0x5affc0, 300, 0.4, 16); api.budget.lights--; }

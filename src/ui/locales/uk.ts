@@ -709,5 +709,6 @@ export const uk: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Вбивства з платформ жили платять подвійно, доки жила не вичерпається', // review
   // ── end CAMPAIGN D ──
 };
