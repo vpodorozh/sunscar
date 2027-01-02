@@ -291,7 +291,7 @@ and "Library assets" pages, read 2027-01-01.
 | Library hero | 3840×1240 PNG | art only, no text or logo |
 | Library logo | 1280 wide or 720 tall, transparent PNG | wordmark only |
 | Page background (optional) | 1438×810 | darkened scene |
-| Screenshots | 8 at 1920×1080, 16:9 (minimum 5; at least 4 marked all-ages) | gameplay only, HUD visible, three maps, both bosses, Arsenal, boon draft |
+| Screenshots | 10 at 1920×1080, 16:9 (minimum 5; at least 4 marked all-ages) | gameplay only, HUD visible; 1.2.0: the three MAPS2 maps first, Fortress Works panel, Wadi flood, Glasspan, turret panel, twin Leviathans, Uncharted, boon draft |
 | Trailer | 1920×1080, 60 fps, MP4 H.264 + AAC, 5 000+ kbps | gameplay from the first second |
 | Achievement icons | 35 × 2 at 256×256 JPG | §2.4 |
 | Community icon, client icon | 184×184 JPG, `.ico` (confirm sizes on the upload page) | app mark |

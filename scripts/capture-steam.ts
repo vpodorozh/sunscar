@@ -5,12 +5,14 @@
 //   npm run capture:steam -- --only=art        # art | shots | trailer (comma separated)
 //   npm run capture:steam -- --build           # rebuild dist/ first
 //
-// Writes steam/store/ : capsules, library art, page background, screenshots/01..08.jpg, trailer/*.mp4 (untracked).
+// Writes steam/store/ : capsules, library art, page background, screenshots/01..10.jpg, trailer/*.mp4 (untracked).
+// 1.2.0: key art, shots and clips feature the MAPS2 maps (Nightbloom, Drowned Wadi, Mirage Hollow) with Fortress Works
+// upgrades bought through the debug hook (start money from `?money`, then the Oasite forge), and a Green Flash.
 // Needs a GPU (headless Chromium with ANGLE/Metal on macOS; CAPTURE_SWIFTSHADER=1 forces software, slow) and, for the
 // trailer, ffmpeg with libx264. The trailer audio is the game's own synth rendered through an OfflineAudioContext.
 import { spawn, execFileSync, execSync, type ChildProcess } from 'node:child_process';
 import { once } from 'node:events';
-import { existsSync, mkdirSync, rmSync, writeFileSync } from 'node:fs';
+import { existsSync, mkdirSync, readdirSync, rmSync, writeFileSync } from 'node:fs';
 import { dirname, join, resolve } from 'node:path';
 import { fileURLToPath } from 'node:url';
 import { chromium, type Browser, type Page } from '@playwright/test';
@@ -28,7 +30,7 @@ const GPU = process.env.CAPTURE_SWIFTSHADER === '1'
   ? ['--use-angle=swiftshader', '--enable-unsafe-swiftshader', '--ignore-gpu-blocklist']
   : [...(process.platform === 'darwin' ? ['--use-angle=metal'] : []), '--enable-gpu', '--ignore-gpu-blocklist'];
 
-type MapId = 'scar' | 'glasspan' | 'twinmaw';
+type MapId = 'scar' | 'glasspan' | 'twinmaw' | 'gen' | 'mirage' | 'wadi' | 'nightbloom';
 
 // ---- page side ----------------------------------------------------------------------------------------------------
 
@@ -111,7 +113,11 @@ function harness(audioSeconds: number): void {
   };
 }
 
-interface Run { map: MapId; seed: number; width: number; height: number; audio?: number; menu?: boolean }
+interface Run {
+  map: MapId; seed: number; width: number; height: number; audio?: number; menu?: boolean;
+  /** start money (?money): pays for the Fortress Works upgrades bought by `fortify` */
+  money?: number;
+}
 
 async function openRun(browser: Browser, r: Run): Promise<Page> {
   const ctx = await browser.newContext({ viewport: { width: r.width, height: r.height } });
@@ -119,7 +125,9 @@ async function openRun(browser: Browser, r: Run): Promise<Page> {
   await page.addInitScript(harness, r.audio ?? 0);
   const errors: string[] = [];
   page.on('pageerror', (e) => errors.push(e.message));
-  await page.goto(`${BASE}/?map=${r.map}&seed=${r.seed}&len=siege&god&test&q=desktop${r.menu ? '' : '&autoplay'}${r.audio ? '' : '&mute'}`);
+  const money = r.money ? `&money=${r.money}` : '';
+  await page.goto(`${BASE}/?map=${r.map}&seed=${r.seed}&len=siege&god&test&q=desktop${money}${r.menu ? '' : '&autoplay'}`);
+  // no `&mute`: it lights the HUD's mute icon (RELEASE_REVIEW_1 B3); without a user gesture no audio context starts anyway
   for (let i = 0; i < 200; i++) {
     const ready = await page.evaluate(() => { (window as any).__tick?.(1); return (window as any).__game?.ready === true; });
     if (ready) return page;
@@ -138,6 +146,24 @@ async function toWave(page: Page, wave: number, extra: number): Promise<void> {
     g.advance(extra);
   }, { wave, extra });
 }
+
+/** Start the run and buy a spread of Fortress Works upgrades (wall guns, ARRAY, BASTION, plating, a Green Flash charge)
+ *  before the bot spends the start money on turrets. */
+async function fortify(page: Page): Promise<void> {
+  await page.evaluate(() => {
+    const g = (window as any).__game;
+    if (g.getState().phase === 'menu') g.start();
+    for (let i = 0; i < 3; i++) g.upgradeCannon(); // BASTION needs a levelled cannon
+    for (let i = 0; i < 40; i++) g.forge();
+    for (let i = 0; i < 6; i++) g.fortify('battery');
+    for (let i = 0; i < 4; i++) { g.fortify('array'); g.fortify('bastion'); }
+    for (let i = 0; i < 2; i++) g.fortify('plating');
+    g.fortify('flash');
+  });
+}
+
+/** Sim position of the live boss (Colossus first, then a Leviathan), or null. */
+const bossAt = (page: Page) => page.evaluate(() => (window as any).__game.bossAt() as { type: string; x: number; z: number } | null);
 
 const tick = (page: Page, frames: number) => page.evaluate((n) => (window as any).__tick(n), frames);
 
@@ -243,7 +269,9 @@ async function compose(browser: Browser, a: Art): Promise<void> {
 }
 
 interface View {
-  /** Camera offset from the Sand Colossus: compass angle (radians), ground distance, height; look-at height. */
+  map: MapId;
+  seed: number;
+  /** Camera offset from the boss: compass angle (radians), ground distance, height; look-at height. */
   angle: number;
   dist: number;
   height: number;
@@ -253,15 +281,18 @@ interface View {
   extra: number;
 }
 
-/** One HUD-less frame of the Sand Colossus on Glasspan through the cinematic camera, as a data URL. */
+/** Fortified start money: pays for the forge and the cards in `fortify`, leaves the bot its usual economy. */
+const FORT_MONEY = 45_000;
+
+/** One HUD-less frame of the wave-20 boss through the cinematic camera, as a data URL. The boss is found through the
+ *  test hook, so the framing survives balance changes. */
 async function keyArt(browser: Browser, width: number, height: number, v: View): Promise<string> {
-  const page = await openRun(browser, { map: 'glasspan', seed: 1, width, height });
+  const page = await openRun(browser, { map: v.map, seed: v.seed, width, height, money: FORT_MONEY });
+  await fortify(page);
   await toWave(page, 20, v.extra);
   await hideUi(page);
   await tick(page, 100);
-  // where the Colossus stands 12 sim seconds into wave 20 on Glasspan with seed 1 (deterministic; re-aim if the
-  // balance data changes)
-  const boss = { x: -51, z: -23 };
+  const boss = (await bossAt(page)) ?? { x: 0, z: 0 };
   await cinematic(page, {
     pos: [boss.x + Math.sin(v.angle) * v.dist, v.height, boss.z + Math.cos(v.angle) * v.dist],
     look: [boss.x, v.lookY, boss.z],
@@ -274,11 +305,19 @@ async function keyArt(browser: Browser, width: number, height: number, v: View):
   return `data:image/png;base64,${png.toString('base64')}`;
 }
 
+/** Key art scene (env KEYART_MAP / KEYART_ANGLE override it while framing). */
+const KEY = {
+  map: (process.env.KEYART_MAP ?? 'nightbloom') as MapId,
+  seed: Number(process.env.KEYART_SEED ?? 2),
+  angle: Number(process.env.KEYART_ANGLE ?? -0.9), // -0.9: the upgraded fortress in frame beside the boss
+};
+
 async function art(browser: Browser): Promise<void> {
-  console.log('art');
-  const wide = await keyArt(browser, 3840, 2160, { angle: 0.7, dist: 52, height: 12, lookY: 11, fov: 40, extra: 12 });
-  const tall = await keyArt(browser, 1800, 2400, { angle: 0.7, dist: 58, height: 22, lookY: 10, fov: 46, extra: 12 });
-  const hero = await keyArt(browser, 3840, 1240, { angle: 0.7, dist: 60, height: 14, lookY: 8, fov: 26, extra: 12 });
+  console.log(`art (${KEY.map}, seed ${KEY.seed}, angle ${KEY.angle})`);
+  const base = { map: KEY.map, seed: KEY.seed, angle: KEY.angle, extra: 12 };
+  const wide = await keyArt(browser, 3840, 2160, { ...base, dist: 52, height: 12, lookY: 11, fov: 40 });
+  const tall = await keyArt(browser, 1800, 2400, { ...base, dist: 58, height: 22, lookY: 10, fov: 46 });
+  const hero = await keyArt(browser, 3840, 1240, { ...base, dist: 60, height: 14, lookY: 8, fov: 26 });
   const list: Art[] = [
     { file: 'header_capsule_920x430.jpg', w: 920, h: 430, bg: wide, logo: { w: 0.72, y: 0.22 } },
     { file: 'small_capsule_462x174.jpg', w: 462, h: 174, bg: wide, dim: 0.45, logo: { w: 0.95, y: 0.5 } },
@@ -303,26 +342,54 @@ async function shot(page: Page, name: string): Promise<void> {
 
 const FULL = { width: 1920, height: 1080 };
 
-/** HUD-visible gameplay at 1920×1080. */
+/** HUD-visible gameplay at 1920×1080. The first four are the strongest (the store shows them first). */
 async function screenshots(browser: Browser): Promise<void> {
   console.log('screenshots');
   mkdirSync(SHOTS, { recursive: true });
+  for (const f of readdirSync(SHOTS)) if (f.endsWith('.jpg')) rmSync(join(SHOTS, f)); // the list changes between versions
 
-  const fight = async (name: string, map: MapId, seed: number, wave: number, extra: number) => {
-    const page = await openRun(browser, { map, seed, ...FULL });
+  const fight = async (name: string, map: MapId, seed: number, wave: number, extra: number, fort = false) => {
+    const page = await openRun(browser, { map, seed, ...FULL, money: fort ? FORT_MONEY : undefined });
+    if (fort) await fortify(page);
     await toWave(page, wave, extra);
     await tick(page, 90);
     await untilOrbital(page, 170);
     await shot(page, name);
   };
-  await fight('01-glasspan-sand-colossus', 'glasspan', 1, 20, 14);
-  await fight('02-scar-twin-leviathans', 'scar', 2, 20, 30);
-  await fight('03-twinmaw-sand-colossus', 'twinmaw', 1, 20, 14);
-  await fight('04-scar-leviathan', 'scar', 5, 10, 14);
+  await fight('01-nightbloom-sand-colossus', 'nightbloom', 2, 20, 12, true);
+  await fight('02-drowned-wadi-leviathans', 'wadi', 2, 20, 20, true);
+  await fight('03-mirage-hollow-sand-colossus', 'mirage', 2, 20, 12, true);
+
+  // Fortress Works panel open mid-fight (Nightbloom: the gate chip and the FORT chip side by side)
+  {
+    const page = await openRun(browser, { map: 'nightbloom', seed: 4, ...FULL, money: FORT_MONEY });
+    await fortify(page);
+    await toWave(page, 11, 14);
+    await page.evaluate(() => (window as any).__game.openFortress(true));
+    await tick(page, 60);
+    await shot(page, '04-fortress-works');
+  }
+
+  // Drowned Wadi mid-flood: the stasis bubbles and the offline pads under the water
+  {
+    const page = await openRun(browser, { map: 'wadi', seed: 2, ...FULL });
+    const ok = await page.evaluate(() => {
+      const g = (window as any).__game;
+      g.start();
+      for (let i = 0; i < 4000 && g.getState().wave < 8; i++) g.advance(0.5);
+      for (let i = 0; i < 400; i++) { const s = g.advance(0.25); if (s.mech && s.mech.phase === 3 && s.mech.t < 12) return true; }
+      return false;
+    });
+    if (!ok) console.warn('  (no flood hold seen; shooting the current frame)');
+    await tick(page, 90);
+    await shot(page, '05-drowned-wadi-flood');
+  }
+
+  await fight('06-glasspan-sand-colossus', 'glasspan', 1, 20, 14);
 
   // the upgrade panel: click a standing turret
   {
-    const page = await openRun(browser, { map: 'glasspan', seed: 3, ...FULL });
+    const page = await openRun(browser, { map: 'mirage', seed: 3, ...FULL });
     await toWave(page, 7, 8);
     await tick(page, 90);
     const at = await page.evaluate(() => {
@@ -334,18 +401,11 @@ async function screenshots(browser: Browser): Promise<void> {
     });
     await page.mouse.click(at.x, at.y);
     await tick(page, 30);
-    await shot(page, '05-turret-upgrade');
+    await shot(page, '07-turret-upgrade');
   }
 
-  await fight('06-twinmaw-wave-8', 'twinmaw', 4, 8, 12);
-
-  // Arsenal: the between-runs screen, on a fresh profile
-  {
-    const page = await openRun(browser, { map: 'scar', seed: 1, ...FULL, menu: true });
-    await page.click('[data-testid="arsenal-open"]');
-    await tick(page, 40);
-    await shot(page, '07-arsenal');
-  }
+  await fight('08-scar-twin-leviathans', 'scar', 2, 20, 30);
+  await fight('09-uncharted-generated-map', 'gen', 7, 12, 14);
 
   // Gauntlet boon draft: win, continue into endless, wait for the cards
   {
@@ -367,22 +427,28 @@ async function screenshots(browser: Browser): Promise<void> {
       return !document.querySelector('[data-testid="draft"]')?.classList.contains('hidden');
     });
     if (!open) throw new Error('no boon draft appeared');
-    await shot(page, '08-gauntlet-boon-draft');
+    await shot(page, '10-gauntlet-boon-draft');
   }
 }
 
 // ---- trailer ------------------------------------------------------------------------------------------------------
 
-interface Clip { name: string; map: MapId; seed: number; wave: number; extra: number; seconds: number; orbitalAt?: number }
+interface Clip {
+  name: string; map: MapId; seed: number; wave: number; extra: number; seconds: number; orbitalAt?: number;
+  /** Fortress Works bought at the start of the run; `flashAt`: fire the Green Flash this many seconds in. */
+  fort?: boolean; flashAt?: number;
+  /** Nightbloom: toggle the gate this many seconds in. */
+  gateAt?: number;
+}
 
-// clip 1 is the micro trailer Steam cuts, so it opens on the loudest moment
+// clip 1 is the micro trailer Steam cuts, so it opens on the loudest moment; every clip is action from its first frame
 const CLIPS: Clip[] = [
-  { name: 'clip-1-sand-colossus', map: 'glasspan', seed: 1, wave: 20, extra: 16, seconds: 8, orbitalAt: 1.5 },
-  { name: 'clip-2-build-up', map: 'glasspan', seed: 3, wave: 3, extra: 0, seconds: 7 },
-  { name: 'clip-3-leviathan', map: 'scar', seed: 5, wave: 10, extra: 10, seconds: 8 },
-  { name: 'clip-4-twin-maw', map: 'twinmaw', seed: 1, wave: 15, extra: 10, seconds: 7 },
-  { name: 'clip-5-twin-leviathans', map: 'scar', seed: 2, wave: 20, extra: 28, seconds: 7, orbitalAt: 3 },
-  { name: 'clip-6-last-wave', map: 'twinmaw', seed: 1, wave: 20, extra: 14, seconds: 8, orbitalAt: 3 },
+  { name: 'clip-1-nightbloom-green-flash', map: 'nightbloom', seed: 2, wave: 20, extra: 12, seconds: 8, fort: true, flashAt: 1.2 },
+  { name: 'clip-2-drowned-wadi', map: 'wadi', seed: 2, wave: 20, extra: 20, seconds: 7, fort: true, orbitalAt: 2 },
+  { name: 'clip-3-mirage-hollow', map: 'mirage', seed: 2, wave: 20, extra: 12, seconds: 7, fort: true, orbitalAt: 2.5 },
+  { name: 'clip-4-glasspan-colossus', map: 'glasspan', seed: 1, wave: 20, extra: 16, seconds: 7, orbitalAt: 1.5 },
+  { name: 'clip-5-nightbloom-gate', map: 'nightbloom', seed: 4, wave: 11, extra: 18, seconds: 6, fort: true, gateAt: 1 },
+  { name: 'clip-6-twin-leviathans', map: 'scar', seed: 2, wave: 20, extra: 28, seconds: 7, orbitalAt: 3 },
 ];
 
 function ffmpeg(args: string[]): ChildProcess {
@@ -390,7 +456,8 @@ function ffmpeg(args: string[]): ChildProcess {
 }
 
 async function record(browser: Browser, c: Clip): Promise<void> {
-  const page = await openRun(browser, { map: c.map, seed: c.seed, ...FULL, audio: c.seconds });
+  const page = await openRun(browser, { map: c.map, seed: c.seed, ...FULL, audio: c.seconds, money: c.fort ? FORT_MONEY : undefined });
+  if (c.fort) await fortify(page);
   await toWave(page, c.wave, c.extra);
   await tick(page, 45);
   if (c.orbitalAt !== undefined) {
@@ -402,14 +469,22 @@ async function record(browser: Browser, c: Clip): Promise<void> {
       for (let i = 0; i < 2000 && g.getState().abilities.orbital.cd > lead; i++) w.__tick(3);
     }, c.orbitalAt);
   }
-  // first user gesture: the game creates its (offline) audio context now, so the recording starts at t = 0
+  if (c.flashAt !== undefined) {
+    // a charge ready for the shot (the bot may have spent the first one)
+    await page.evaluate(() => { const g = (window as any).__game; if (!g.getState().fort?.charge) { g.forge(); g.forge(); g.forge(); g.forge(); g.fortify('flash'); } });
+  }
+  // first user gesture: the game creates its (offline) audio context now, so the recording starts at t = 0; the
+  // soundtrack is a lazy chunk, so give it a moment to load before the first frame
   await page.evaluate(() => window.dispatchEvent(new PointerEvent('pointerup')));
+  await page.waitForTimeout(500);
 
   const silent = join(TRAILER, `${c.name}.video.mp4`);
   const enc = ffmpeg(['-f', 'image2pipe', '-framerate', String(FPS), '-c:v', 'mjpeg', '-i', '-',
     '-c:v', 'libx264', '-preset', 'medium', '-b:v', '10M', '-maxrate', '14M', '-bufsize', '20M', '-pix_fmt', 'yuv420p', silent]);
   const cdp = await page.context().newCDPSession(page);
   for (let i = 0; i < c.seconds * FPS; i++) {
+    if (c.flashAt !== undefined && i === Math.round(c.flashAt * FPS)) await page.evaluate(() => (window as any).__game.fireFlash());
+    if (c.gateAt !== undefined && i === Math.round(c.gateAt * FPS)) await page.evaluate(() => (window as any).__game.mapAction(0));
     await page.evaluate(() => (window as any).__frame());
     const { data } = await cdp.send('Page.captureScreenshot', { format: 'jpeg', quality: 94, optimizeForSpeed: true });
     if (!enc.stdin!.write(Buffer.from(data, 'base64'))) await once(enc.stdin!, 'drain');
@@ -434,6 +509,7 @@ async function record(browser: Browser, c: Clip): Promise<void> {
 async function trailer(browser: Browser): Promise<void> {
   console.log('trailer');
   mkdirSync(TRAILER, { recursive: true });
+  for (const f of readdirSync(TRAILER)) if (f.endsWith('.mp4')) rmSync(join(TRAILER, f));
   for (const c of CLIPS) await record(browser, c);
   const list = join(TRAILER, 'list.txt');
   writeFileSync(list, CLIPS.map((c) => `file '${c.name}.mp4'`).join('\n'));

@@ -2,7 +2,69 @@
 
 All notable changes to SUNSCAR. Versions follow [Semantic Versioning](https://semver.org/).
 
-## 1.1.0 — 2027-01-03
+## 1.2.0 — 2027-01-02
+
+Release review #1 fixes: a way back to the menu, replay codes that work in the desktop build, an adaptive soundtrack,
+readable late waves, a start screen that fits 720p, key rebinding, and a store kit that matches the game.
+
+### Menus and flow
+
+- **MENU** on the pause screen and on the result screen (victory and defeat) returns to the start screen in every
+  build, with mouse, keyboard, touch or pad. An unfinished run is autosaved as it stands (CONTINUE · WAVE N); a run
+  that cannot be saved asks once, with KEEP PLAYING focused. Rewards are paid once: a resumed endless continuation no
+  longer pays a second time.
+- First run: the start screen shows START and SETTINGS (and QUIT TO DESKTOP on Steam); map, length, difficulty,
+  mutators, Daily Strike, Operation, Arsenal and Rivals sit behind **MORE OPTIONS** until the first run is over.
+- The Steam start screen fits 1280×720 and 1280×800 with no page scroll; scrollers use a thin scrollbar in the game's
+  palette.
+- The pause screen is shorter: RESUME, RESTART, MENU, SETTINGS (and QUIT TO DESKTOP on Steam). The profile tools moved
+  to **Settings → PROFILE**; RESET asks first, focuses CANCEL and then needs HOLD TO ERASE.
+
+### Settings and controls
+
+- **CONTROLS** page in Settings: every keyboard action can be rebound, with conflict swapping and RESET TO DEFAULTS.
+  HUD, legend and pause hints follow the bindings. Escape stays cancel; the pad layout is fixed.
+- The game starts in **English**. The eight machine-translated languages stay selectable and are marked as drafts;
+  an old AUTO setting becomes English.
+- QUALITY and LANGUAGE apply on closing Settings at the start screen, or after the current run (the note says which);
+  the desktop app rebuilds its page in place, with the profile flushed first.
+
+### Sharing (desktop)
+
+- SHARE in the Steam build copies a link to the public web build, never an `app://` address.
+- RIVALS takes a pasted link, share text or raw replay / challenge code (IMPORT field and PASTE), so the desktop build
+  can load, verify, watch and beat a friend's run.
+
+### Soundtrack
+
+- Adaptive synthesised music replaces the single drone: a theme for the menu and for every map (own root, mode,
+  tempo and meter, four-chord progressions, instruments and motif; Uncharted varies with the map seed), layers that
+  follow the wave pressure, a Colossus / Leviathan boss layer, victory and defeat cues in the map's key, and a
+  limiter before the MUSIC slider. The pause screen ducks the music to its calm layers. No audio files.
+
+### Readability
+
+- Bloom and highlights are capped and ease off with the effects load, so late waves on Nightbloom and Glasspan no
+  longer white out (Orbital Lance and Green Flash still do, on purpose).
+- In storms, turrets, enemies, pads and lane chevrons cut through the fog with a rim light; HP bars and pad rims are
+  never fogged. On Drowned Wadi the pad outlines, offline rings and chevrons draw above the flood water.
+- HUD: lane tags stay clear of the HUD panels; LB / RB glyphs sit outside the build cards; the Nightbloom gate labels
+  meet the 12 px floor on the Deck.
+
+### Technical
+
+- Initial download 373 KB gzip (web) and 374 KB (Steam). The soundtrack is a lazy chunk fetched when audio unlocks;
+  the size report now measures the initial download (what `index.html` loads plus one locale) against the 400 KB
+  target and lists on-demand chunks (music, replay worker) apart. Everything together must still stay under 600 KB.
+- Portal builds (CrazyGames, Poki) no longer carry the public web URL added for desktop share links, so the portal
+  checklist passes again.
+- Test hook: `__game.bossAt()` (only with `?test` / `?debug`) lets the store capture frame the boss on any map.
+- e2e: a pad-only first run with a rebound keyboard PAUSE key (MORE OPTIONS, START, pause → MENU) on the Deck layout.
+- Store kit regenerated from this build: capsules and key art on Nightbloom with Fortress Works, ten screenshots (the
+  three MAPS2 maps, the Fortress Works panel, a Drowned Wadi flood, Uncharted) and trailer clips including a Green
+  Flash. Store copy and README describe six hand-made maps, Uncharted, Fortress Works, the soundtrack and replay codes.
+
+## 1.1.0 — 2027-01-02
 
 Two content updates merged into one release: three new maps with their own mechanics (Maps 2) and Fortress Works, a
 late-game sink that turns surplus Solite into fortress upgrades.

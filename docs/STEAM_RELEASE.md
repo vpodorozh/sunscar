@@ -90,8 +90,9 @@ The default branch is set live by hand on the Steamworks Builds page.
 ## 7. Store page
 
 - [ ] Regenerate the assets from the final build: `npm run capture:steam -- --build` (needs ffmpeg and a GPU). Look at
-      every image. (Last regenerated at ST-I, after the controller and Deck UI were final.) The key art aims at a fixed spot on a seeded run; if balance changed and the Colossus is out of
-      frame, adjust `keyArt` in `scripts/capture-steam.ts`.
+      every image. (Last regenerated for 1.2.0: key art on Nightbloom with Fortress Works, ten screenshots including
+      the three MAPS2 maps, the Fortress Works panel, a Drowned Wadi flood and Uncharted.) The key art camera finds the
+      wave-20 boss through the test hook (`__game.bossAt()`); `KEYART_MAP`, `KEYART_SEED` and `KEYART_ANGLE` reframe it.
 - [ ] Upload from `steam/store/`:
 
 | Steamworks slot | File |
@@ -105,11 +106,11 @@ The default branch is set live by hand on the Steamworks Builds page.
 | Library hero 3840×1240 | `library_hero_3840x1240.png` |
 | Library logo | `library_logo_1280x236.png` |
 | Page background 1438×810 | `page_background_1438x810.jpg` |
-| Screenshots (1920×1080) | `screenshots/01…08.jpg`; mark all as suitable for all ages if the survey agrees |
+| Screenshots (1920×1080) | `screenshots/01…10.jpg` (the first four are the strongest); mark all as suitable for all ages if the survey agrees |
 | Community icon 184×184, client icon | `community_icon_184x184.jpg`, `client_icon.ico` (confirm sizes on the upload page) |
 
 - [ ] Trailer: `trailer/` is untracked (trailer.mp4 about 55 MB, about 110 MB with the clips; `steam/store/.gitignore`); regenerate it with
-      `npm run capture:steam -- --only=trailer`. `trailer/trailer.mp4` is a rough 45 s assembly (1080p60, game audio) of `trailer/clip-1…6.mp4`. Do the
+      `npm run capture:steam -- --only=trailer`. `trailer/trailer.mp4` is a rough 42 s assembly (1080p60, game audio) of `trailer/clip-1…6.mp4`: Nightbloom with a Green Flash first, then Drowned Wadi, Mirage Hollow, Glasspan, the Nightbloom gate and the Scar's twin Leviathans. Do the
       final cut and any captions. Steam makes its micro trailer from the first video, so keep the strongest 6 s first.
 - [ ] Text, tags, languages and system requirements from [`steam/store/description.md`](../steam/store/description.md).
       Respect its "Hold until verified" table.
