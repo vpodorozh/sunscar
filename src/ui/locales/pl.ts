@@ -705,6 +705,7 @@ export const pl: Catalog = {
   // ── CAMPAIGN A ──
   // ── end CAMPAIGN A ──
   // ── CAMPAIGN B ──
+  'camp.boss': 'BOSS', // review
   // ── end CAMPAIGN B ──
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──

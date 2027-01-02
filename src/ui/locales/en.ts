@@ -703,6 +703,7 @@ export const en = {
   // ── CAMPAIGN A ──
   // ── end CAMPAIGN A ──
   // ── CAMPAIGN B ──
+  'camp.boss': 'BOSS',
   // ── end CAMPAIGN B ──
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──

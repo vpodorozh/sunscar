@@ -83,3 +83,20 @@
   .sel-map .sel-seg::-webkit-scrollbar { display: none; }
   .sel-map .sel-seg button { flex: none; scroll-snap-align: start; }
 }
+
+/* CAMPAIGN §2.1: the `+3` teaser chip closes the MAP row; the row takes a wider strip once it holds more maps */
+.sel-teaser { flex: none; align-self: stretch; display: flex; align-items: center; gap: 4px; margin-left: -6px; padding: 0 8px; min-height: 32px;
+  background: transparent; border: 1px dashed var(--faint); color: var(--dim); font: 700 11px var(--mono); }
+.sel-teaser:focus-visible { outline: 2px solid var(--orange-hi); outline-offset: 1px; }
+@media (min-width: 900px) and (min-height: 521px) {
+  .sel.wide { width: min(900px, calc(100vw - 24px)); }
+}
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .sel-map { position: relative; }
+  .sel-teaser { position: absolute; top: 1px; right: 3px; margin: 0; min-height: 0; padding: 0 8px; height: 19px; }
+  .screen .sel-teaser { min-height: 0; }
+  .sel-teaser::before { content: ''; position: absolute; inset: -10px -6px; }
+}
+@media (orientation: portrait) and (max-width: 520px) {
+  .sel.wide .sel-map .sel-seg button { flex: 1 1 calc(20% - 2px); }
+}
