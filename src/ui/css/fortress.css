@@ -59,7 +59,7 @@ body.in-menu #hud > .fpanel, body.in-screen #hud > .fpanel { display: none; }
 .fp-forge.held { background: linear-gradient(0deg, rgba(53, 240, 160, 0.38), rgba(53, 240, 160, 0.12)); border-color: var(--oas); }
 @media (hover: hover) { .fp-forge:hover:not(.poor) { border-color: var(--oas); background: linear-gradient(0deg, rgba(53, 240, 160, 0.3), rgba(53, 240, 160, 0.08)); } }
 .fp-forge.deny { animation: shake 200ms; }
-.fp-forge.hint { animation: forgehint 600ms ease-out; }
+.fp-forge.nudge { animation: forgehint 600ms ease-out; }
 @keyframes forgehint { 0%, 100% { box-shadow: none; } 30% { box-shadow: 0 0 0 2px var(--oas), 0 0 22px rgba(53, 240, 160, 0.6); } }
 .fp-forge.bought, .fc.bought { animation: fortbought 260ms ease-out; }
 @keyframes fortbought { 0% { box-shadow: inset 0 0 0 40px rgba(210, 255, 232, 0.5); } 100% { box-shadow: inset 0 0 0 40px rgba(210, 255, 232, 0); } }

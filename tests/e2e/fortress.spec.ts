@@ -48,6 +48,32 @@ test('chip opens the panel; FORGE ×2 then ARRAY: Solite, Oasite and turret dama
   expect(errs).toEqual([]);
 });
 
+test('a card tapped while short on Oasite nudges FORGE without moving it (owner report: FORGE slid behind the cards)', async ({ page }) => {
+  const errs = await start(page);
+  await page.getByTestId('fort-chip').click();
+  const forge = page.getByTestId('fort-forge');
+  await forge.click(); // 1 Oasite: ARRAY (2) is short
+  await expect(page.getByTestId('fort-card-array')).toHaveAttribute('data-state', 'short');
+  // FORGE's offset inside the panel (the panel itself slides in 10 px on open, so absolute y is not stable)
+  const offset = () => page.evaluate(() => {
+    const y = (id: string) => document.querySelector(`[data-testid="${id}"]`)!.getBoundingClientRect().y;
+    return y('fort-forge') - y('fort-panel');
+  });
+  const before = await offset();
+  for (let i = 0; i < 2; i++) {
+    await page.getByTestId('fort-card-array').click();
+    await frames(page, 3);
+    expect(await forge.evaluate((b) => getComputedStyle(b).position)).not.toBe('absolute');
+    expect(Math.abs((await offset()) - before)).toBeLessThan(1);
+    const now = (await forge.boundingBox())!;
+    const cards = (await page.getByTestId('fort-card-array').boundingBox())!;
+    expect(now.y + now.height).toBeLessThanOrEqual(cards.y + 1); // FORGE stays above the cards
+  }
+  await forge.click();
+  expect((await state(page)).fort?.forged).toBe(2);
+  expect(errs).toEqual([]);
+});
+
 test('a click on the fortress opens the panel and does not fire the cannon; holding FORGE repeats', async ({ page }) => {
   const errs = await start(page);
   await page.waitForTimeout(800); // let the opening camera settle
