@@ -6,7 +6,7 @@ import { turretForHotkey } from './buildBar';
 import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
 import { GestureRecognizer, type GestureHandler } from './gestures';
-import { onMapAction } from './mechPick';
+import { mapActionAt, mapActionKeyId } from './mechPick';
 import { actionForCode } from './keys';
 
 export type KeyAction =
@@ -137,7 +137,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     tap(x, y) {
       setFinger(x, y);
       const g = rig.screenToGround(x, y);
-      if (ui.armed === null && ui.targeting === null && onMapAction(game.state, g)) { game.mapAction(0); return; } // MAPS2: tap the doors
+      const mid = ui.armed === null && ui.targeting === null ? mapActionAt(game.state, g) : null; // MAPS2 doors / CAMPAIGN beam zones
+      if (mid !== null) { game.mapAction(mid); return; }
       const pad = pickPadScreen(game, rig, x, y);
       if (pad !== null) {
         const hasTurret = game.state.pads[pad]!.turretId !== null;
@@ -289,7 +290,8 @@ export function installInput(canvas: HTMLCanvasElement, game: Game, rig: CameraR
     }
     ui.selectedPad = null;
     ui.branchPrompt = false;
-    if (onMapAction(game.state, g)) { game.mapAction(0); return; } // MAPS2: click the sluice doors
+    const mid = mapActionAt(game.state, g); // MAPS2: the sluice doors · CAMPAIGN: a beam zone marker / the mirror tower
+    if (mid !== null) { game.mapAction(mid); return; }
     if (g && ui.armed === null && inFortress(game, g.x, g.z)) { openFortress(game); return; } // fort: never fires the cannon
     if (g) {
       game.fireCannon(g.x, g.z);
@@ -383,7 +385,7 @@ export function dispatchAction(action: KeyAction, env: ActionEnv): void {
       game.castOvercharge();
       break;
     case 'gate':
-      game.mapAction(0);
+      game.mapAction(mapActionKeyId(game.state)); // CAMPAIGN: the beam's "next zone" (15) on Mirror Flats
       break;
     case 'next':
       if (game.state.phase === 'menu') game.start();

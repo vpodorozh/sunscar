@@ -2,7 +2,8 @@
 // map changes), updates them every frame, and shows a one-time hint per mechanic map (profile slice 'mech').
 import { mapOf } from '../../sim/map';
 import { t } from '../../ui/i18n';
-import { FloodChip, GateButton } from '../../ui/mechHud';
+import { BeamButton, FloodChip, GateButton } from '../../ui/mechHud';
+import { mapActionKeyId } from '../mechPick';
 import { Toasts } from '../../ui/toasts';
 import type { AppContext, Feature } from '../features';
 
@@ -22,6 +23,7 @@ function init(ctx: AppContext): void {
   let key = '';
   let chip: FloodChip | null = null;
   let gate: GateButton | null = null;
+  let beam: BeamButton | null = null; // CAMPAIGN C
   let toasts: Toasts | null = null;
   let hinted = '';
   const mount = () => {
@@ -30,6 +32,7 @@ function init(ctx: AppContext): void {
     key = m.key;
     chip?.dispose(); chip = null;
     gate?.dispose(); gate = null;
+    beam?.dispose(); beam = null; // CAMPAIGN C
     const def = m.mechanic;
     if (def?.kind === 'flood') {
       const tc = hudRoot.querySelector<HTMLElement>('.blk.tc');
@@ -37,6 +40,9 @@ function init(ctx: AppContext): void {
     } else if (def?.kind === 'gates') {
       const ab = hudRoot.querySelector<HTMLElement>('.blk.abil');
       if (ab) gate = new GateButton(ab, ab.querySelector('.cannon'), def, () => { if (game.mapAction(0).ok) ctx.audio.ui('click'); });
+    } else if (def?.kind === 'beam') { // ── CAMPAIGN C ──
+      const ab = hudRoot.querySelector<HTMLElement>('.blk.abil');
+      if (ab) beam = new BeamButton(ab, ab.querySelector('.cannon'), def, () => { if (game.mapAction(mapActionKeyId(game.state)).ok) ctx.audio.ui('click'); });
     }
   };
   mount();
@@ -45,9 +51,10 @@ function init(ctx: AppContext): void {
     const s = game.state;
     chip?.update(s);
     gate?.update(s);
+    beam?.update(s); // CAMPAIGN C
     // first visit of a mechanic map: one hint once the run is playing (skipped in scripted sessions)
     const m = mapOf(s);
-    if (!m.mechanic || s.phase !== 'playing' || hinted === m.key || ctx.params.test || ctx.params.autoplay) return;
+    if (!m.mechanic || m.mechanic.kind === 'beam' || m.mechanic.kind === 'vents' || s.phase !== 'playing' || hinted === m.key || ctx.params.test || ctx.params.autoplay) return;
     hinted = m.key;
     if (slice.get().seen.includes(m.id)) return;
     slice.update((d) => { d.seen.push(m.id); });

@@ -59,7 +59,7 @@ describe('The Scar as data', () => {
 
 describe('map accessor', () => {
   it('registry: scar first, then the phase-3 maps (P3-A); ids are from MAP_IDS', () => {
-    expect(registeredMaps()).toEqual(['scar', 'mirage', 'glasspan', 'twinmaw', 'wadi', 'nightbloom']); // MAPS2 strip order
+    expect(registeredMaps().slice(0, 6)).toEqual(['scar', 'mirage', 'glasspan', 'twinmaw', 'wadi', 'nightbloom']); // MAPS2 strip order (CAMPAIGN reward maps follow: maps3 tests)
     for (const id of Object.keys(MAPS)) expect(MAP_IDS).toContain(id);
     expect(isMapRegistered('scar')).toBe(true);
     expect(isMapRegistered('glasspan')).toBe(true);

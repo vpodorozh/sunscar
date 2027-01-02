@@ -205,9 +205,10 @@ export class EnemyViews {
   yawOf(id: number): number { return this.fx.get(id)?.yaw ?? 0; }
 
   /** MAPS2 flood: tumble enemy `id` from where the water caught it to its new (bank) position over 0.9 s. */
-  private swept = new Map<number, { x: number; z: number; t: number }>();
-  onSwept(id: number, fromX: number, fromZ: number): void {
-    this.swept.set(id, { x: fromX, z: fromZ, t: SWEEP_T });
+  private swept = new Map<number, { x: number; z: number; t: number; lift: number }>();
+  /** Tumble from (fromX, fromZ) to the enemy's position. `lift`: arc height (CAMPAIGN: a vent throw pops high). */
+  onSwept(id: number, fromX: number, fromZ: number, lift = 1.4): void {
+    this.swept.set(id, { x: fromX, z: fromZ, t: SWEEP_T, lift });
   }
 
   private put(type: EnemyType, m: THREE.Matrix4, color: THREE.Color, flash: number): void {
@@ -281,7 +282,7 @@ export class EnemyViews {
           const ease = k * k;
           x += (sw.x - x) * ease;
           z += (sw.z - z) * ease;
-          y += Math.sin((1 - k) * Math.PI) * 1.4;
+          y += Math.sin((1 - k) * Math.PI) * sw.lift;
           roll = (1 - k) * Math.PI * 3;
         }
       }

@@ -69,3 +69,38 @@ export const MECH_FX: Partial<Record<MechEvent['k'], MechFx>> = {
     if (api.budget.lights > 0) { api.lights.flash(e.x, 3, e.z, 0x5affc0, 300, 0.4, 16); api.budget.lights--; }
   },
 };
+
+// ── CAMPAIGN C ── Mirror Flats sun beam, Emerald Terraces vents
+const SUN_SPARK = preset(0xfff6d8, 0xffa040, { i0: 3.2, i1: 1.4, s0: 0.3, s1: 0.08, drag: 1.4, grav: 2.5 });
+const GLINT = preset(0xffffff, 0xcfe8ff, { i0: 4, i1: 1.5, s0: 0.42, s1: 0.05, drag: 2.5, grav: 0 });
+const SPOUT = preset(0xf4fcff, 0x8fd8d8, { i0: 1.6, i1: 0.9, s0: 0.34, s1: 0.14, drag: 0.9, grav: -16 });
+const VENT_STEAM = preset(0xf6f8f2, 0xdfe8dc, { alpha: 0.45, s0: 1.4, s1: 4.2, drag: 1.8, grav: 1.6 });
+
+const sweptBase = MECH_FX.swept;
+Object.assign(MECH_FX, {
+  beamMove(api, e) {
+    // the mirrors start turning: a short glint where the beam is heading
+    api.ground.ring(e.x, e.z, 1, 6, 0.6, 0xfff0c0, 1.2, 0.5);
+    if (api.budget.spark > 0) { api.particles.burst(GLINT, 6, e.x, 1.2, e.z, 1, 3, 0.5, { up: 0.6, jitter: 5 }); api.budget.spark -= 6; }
+  },
+  beamOn(api, e) {
+    // the beam lands: a flash and a spray of hot sparks along the zone
+    api.addTrauma(0.12, e.x, e.z);
+    api.ground.ring(e.x, e.z, 2, 9, 0.7, 0xffc060, 1.8, 0.6);
+    if (api.budget.spark > 0) { api.particles.burst(SUN_SPARK, 16, e.x, 0.6, e.z, 2, 7, 0.8, { up: 0.8, jitter: 6 }); api.budget.spark -= 16; }
+    if (api.budget.lights > 0) { api.lights.flash(e.x, 3, e.z, 0xffc070, 240, 0.45, 18); api.budget.lights--; }
+  },
+  erupt(api, e) {
+    api.addTrauma(0.3, e.x, e.z);
+    api.ground.ring(e.x, e.z, 2, 11, 0.8, 0xe8fff8, 1.4, 0.6);
+    if (api.budget.spark > 0) { api.particles.burst(SPOUT, 26, e.x, 1.5, e.z, 5, 14, 1.3, { up: 1.0, spread: 0.35 }); api.budget.spark -= 26; }
+    if (api.budget.smoke > 0) { api.smoke.burst(VENT_STEAM, 10, e.x, 1.2, e.z, 1, 5, 2.2, { up: 0.9, jitter: 2.5 }); api.budget.smoke -= 10; }
+  },
+  swept(api, e, s) {
+    if (e.b !== 1) { sweptBase?.(api, e, s); return; }
+    // a vent throw: the enemy pops high out of the spring and lands back down the lane
+    api.enemies.onSwept(e.a, e.x, e.z, 4.2);
+    if (api.budget.spark > 0) { api.particles.burst(SPOUT, 4, e.x, 0.6, e.z, 3, 7, 0.6, { up: 0.9 }); api.budget.spark -= 4; }
+  },
+} satisfies Partial<Record<MechEvent['k'], MechFx>>);
+// ── end CAMPAIGN C ──
