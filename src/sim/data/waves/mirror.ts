@@ -6,7 +6,7 @@ import { g, w } from './dsl';
 import { SCAR_WAVES } from './scar';
 
 /** Tuning knobs (data only). hp: map-wide HP scale; boss: wave-20 Sand Colossus (before hp); l10: wave-10 Leviathan. */
-export const MIRROR_KNOBS = { hp: 1.05, boss: 1.6, l10: 1 };
+export const MIRROR_KNOBS = { hp: 1.05, boss: 1.6, l10: 1.1 };
 export const MIRROR_HP = MIRROR_KNOBS.hp;
 
 export function buildMirrorWaves(k: typeof MIRROR_KNOBS = MIRROR_KNOBS): WaveDef[] {

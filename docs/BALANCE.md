@@ -831,3 +831,12 @@ better than greedy.
 **Budgets.** Initial chunk +3.0 KB gzip for package D (budget 5 KB). Static scene on `mobile-low`: 26 draw calls
 (Scar 16, delta 10 ≤ 14). Six veins paying at once under swarms: 54 draw calls, 182 particles. Theme loudness:
 calm −21.1 LUFS, combat lift +2.3 LU.
+
+## 13. Mirror Flats with the fortress (1.3.0 integration)
+
+Packages C and D were built side by side, so the fortress guards first met Mirror Flats at integration. `rush`
+Siege · Veteran won seed 5 at Core 20 (band: no rush win above 80 % of the start Core). Fix, data only and in the
+MAPS2 tuning order: the wave-10 Leviathan on Mirror Flats got `l10: 1.1` (`MIRROR_KNOBS`, was 1.0), the same lever
+Veinfall uses. Measured after it (seeds 1–5): greedy (`fortress: 'off'`) 4/5, `rush` 3/5 at Core 3–15. The default
+`surplus` bot wins 9/10 Siege · Veteran seeds (Core 2–13). All Mirror Flats matrix cells, the `maps3-c` impact checks
+(passive 0/10, 43 beam moves a run, beam 11 % of damage) and the fortress endless bands stay inside their bands.
