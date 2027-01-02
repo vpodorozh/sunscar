@@ -9,6 +9,7 @@ import { OP_RULE_IDS } from '../../src/sim/data/operations';
 import { Recorder, SIM_VERSION, claimOf, replayConfigOf } from '../../src/sim/replay';
 import { botTick, createBot } from '../../src/sim/bot';
 import { createGame } from '../../src/sim/state';
+import { missionConfig, missionStars } from '../../src/sim/mission';
 import { step } from '../../src/sim/step';
 
 const fixture = JSON.parse(readFileSync(new URL('./fixtures/replay-scar.json', import.meta.url), 'utf8')) as {
@@ -242,4 +243,21 @@ test.describe('live recording', () => {
     expect(errs).toEqual([]);
     await ctx.close();
   });
+});
+
+// CAMPAIGN §9.8: a mission replay recorded on V8 (this Node process) verifies in the page's engine, so the webkit
+// project checks it on JavaScriptCore. Mission 9: Fortress Works, a seeded fortress and the fortress-only rule.
+test('a mission replay (m09, recorded on V8) verifies with its stars', async ({ page }) => {
+  const s = createGame(missionConfig('m09'));
+  const bot = createBot();
+  bot.rec = new Recorder();
+  while (s.phase !== 'won' && s.phase !== 'lost') { botTick(bot, s); step(s, 1 / 60); s.events.length = 0; }
+  expect(s.phase).toBe('won');
+  const stars = missionStars(s);
+  const hash = await encodeReplay({ simVersion: SIM_VERSION, config: replayConfigOf(s.config), log: bot.rec.log, claim: claimOf(s) });
+  expect(hash).not.toBeNull();
+  const errs = await open(page, `${bootUrl('n=9')}#r=${hash}`);
+  await expect(page.getByTestId('replay-panel')).toBeVisible();
+  await expect(page.getByTestId('replay-status')).toHaveText(`VERIFIED · ${'★'.repeat(stars)}${'☆'.repeat(3 - stars)}`, { timeout: 60_000 });
+  expect(errs).toEqual([]);
 });
