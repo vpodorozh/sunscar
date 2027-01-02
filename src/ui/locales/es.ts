@@ -53,6 +53,10 @@ export const es: Catalog = {
   'pause.seed': 'SEMILLA {n}', // review
   'over.retry': 'REINTENTAR', // review
   'over.continue': 'SEGUIR · SIN FIN', // review
+  'menu.button': 'MENÚ', // review
+  'menu.confirm': '¿ABANDONAR LA PARTIDA? NO SE HA GUARDADO Y NO PODRÁ REANUDARSE.', // review
+  'menu.leave': 'ABANDONAR', // review
+  'menu.stay': 'SEGUIR JUGANDO', // review
   'over.victory': 'VICTORIA', // review
   'over.fallen': 'FORTALEZA CAÍDA', // review
   'over.cleared': 'OLEADA {n} SUPERADA', // review
@@ -99,7 +103,8 @@ export const es: Catalog = {
   'settings.high': 'ALTA', // review
   'settings.medium': 'MEDIA', // review
   'settings.low': 'BAJA', // review
-  'settings.reload': 'al recargar', // review
+  'settings.reload': 'al cerrar', // review
+  'settings.afterRun': 'tras esta partida', // review
   'settings.language': 'IDIOMA', // review
   'settings.on': 'SÍ', // review
   'settings.off': 'NO', // review
@@ -213,8 +218,14 @@ export const es: Catalog = {
   'op.nextHours': 'SIGUIENTE {h}H {m}M', // review
   'rivals.title': 'RIVALES', // review
   'rivals.sub': 'PARTIDAS VERIFICADAS DE ENLACES', // review
-  'rivals.empty': 'AÚN NO HAY RIVALES. ABRE EL ENLACE DE UN AMIGO: AL VERIFICARSE APARECERÁ AQUÍ.', // review
+  'rivals.empty': 'AÚN NO HAY RIVALES. PEGA ARRIBA EL ENLACE O CÓDIGO DE UN AMIGO: AL VERIFICARSE APARECERÁ AQUÍ.', // review
   'rivals.close': 'CERRAR', // review
+  'rivals.importLabel': 'CÓDIGO DE REPETICIÓN O DESAFÍO', // review
+  'rivals.importHint': 'Pega un enlace o código', // review
+  'rivals.import': 'IMPORTAR', // review
+  'rivals.paste': 'PEGAR', // review
+  'rivals.importBad': 'NO ES UN CÓDIGO DE REPETICIÓN NI DE DESAFÍO', // review
+  'rivals.pasteFail': 'PORTAPAPELES NO DISPONIBLE: PEGA EN EL CAMPO', // review
   'replay.beat': 'SUPERAR', // review
   'replay.beatScore': 'Superar {score}', // review
   'replay.daily': 'DIARIO N.º {n}', // review

@@ -1,6 +1,7 @@
 // Rivals board (PHASE4 §P4-C): verified results from friends' replay links, grouped per daily and per map. DOM only;
 // the feature (features/replay.ts) owns opening, key capture and focus return. Entries are sanitized slice data
-// (ids, bounded numbers) and are rendered with el()/textContent only.
+// (ids, bounded numbers) and are rendered with el()/textContent only. The import field (B2) hands its raw text to the
+// feature; nothing pasted is ever rendered.
 import { t } from './i18n';
 import { mapName, runLabel } from './names';
 import type { RivalEntry, RivalsData } from '../app/slices/rivals';
@@ -9,11 +10,14 @@ import { MAP_IDS, type MapId } from '../sim/ids';
 import { weekOfIndex } from '../app/rotation';
 import { el } from './dom';
 import { formatScore } from './scoreCard';
+import { MAX_PASTE_CHARS } from '../app/importCode';
 import './css/rivals.css';
 
 export interface RivalsBoardDeps {
   onClose(): void;
   onBeat(e: RivalEntry): void;
+  /** A pasted link or code (B2); true when it was taken (the feature closes the board), false to show the error. */
+  onImport(input: string): boolean;
 }
 
 function groupTitle(key: string): string {
@@ -31,6 +35,8 @@ export class RivalsBoard {
   private readonly panel: HTMLElement;
   private readonly body: HTMLElement;
   private readonly closeBtn: HTMLButtonElement;
+  private readonly input: HTMLInputElement;
+  private readonly importMsg: HTMLElement;
 
   constructor(private readonly deps: RivalsBoardDeps) {
     this.root = el('div', { class: 'screen rivals-layer hidden' });
@@ -41,8 +47,31 @@ export class RivalsBoard {
     this.closeBtn = el('button', { class: 'ghost', 'data-testid': 'rivals-close' }, t('rivals.close'));
     this.closeBtn.addEventListener('click', () => deps.onClose());
     head.append(titles, this.closeBtn);
+    // B2: paste a friend's replay / challenge link or code (the only way in for builds that cannot open links)
+    const form = el('form', { class: 'rv-import', 'data-testid': 'rivals-import' });
+    const label = el('label', { class: 'micro', for: 'rv-import-input' }, t('rivals.importLabel'));
+    this.input = el('input', {
+      id: 'rv-import-input', type: 'text', maxlength: String(MAX_PASTE_CHARS), spellcheck: 'false', autocomplete: 'off',
+      autocapitalize: 'off', placeholder: t('rivals.importHint'), 'data-testid': 'rivals-import-input',
+    });
+    const paste = el('button', { type: 'button', class: 'ghost', 'data-testid': 'rivals-paste' }, t('rivals.paste'));
+    const submit = el('button', { type: 'submit', class: 'ghost', 'data-testid': 'rivals-import-go' }, t('rivals.import'));
+    this.importMsg = el('p', { class: 'micro rv-import-msg', role: 'status', 'aria-live': 'polite', 'data-testid': 'rivals-import-msg' });
+    const row = el('div', { class: 'rv-import-row' });
+    row.append(this.input, paste, submit);
+    form.append(label, row, this.importMsg);
+    form.addEventListener('submit', (e) => { e.preventDefault(); this.tryImport(this.input.value); });
+    this.input.addEventListener('input', () => { this.importMsg.textContent = ''; });
+    paste.addEventListener('click', () => {
+      const read = navigator.clipboard?.readText?.bind(navigator.clipboard);
+      if (!read) { this.importMsg.textContent = t('rivals.pasteFail'); this.input.focus(); return; }
+      read().then((text) => {
+        this.input.value = text.slice(0, MAX_PASTE_CHARS);
+        this.tryImport(text); // the raw text: the single-line field drops its newlines
+      }, () => { this.importMsg.textContent = t('rivals.pasteFail'); this.input.focus(); });
+    });
     this.body = el('div', { class: 'rv-body' });
-    this.panel.append(head, this.body);
+    this.panel.append(head, form, this.body);
     this.root.append(this.panel);
     this.root.addEventListener('click', (e) => { if (e.target === this.root) deps.onClose(); });
   }
@@ -82,9 +111,17 @@ export class RivalsBoard {
     this.body.replaceChildren(...nodes);
   }
 
+  private tryImport(text: string): void {
+    if (this.deps.onImport(text)) { this.input.value = ''; this.importMsg.textContent = ''; return; }
+    this.importMsg.textContent = t('rivals.importBad');
+  }
+
   focus(): void { this.closeBtn.focus(); }
 
-  setVisible(on: boolean): void { this.root.classList.toggle('hidden', !on); }
+  setVisible(on: boolean): void {
+    this.root.classList.toggle('hidden', !on);
+    if (!on) this.importMsg.textContent = '';
+  }
 }
 
 /** The start-screen entry button (meta slot). */

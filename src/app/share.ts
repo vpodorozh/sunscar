@@ -17,6 +17,21 @@ export function waveGrid(log: readonly number[]): string {
   return rows.join('\n');
 }
 
+/** Public web build: links from builds that are not served over http(s) (the desktop app's app://) point here. */
+export const WEB_URL = 'https://vpodorozh.github.io/sunscar/';
+
+/**
+ * Base for share links: the page itself when it is served over http(s), otherwise the public web build, so a link
+ * copied from the Steam build opens for anyone (and pastes back into any build's RIVALS import; RELEASE_REVIEW_1 B2).
+ */
+export function shareBase(href: string): string {
+  try {
+    const u = new URL(href);
+    if (u.protocol === 'https:' || u.protocol === 'http:') return href;
+  } catch { /* fall through */ }
+  return WEB_URL;
+}
+
 export interface ShareData {
   /** Day index since 2027-01-01 for a daily run, else null. */
   daily: number | null;

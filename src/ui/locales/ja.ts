@@ -53,6 +53,10 @@ export const ja: Catalog = {
   'pause.seed': 'シード {n}', // review
   'over.retry': 'もう一度', // review
   'over.continue': '続行 · エンドレス', // review
+  'menu.button': 'メニュー', // review
+  'menu.confirm': 'このランを終了しますか？保存されておらず、再開できません。', // review
+  'menu.leave': '終了する', // review
+  'menu.stay': 'プレイを続ける', // review
   'over.victory': '勝利', // review
   'over.fallen': '要塞陥落', // review
   'over.cleared': 'ウェーブ{n} 突破', // review
@@ -99,7 +103,8 @@ export const ja: Catalog = {
   'settings.high': '高', // review
   'settings.medium': '中', // review
   'settings.low': '低', // review
-  'settings.reload': '再読込後に反映', // review
+  'settings.reload': '閉じると反映', // review
+  'settings.afterRun': 'このラン終了後に反映', // review
   'settings.language': '言語', // review
   'settings.on': 'オン', // review
   'settings.off': 'オフ', // review
@@ -213,8 +218,14 @@ export const ja: Catalog = {
   'op.nextHours': '次まで{h}時間{m}分', // review
   'rivals.title': 'ライバル', // review
   'rivals.sub': 'リプレイリンクの検証済み記録', // review
-  'rivals.empty': 'ライバルはまだいません。友達のリプレイリンクを開くと、検証後ここに表示されます。', // review
+  'rivals.empty': 'ライバルはまだいません。上に友達のリプレイリンクかコードを貼り付けると、検証後ここに表示されます。', // review
   'rivals.close': '閉じる', // review
+  'rivals.importLabel': 'リプレイ／チャレンジコード', // review
+  'rivals.importHint': 'リンクかコードを貼り付け', // review
+  'rivals.import': '読み込む', // review
+  'rivals.paste': '貼り付け', // review
+  'rivals.importBad': 'リプレイ／チャレンジコードではありません', // review
+  'rivals.pasteFail': 'クリップボードを使えません：欄に貼り付けてください', // review
   'replay.beat': '超える', // review
   'replay.beatScore': '{score}を超える', // review
   'replay.daily': 'デイリー #{n}', // review

@@ -48,6 +48,29 @@ function init(ctx: AppContext): void {
   const locale = localeSlice(ctx.profile);
   /** The language the page was built with; a different choice applies by reloading. */
   const shownLocale = getLocale();
+  /** The quality preset the page was built with (RELEASE_REVIEW_1 S9: it applies the same way). `?quality=` wins. */
+  const bootQuality = settings.get().quality;
+  /** A stored choice that only a fresh page can apply. */
+  const pending = (): boolean => {
+    const { pref, portal: host } = locale.get();
+    return resolveLocale(pref, host, navigator.languages) !== shownLocale || (params.quality == null && settings.get().quality !== bootQuality);
+  };
+  /**
+   * Apply a pending choice by rebuilding the page. In the desktop app this is an in-app restart of the renderer (no
+   * quit); the profile is flushed first, so the autosave and every setting survive it.
+   */
+  const applyPending = (): void => {
+    if (!pending()) return;
+    ctx.profile.flush();
+    location.reload();
+  };
+  /** The note under QUALITY / LANGUAGE says when the choice lands: on close (start screen) or after this run. */
+  const notes = () => {
+    const inRun = game.state.phase !== 'menu' || game.loop.paused;
+    const want = t(inRun ? 'settings.afterRun' : 'settings.reload');
+    const known = new Set([t('settings.afterRun'), t('settings.reload')]);
+    for (const n of Array.from(panel.root.querySelectorAll('small'))) if (known.has(n.textContent ?? '')) n.textContent = want;
+  };
   const panel = createSettingsPanel(settings, () => close(), {
     value: locale.get().pref,
     onChange: (pref) => locale.update((d) => { d.pref = pref; }),
@@ -69,12 +92,8 @@ function init(ctx: AppContext): void {
     for (const n of inerted) n.inert = false;
     panel.root.classList.add('hidden');
     trigger.focus();
-    // on the start screen nothing is lost by reloading at once; mid-run the choice waits for the next load
-    const { pref, portal: host } = locale.get();
-    if (game.state.phase === 'menu' && !game.loop.paused && resolveLocale(pref, host, navigator.languages) !== shownLocale) {
-      ctx.profile.flush();
-      location.reload();
-    }
+    // on the start screen nothing is lost by applying at once; mid-run the choice waits for the return to the menu
+    if (game.state.phase === 'menu' && !game.loop.paused) applyPending();
   }
 
   const button = (host: HTMLElement, testId: string): HTMLButtonElement => {
@@ -84,6 +103,7 @@ function init(ctx: AppContext): void {
       for (const n of inerted) n.inert = true;
       open = { host, trigger: b, inerted };
       window.addEventListener('keydown', onKey, true);
+      notes();
       panel.root.classList.remove('hidden');
       panel.focus();
     });
@@ -96,6 +116,15 @@ function init(ctx: AppContext): void {
 
   // the screen underneath went away (resume, run start): close with it
   ctx.onFrame(() => { if (open?.host.classList.contains('hidden')) close(); });
+
+  // S9: a choice made during a run lands on the next return to the start screen (MENU, or leaving a replay)
+  let wasMenu = game.state.phase === 'menu';
+  ctx.onFrame(() => {
+    const menu = game.state.phase === 'menu';
+    if (menu === wasMenu) return;
+    wasMenu = menu;
+    if (menu && !open) applyPending();
+  });
 }
 
 export default { id: 'settings', init } satisfies Feature;

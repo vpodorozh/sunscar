@@ -53,6 +53,10 @@ export const pt: Catalog = {
   'pause.seed': 'SEMENTE {n}', // review
   'over.retry': 'DE NOVO', // review
   'over.continue': 'CONTINUAR · INFINITO', // review
+  'menu.button': 'MENU', // review
+  'menu.confirm': 'SAIR DESTA PARTIDA? ELA NÃO FOI SALVA E NÃO PODERÁ SER RETOMADA.', // review
+  'menu.leave': 'SAIR', // review
+  'menu.stay': 'CONTINUAR JOGANDO', // review
   'over.victory': 'VITÓRIA', // review
   'over.fallen': 'FORTALEZA CAIU', // review
   'over.cleared': 'ONDA {n} SUPERADA', // review
@@ -99,7 +103,8 @@ export const pt: Catalog = {
   'settings.high': 'ALTA', // review
   'settings.medium': 'MÉDIA', // review
   'settings.low': 'BAIXA', // review
-  'settings.reload': 'ao recarregar', // review
+  'settings.reload': 'ao fechar', // review
+  'settings.afterRun': 'após esta partida', // review
   'settings.language': 'IDIOMA', // review
   'settings.on': 'SIM', // review
   'settings.off': 'NÃO', // review
@@ -213,8 +218,14 @@ export const pt: Catalog = {
   'op.nextHours': 'PRÓXIMA {h}H {m}M', // review
   'rivals.title': 'RIVAIS', // review
   'rivals.sub': 'PARTIDAS VERIFICADAS DE LINKS', // review
-  'rivals.empty': 'AINDA SEM RIVAIS. ABRA O LINK DE UM AMIGO: DEPOIS DE VERIFICADA, A PARTIDA APARECE AQUI.', // review
+  'rivals.empty': 'AINDA SEM RIVAIS. COLE ACIMA O LINK OU CÓDIGO DE UM AMIGO: DEPOIS DE VERIFICADA, A PARTIDA APARECE AQUI.', // review
   'rivals.close': 'FECHAR', // review
+  'rivals.importLabel': 'CÓDIGO DE REPLAY OU DESAFIO', // review
+  'rivals.importHint': 'Cole um link ou código', // review
+  'rivals.import': 'IMPORTAR', // review
+  'rivals.paste': 'COLAR', // review
+  'rivals.importBad': 'NÃO É UM CÓDIGO DE REPLAY OU DESAFIO', // review
+  'rivals.pasteFail': 'ÁREA DE TRANSFERÊNCIA INDISPONÍVEL: COLE NO CAMPO', // review
   'replay.beat': 'SUPERAR', // review
   'replay.beatScore': 'Superar {score}', // review
   'replay.daily': 'DIÁRIO Nº {n}', // review

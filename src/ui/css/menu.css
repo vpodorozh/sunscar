@@ -1,0 +1,6 @@
+/* MENU confirm on the pause screen (features/menu.ts, RELEASE_REVIEW_1 B1): same look as the QUIT TO DESKTOP ask.
+   The two answers stay on one row (pad: left / right between them) whatever the UI zoom. */
+.menu-confirm { display: flex; flex-direction: column; align-items: center; gap: 8px; }
+.menu-confirm-msg { margin: 0; max-width: min(420px, 86vw); text-align: center; color: var(--text); }
+.menu-confirm-row { display: flex; gap: 8px; justify-content: center; }
+.screen .menu-confirm-leave { border-color: var(--danger); color: var(--danger); }

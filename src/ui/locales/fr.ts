@@ -53,6 +53,10 @@ export const fr: Catalog = {
   'pause.seed': 'GRAINE {n}', // review
   'over.retry': 'REJOUER', // review
   'over.continue': 'CONTINUER · SANS FIN', // review
+  'menu.button': 'MENU', // review
+  'menu.confirm': 'QUITTER CETTE PARTIE ? ELLE N’A PAS ÉTÉ SAUVEGARDÉE ET NE POURRA PAS REPRENDRE.', // review
+  'menu.leave': 'QUITTER', // review
+  'menu.stay': 'CONTINUER', // review
   'over.victory': 'VICTOIRE', // review
   'over.fallen': 'FORTERESSE TOMBÉE', // review
   'over.cleared': 'VAGUE {n} REPOUSSÉE', // review
@@ -99,7 +103,8 @@ export const fr: Catalog = {
   'settings.high': 'HAUTE', // review
   'settings.medium': 'MOYENNE', // review
   'settings.low': 'BASSE', // review
-  'settings.reload': 'au rechargement', // review
+  'settings.reload': 'à la fermeture', // review
+  'settings.afterRun': 'après cette partie', // review
   'settings.language': 'LANGUE', // review
   'settings.on': 'OUI', // review
   'settings.off': 'NON', // review
@@ -213,8 +218,14 @@ export const fr: Catalog = {
   'op.nextHours': 'PROCHAINE {h}H {m}M', // review
   'rivals.title': 'RIVAUX', // review
   'rivals.sub': 'PARTIES VÉRIFIÉES VIA LIENS REPLAY', // review
-  'rivals.empty': 'PAS ENCORE DE RIVAUX. OUVREZ LE LIEN REPLAY D’UN AMI : UNE FOIS VÉRIFIÉ, IL APPARAÎT ICI.', // review
+  'rivals.empty': 'PAS ENCORE DE RIVAUX. COLLEZ CI-DESSUS LE LIEN OU LE CODE REPLAY D’UN AMI : UNE FOIS VÉRIFIÉ, IL APPARAÎT ICI.', // review
   'rivals.close': 'FERMER', // review
+  'rivals.importLabel': 'CODE REPLAY OU DÉFI', // review
+  'rivals.importHint': 'Collez un lien ou un code', // review
+  'rivals.import': 'IMPORTER', // review
+  'rivals.paste': 'COLLER', // review
+  'rivals.importBad': 'CE N’EST PAS UN CODE REPLAY OU DÉFI', // review
+  'rivals.pasteFail': 'PRESSE-PAPIERS INDISPONIBLE : COLLEZ DANS LE CHAMP', // review
   'replay.beat': 'BATTRE', // review
   'replay.beatScore': 'Battre {score}', // review
   'replay.daily': 'JOUR N° {n}', // review
