@@ -705,6 +705,7 @@ export const tr: Catalog = {
   // ── CAMPAIGN A ──
   // ── end CAMPAIGN A ──
   // ── CAMPAIGN B ──
+  'camp.boss': 'PATRON', // review
   // ── end CAMPAIGN B ──
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──

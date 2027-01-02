@@ -705,6 +705,7 @@ export const ja: Catalog = {
   // ── CAMPAIGN A ──
   // ── end CAMPAIGN A ──
   // ── CAMPAIGN B ──
+  'camp.boss': 'ボス', // review
   // ── end CAMPAIGN B ──
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──

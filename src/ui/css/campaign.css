@@ -1,19 +1,67 @@
-/* Campaign (docs/tech/CAMPAIGN.md §2). OWNER: package B. P0 skeleton: just enough layout for the frozen DOM. */
-.screen.campaign-layer { background: rgba(10, 6, 4, 0.95); justify-content: safe center; overflow-y: auto; touch-action: pan-y; z-index: 5; gap: 12px; }
-.camp-head { display: flex; align-items: flex-end; gap: 16px; }
-.camp-path, .camp-maps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
-.camp-node { min-width: 44px; min-height: 44px; }
-.camp-node.on { border-color: var(--orange); }
-.camp-node.locked, .camp-map.locked { opacity: 0.45; }
-.camp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 4em; }
-.camp-goal.met { color: var(--good, #7dffb0); }
+/* Campaign, entry-chunk rules (docs/tech/CAMPAIGN.md §2): icons, goal chips, result block, start screen. The mission
+   select screen's rules are in campaignLayer.css (loaded with its chunk). OWNER: package B. */
+.gi { width: 1em; height: 1em; flex: none; vertical-align: -0.125em; }
 
-.mission-chips { display: flex; gap: 6px; align-self: center; margin-top: 4px; }
-.goal-chip { padding: 2px 8px; border: 1px solid var(--faint); background: rgba(14, 10, 7, 0.78); font-size: 12px; }
+.mission-chips { display: flex; gap: 6px; justify-content: center; white-space: nowrap; }
+.mission-chips.hidden { display: none; }
+.goal-chip { display: flex; align-items: center; gap: 5px; padding: 3px 8px; border: 1px solid var(--faint); background: rgba(14, 10, 7, 0.82); font: 700 13px/1.2 var(--mono); }
+.goal-chip .gc-ico { display: flex; font-size: 15px; }
+.goal-chip small { font-size: 10px; color: var(--dim); }
 .goal-chip[data-state='met'] { border-color: #7dffb0; color: #7dffb0; }
 .goal-chip[data-state='lost'] { border-color: #ff3b30; color: #ff6a60; }
+.build:not(:has(.card:not(.locked))) { display: none; }
 
-.mission-result { display: flex; flex-direction: column; align-items: center; gap: 4px; }
-.mr-stars { font-size: 28px; color: var(--orange-hi, #ffc46b); letter-spacing: 0.1em; }
+.campaign-button { justify-content: center; white-space: nowrap; }
+.screen .start-row .campaign-button { font-size: 16px; padding-left: 22px; padding-right: 22px; }
+.screen .campaign-button.pulse { animation: camppulse 1.6s ease-in-out infinite; }
+@keyframes camppulse { 50% { box-shadow: 0 0 22px 3px rgba(255, 138, 31, 0.65); } }
+
+/* result (§2.4): stars stamp in above the buttons; the stats grid and score card give way */
+.screen.over.mission .statgrid, .screen.over.mission .slot[data-slot='score'] { display: none; }
+.screen.over.mission .slot[data-slot='rewards'] { order: 1; }
+.screen.over.mission .btns { order: 2; }
+.screen.over.mission.won [data-testid='retry-button'] { background: transparent; color: var(--orange-hi); }
+.mission-result { display: flex; flex-direction: column; align-items: center; gap: 6px; }
+.mission-result.hidden { display: none; }
+.mr-stars { display: flex; gap: 10px; font-size: 64px; line-height: 1; }
+.mr-stars i { position: relative; display: flex; color: rgba(255, 255, 255, 0.14); }
+.mr-stars i:nth-child(2) { transform: translateY(-8px); }
+.mr-stars i.on { color: var(--orange-hi); filter: drop-shadow(0 0 14px rgba(255, 138, 31, 0.8)); }
+.mr-goal { display: grid; grid-template-columns: 24px 64px 56px 20px; align-items: center; gap: 8px; font: 700 18px/1.2 var(--mono); }
+.mr-goal small { font-size: 12px; color: var(--dim); }
+.mr-goal em { font-style: normal; }
 .mr-goal.met { color: #7dffb0; }
 .mr-goal.lost { color: #ff6a60; }
+.mr-cores { font-size: 18px; color: var(--orange-hi); }
+.screen.over:has(.rewards-cores:not(.hidden)) .mr-cores { display: none; }
+.mr-unlocked { font: 700 12px var(--mono); letter-spacing: 0.3em; color: #7dffb0; }
+.mr-maps { display: flex; gap: 8px; }
+.mr-map { min-width: 88px; padding: 22px 6px 6px; text-align: center; border: 1px solid var(--orange); font: 700 12px var(--mono); color: #fff; text-shadow: 0 1px 3px #000; }
+.map-mirror { --sw: linear-gradient(160deg, #4f9fd0, #ece6d8 50%, #2fa39a); }
+.map-terraces { --sw: linear-gradient(160deg, #ffd9a8, #76b052 50%, #2aa6a0); }
+.map-veinfall { --sw: linear-gradient(160deg, #ff9e6a, #7a3424 55%, #ffb43c); }
+.mr-map { background: var(--sw); }
+
+.mission-result.animate .mr-stars i.on svg { animation: stamp 0.45s cubic-bezier(0.2, 1.4, 0.4, 1) both; animation-delay: calc(0.2s + var(--i) * 0.4s); }
+.mission-result.animate .mr-stars i.on::after { content: ''; position: absolute; inset: 0; border: 3px solid var(--orange-hi); border-radius: 50%; opacity: 0;
+  animation: burst 0.5s ease-out both; animation-delay: calc(0.4s + var(--i) * 0.4s); pointer-events: none; }
+.mission-result.animate .mr-goal { animation: rise 0.3s ease-out both; animation-delay: calc(1.4s + var(--i) * 0.15s); }
+.mission-result.animate .mr-map { animation: rise 0.4s ease-out both; animation-delay: calc(1.8s + var(--i) * 0.15s); }
+@keyframes stamp { from { transform: scale(2.8) rotate(-25deg); opacity: 0; } to { transform: none; opacity: 1; } }
+@keyframes burst { from { transform: scale(0.6); opacity: 0.9; } to { transform: scale(1.9); opacity: 0; } }
+@keyframes rise { from { transform: translateY(14px); opacity: 0; } to { transform: none; opacity: 1; } }
+
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .mission-chips { position: absolute; top: calc(100% + 4px); left: 0; }
+  .tc:has(.mech-flood.on) .mission-chips { top: calc(100% + 34px); }
+}
+@media (pointer: coarse) and (orientation: landscape) and (max-height: 520px) {
+  .mission-chips { position: absolute; top: calc(100% + 46px); left: 50%; transform: translateX(-50%); }
+  .tc:has(.mech-flood.on) .mission-chips { top: calc(100% + 74px); }
+  .mr-stars { font-size: 44px; }
+  .mr-goal { font-size: 14px; }
+}
+@media (prefers-reduced-motion: reduce) {
+  .screen .campaign-button.pulse, .mission-result.animate * , .mission-result.animate *::after { animation: none; }
+}
+html[data-deck] .goal-chip small, html[data-deck] .goal-chip b { font-size: 11.5px; }

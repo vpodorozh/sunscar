@@ -6,7 +6,9 @@ import { formatNumber, t } from './i18n';
 import type { Medal } from '../app/bus';
 import type { LastRunData } from '../app/slices/lastRun';
 import type { DifficultyId, LengthId, MapId, MutatorId } from '../sim/ids';
-import { el } from './dom';
+import { el, elHtml } from './dom';
+import { CAMPAIGN_MAPS } from '../app/arsenal';
+import { icon } from './icons/goals';
 import { MedalBadge } from './medals';
 import './css/select.css';
 
@@ -44,6 +46,8 @@ export class SelectStrip {
   private readonly panel: HTMLElement;
   private readonly backdrop: HTMLElement;
   private readonly note: HTMLElement;
+  /** CAMPAIGN §2.1: the `+3` lock chip at the end of the MAP row while the reward maps are locked. */
+  private readonly teaser: HTMLButtonElement;
 
   constructor(private readonly o: SelectStripOptions) {
     this.value = { ...o.value, mutators: [...o.value.mutators] };
@@ -54,6 +58,12 @@ export class SelectStrip {
       this.row('length', t('select.length'), o.lengths),
       this.row('difficulty', t('select.difficulty'), o.difficulties),
     );
+    // outside the segment group: not a radio, and LB / RB cycling never lands on it
+    this.teaser = elHtml('button', { type: 'button', class: 'sel-teaser', 'data-testid': 'map-teaser', 'aria-label': `${t('camp.title')} +${CAMPAIGN_MAPS.length} ${t('camp.locked')}` },
+      `${icon('lock')}<b>+${CAMPAIGN_MAPS.length}</b>`);
+    this.teaser.addEventListener('click', () => document.querySelector<HTMLButtonElement>('[data-testid="campaign-button"]')?.click());
+    this.teaser.addEventListener('keydown', (e) => { if (e.key === ' ' || e.key === 'Enter') e.stopPropagation(); });
+    grid.querySelector('.sel-map')!.append(this.teaser);
 
     this.disclosure = el('button', {
       class: 'sel-disc', type: 'button', 'data-testid': 'select-mutators', 'aria-expanded': 'false', 'aria-controls': 'sel-mut-panel',
@@ -106,6 +116,9 @@ export class SelectStrip {
       if (!this.rows[key].some((b) => b.tabIndex === 0) && this.rows[key][0]) this.rows[key][0].tabIndex = 0;
     }
     for (const b of this.rows.map) b.hidden = this.o.isMapAvailable ? !this.o.isMapAvailable(b.dataset.id as MapId) : false;
+    this.teaser.hidden = !this.o.isMapAvailable || CAMPAIGN_MAPS.every((id) => this.o.isMapAvailable!(id));
+    // a long MAP row gets a wider strip (one line on desktop and Deck, two lines of five on phone portrait)
+    this.root.classList.toggle('wide', this.rows.map.filter((b) => !b.hidden).length > 7);
     for (const { diff, badge } of this.badges) {
       badge.setTestId(`medal-${v.map}-${v.length}-${diff}`);
       badge.set(this.o.medal(v.map, v.length, diff));

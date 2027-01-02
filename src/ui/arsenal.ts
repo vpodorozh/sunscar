@@ -12,6 +12,7 @@ import type { ArsenalResult } from '../app/arsenal';
 import type { Medal } from '../app/bus';
 import type { ArsenalData } from '../app/slices/arsenal';
 import { el, elHtml, esc } from './dom';
+import { icon } from './icons/goals';
 import './css/arsenal.css';
 
 export type ArsenalTab = 'perks' | 'feats' | 'medals' | 'style';
@@ -266,13 +267,15 @@ export class ArsenalView {
       const p = FX_PALETTES[id];
       const have = this.d.isUnlocked(id);
       const on = l.palette === id;
-      const state = on ? 'on' : have ? 'owned' : l.cores >= p.price ? 'afford' : 'locked';
+      // CAMPAIGN §1.4: earned palettes show a lock until granted (never for sale)
+      const earn = !have && !!p.granted;
+      const state = on ? 'on' : have ? 'owned' : !earn && l.cores >= p.price ? 'afford' : 'locked';
       const sw = `linear-gradient(90deg, ${cssHex(p.fire[1])} 0%, ${cssHex(p.fireball[1])} 30%, ${cssHex(p.spark[0])} 55%, ${cssHex(p.ring)} 75%, ${cssHex(p.trail[1])} 100%)`;
-      const foot = on ? `<span class="ars-state">${t('arsenal.active')}</span>` : have ? `<span class="ars-state">${t('arsenal.select')}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
+      const foot = on ? `<span class="ars-state">${t('arsenal.active')}</span>` : have ? `<span class="ars-state">${t('arsenal.select')}</span>` : earn ? `<span class="ars-state">${icon('lock')} ${t('camp.locked')}</span>` : `<span class="ars-price">${price(p.price)}</span>`;
       const name = td(`palette.${id}`, p.name);
       const b = this.card(`palette-${id}`, `pal ${state}`, `<span class="ars-swatch" style="background:${sw}"></span><b>${name}</b>${foot}`,
-        () => this.act(`palette-${id}`, () => (have ? this.d.setPalette(id) : this.d.buyUnlock(id)), have),
-        `${t('arsenal.paletteLabel', { name })}. ${on ? t('arsenal.active') : have ? t('arsenal.select') : `${p.price} ${t('cores')}`}`);
+        () => (earn ? this.d.sound('deny') : this.act(`palette-${id}`, () => (have ? this.d.setPalette(id) : this.d.buyUnlock(id)), have)),
+        `${t('arsenal.paletteLabel', { name })}. ${on ? t('arsenal.active') : have ? t('arsenal.select') : earn ? t('camp.locked') : `${p.price} ${t('cores')}`}`);
       grid.append(b);
     }
     return [this.section(t('arsenal.tab.style')), grid];
