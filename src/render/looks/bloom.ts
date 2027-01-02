@@ -27,6 +27,8 @@ export const BLOOM: Look = {
   weather: { color: 0x8aa0d0, storm: 0x7a8ac0 },
   unitLift: [1.25, 1.2, 1.15],
   bossTint: [1.2, 1.25, 1.4],
+  // S2: a dark scene full of emissives blooms easily: gentler bloom, a lower per-pixel cap and an earlier shoulder
+  post: { bloomStrength: 0.7, bloomCap: 2.4, knee: 1.15, headroom: 2.2 },
   props: {
     rocks: 160, rockColor: 0x3a4666, rockBig: 1.3, ruins: false,
     flora: [

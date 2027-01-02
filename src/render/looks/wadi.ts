@@ -42,6 +42,8 @@ export const WADI_LOOK: Look = {
   sun: { color: 0xf0e2c8, elevation: 40, azimuth: -40, intensity: 2.3 },
   hemi: { sky: 0xa8bcc0, ground: 0x7a6448, intensity: 0.8 },
   weather: { color: 0xbfcac6, storm: 0xa8b6b2 },
+  // S2: storm + flood kept readable: less storm fog and a sun floor (the flood storms are the darkest scenes)
+  post: { stormFog: 0.45, stormSun: 1.7 },
   props: {
     rocks: 140, rockColor: 0x6e5e4c, rockBig: 1.2, ruins: false,
     flora: [

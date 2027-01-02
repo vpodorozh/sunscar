@@ -161,13 +161,13 @@ export function buildFortress(map: MapDef): Fortress {
   // walkway slabs toward the gate
   g.box(4, 0.6, 14, { x: 49.5, y: 8.5, color: SD });
 
-  const mat = glowMaterial({ glowIntensity: 2.2, roughness: 0.85, metalness: 0.08 });
+  const mat = glowMaterial({ glowIntensity: 2.2, roughness: 0.85, metalness: 0.08, gameplay: true });
   const body = new THREE.Mesh(g.build(), mat);
   body.castShadow = true;
   body.receiveShadow = true;
 
   // main gun
-  const gunMat = glowMaterial({ glowIntensity: 2.5, roughness: 0.5, metalness: 0.5 });
+  const gunMat = glowMaterial({ glowIntensity: 2.5, roughness: 0.5, metalness: 0.5, gameplay: true });
   const gh = new Geo();
   gh.wedge(3.6, 2.2, 1.4, 4.0, { y: -0.9, color: M });
   gh.box(4.2, 0.6, 1.6, { y: 0.2, z: -1.4, color: P.plate });

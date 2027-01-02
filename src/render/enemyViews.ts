@@ -11,6 +11,7 @@ import {
   ENEMY_SCALE, ENEMY_TINT, FLYER_ALTITUDE, enemyGeometry, leviathanSegmentGeometry, walkerLegGeometry, wingGeometry,
 } from './geometry/builders';
 import { glowMaterial } from './materials';
+import { HEAT_DECAY, HEAT_MAX, groupFlashK, hitFlashAmp } from './post/readability';
 import { ENEMY_MODELS } from './models/enemies';
 import { COLOSSUS_BAR_Y, COLOSSUS_CORE, COLOSSUS_SCALE } from './models/enemies/colossus';
 import type { EnemyModel, EnemyParts } from './models/types';
@@ -19,10 +20,13 @@ const modelOf = (type: EnemyType): EnemyModel | undefined => (ENEMY_MODELS as Pa
 
 const MAX_BOSSES = 8;
 const CORPSE_CAP = 32;
+/** Storm rim light: base rim × (1 + STORM_RIM), blended toward a cool white. */
+const STORM_RIM = 1.6;
+const STORM_RIM_COL = new THREE.Color(0.75, 0.85, 1.0);
 /** MAPS2 flood tumble duration (the sim stun is 1.2 s). */
 const SWEEP_T = 0.9;
 
-interface Fx { flash: number; squash: number; shieldHit: number; kb: number; kbAmt: number; yaw: number; seen: number; stunSpark: number }
+interface Fx { flash: number; heat: number; squash: number; shieldHit: number; kb: number; kbAmt: number; yaw: number; seen: number; stunSpark: number }
 interface Corpse { type: EnemyType; x: number; y: number; z: number; yaw: number; t: number; max: number }
 
 function instanced(geo: THREE.BufferGeometry, mat: THREE.Material, cap: number, shadow = true): { mesh: THREE.InstancedMesh; flash: THREE.InstancedBufferAttribute } {
@@ -94,9 +98,20 @@ export class EnemyViews {
   private counts: Record<string, number> = {};
   /** Extra instanced parts of phase-3 models (render/models/types.ts EnemyParts). */
   private extraParts = new Map<EnemyType, EnemyParts>();
+  /** Reduced-flash setting (fx/juice.ts setFlashScale): scales the per-instance hit flash. */
+  flashScale = 1;
+  /** Enemies flashing last frame, and this frame's count (group flash budget, groupFlashK). */
+  private flashingPrev = 0;
+  private flashing = 0;
+  /** Storm amount (eased) for the storm rim light. */
+  private storm = 0;
+  private readonly rimBase: THREE.Color;
+  private readonly rimU: { value: THREE.Color };
 
   constructor(scene: THREE.Scene) {
-    const mat = glowMaterial({ instanced: true, roughness: 0.6, metalness: 0.35, glowIntensity: 3.2, rim: 0xc0603a });
+    const mat = glowMaterial({ instanced: true, roughness: 0.6, metalness: 0.35, glowIntensity: 3.2, rim: 0xc0603a, gameplay: true });
+    this.rimU = mat.userData.u.uRim;
+    this.rimBase = this.rimU.value.clone();
     for (const type of ENEMY_TYPES) {
       const cap = ENEMIES[type].boss ? MAX_BOSSES : ENEMY_CAP + (type === 'walker' ? CORPSE_CAP : 0);
       const { mesh, flash } = instanced(enemyGeometry(type), mat, cap, !(type in FLYER_ALTITUDE));
@@ -152,13 +167,14 @@ export class EnemyViews {
     this.shields.renderOrder = 12;
     scene.add(this.shields);
 
-    const barMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, depthTest: false, transparent: true });
+    // health bars are HUD: never fogged (storm readability, release review #1 S2)
+    const barMat = new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, depthTest: false, transparent: true, fog: false });
     this.bars = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.32).translate(0.5, 0, 0), barMat, ENEMY_CAP);
     this.bars.setColorAt(0, new THREE.Color(1, 1, 1));
     this.bars.count = 0;
     this.bars.frustumCulled = false;
     this.bars.renderOrder = 30;
-    this.barBg = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ color: 0x120c0a, transparent: true, opacity: 0.75, depthTest: false }), ENEMY_CAP);
+    this.barBg = new THREE.InstancedMesh(new THREE.PlaneGeometry(1, 0.5), new THREE.MeshBasicMaterial({ color: 0x120c0a, transparent: true, opacity: 0.75, depthTest: false, fog: false }), ENEMY_CAP);
     this.barBg.count = 0;
     this.barBg.frustumCulled = false;
     this.barBg.renderOrder = 29;
@@ -167,14 +183,14 @@ export class EnemyViews {
 
   private fxOf(id: number): Fx {
     let f = this.fx.get(id);
-    if (!f) { f = { flash: 0, squash: 0, shieldHit: 0, kb: 0, kbAmt: 0, yaw: NaN, seen: 0, stunSpark: 0 }; this.fx.set(id, f); }
+    if (!f) { f = { flash: 0, heat: 0, squash: 0, shieldHit: 0, kb: 0, kbAmt: 0, yaw: NaN, seen: 0, stunSpark: 0 }; this.fx.set(id, f); }
     return f;
   }
 
   onHit(id: number, shield: boolean): void {
     const f = this.fxOf(id);
     if (shield) f.shieldHit = 0.15;
-    else { f.flash = 0.14; f.squash = 0.08; }
+    else { f.flash = 0.14; f.squash = 0.08; f.heat = Math.min(HEAT_MAX, f.heat + 1); }
   }
 
   onShieldBreak(id: number): void { const f = this.fxOf(id); f.flash = 0.2; f.shieldHit = 0; }
@@ -212,6 +228,11 @@ export class EnemyViews {
     const look = lookOf(mapOf(s));
     const bossTint = look.bossTint;
     const lift = look.unitLift; // MAPS2 night readability
+    const groupK = groupFlashK(this.flashingPrev) * this.flashScale;
+    this.flashing = 0;
+    // storm: a brighter, cooler fresnel rim lifts enemy silhouettes off the storm fog (release review #1 S2)
+    this.storm += ((s.storm ? 1 : 0) - this.storm) * Math.min(1, dt / 1.5);
+    this.rimU.value.copy(this.rimBase).multiplyScalar(1 + STORM_RIM * this.storm).lerp(STORM_RIM_COL, 0.35 * this.storm);
     const legF = this.legFlash.array as Float32Array;
     const wingF = this.wingFlash.array as Float32Array;
     const segF = this.segFlash.array as Float32Array;
@@ -232,6 +253,7 @@ export class EnemyViews {
       f.yaw += dy * Math.min(1, dt * (def.boss ? 3 : 10));
       // timers
       if (f.flash > 0) f.flash = Math.max(0, f.flash - dt);
+      if (f.heat > 0) f.heat = Math.max(0, f.heat - dt * HEAT_DECAY);
       if (f.squash > 0) f.squash = Math.max(0, f.squash - dt);
       if (f.shieldHit > 0) f.shieldHit = Math.max(0, f.shieldHit - dt);
       if (f.kb > 0) f.kb = Math.max(0, f.kb - dt);
@@ -271,7 +293,10 @@ export class EnemyViews {
       if (stunned && !def.boss) { this.q2.setFromAxisAngle(this.fwd, Math.sin(time * 40 + e.id) * 0.08); this.q.multiply(this.q2); }
       if (roll !== 0) { this.q2.setFromAxisAngle(this.fwd, roll); this.q.multiply(this.q2); }
       // the Sand Colossus is hit by everything at once: a soft flicker instead of a white-out
-      const flash = (f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0) * (e.type === 'colossus' ? 0.05 : 1);
+      // sustained fire fatigues the flash (hitFlashAmp): a group under every gun reads as hit, not as a white blob
+      // and a chain hit on a packed group shares one flash budget (groupFlashK)
+      if (f.flash > 0) this.flashing++;
+      const flash = (f.flash > 0 ? Math.min(1, f.flash / 0.08) : 0) * (e.type === 'colossus' ? 0.05 : hitFlashAmp(f.heat)) * groupK;
       this.col.setHex(ENEMY_TINT[e.type]);
       if (bossTint && def.boss) { this.col.r *= bossTint[0]; this.col.g *= bossTint[1]; this.col.b *= bossTint[2]; }
       if (lift) { this.col.r *= lift[0]; this.col.g *= lift[1]; this.col.b *= lift[2]; }
@@ -413,11 +438,13 @@ export class EnemyViews {
       this.sc.setScalar(scale * (1 + k * 0.08));
       this.m.compose(this.p, this.q, this.sc);
       this.col.setRGB(1, 0.6, 0.5);
-      const glow = 0.4 + k * 1.2 + Math.sin(time * 50) * 0.2;
+      // dying glow rides the flash channel: kept under the white-out level and on the flash budget (S2)
+      const glow = (0.3 + k * 0.7 + Math.sin(time * 50) * 0.15) * this.flashScale;
       this.put(c.type, this.m, this.col, glow);
       if (c.type === 'walker') legN = this.walkerLegs(c.x, c.y - k * 0.4, c.z, c.yaw, scale, 0, glow, legN, legF);
     }
 
+    this.flashingPrev = this.flashing;
     for (const [type, mesh] of this.meshes) {
       mesh.count = this.counts[type] ?? 0;
       mesh.instanceMatrix.needsUpdate = true;

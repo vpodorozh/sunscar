@@ -1,6 +1,42 @@
 // Patched MeshStandardMaterial: per-vertex albedo (vertex colours) + per-vertex glow mask + juice uniforms.
 import * as THREE from 'three';
 
+/**
+ * Share of the scene fog that gameplay objects (enemies, turrets, pads, the fortress) take, 0..1. world.ts eases it
+ * down while a storm runs so the field stays readable through storm fog (release review #1 S2); terrain, props and
+ * sky keep the full fog, so the storm still reads as a storm.
+ */
+export const GAMEPLAY_FOG = { value: 1 };
+/** Storm rim light on gameplay glow materials (fresnel, linear RGB); world.ts scales it with the storm. */
+export const STORM_RIM = { value: new THREE.Color(0, 0, 0) };
+
+const FOG_LIFT_FRAGMENT = /* glsl */ `
+#ifdef USE_FOG
+  #ifdef FOG_EXP2
+    float fogFactor = 1.0 - exp( - fogDensity * fogDensity * vFogDepth * vFogDepth );
+  #else
+    float fogFactor = smoothstep( fogNear, fogFar, vFogDepth );
+  #endif
+  gl_FragColor.rgb = mix( gl_FragColor.rgb, fogColor, fogFactor * uGameplayFog );
+#endif`;
+
+/** Patch a compiled shader so its fog follows GAMEPLAY_FOG (call from onBeforeCompile). */
+export function patchGameplayFog(shader: THREE.WebGLProgramParametersWithUniforms): void {
+  shader.uniforms.uGameplayFog = GAMEPLAY_FOG;
+  shader.fragmentShader = shader.fragmentShader
+    .replace('#include <common>', '#include <common>\nuniform float uGameplayFog;')
+    .replace('#include <fog_fragment>', FOG_LIFT_FRAGMENT);
+}
+
+/** Make a built-in material a gameplay object for fog purposes (chains any existing onBeforeCompile). */
+export function liftFromFog<T extends THREE.Material>(mat: T): T {
+  const prev = mat.onBeforeCompile.bind(mat);
+  const prevKey = mat.customProgramCacheKey.bind(mat);
+  mat.onBeforeCompile = (shader, r) => { prev(shader, r); patchGameplayFog(shader); };
+  mat.customProgramCacheKey = () => `${prevKey()}|gameplay-fog`;
+  return mat;
+}
+
 export interface GlowUniforms {
   uGlowColor: { value: THREE.Color };
   uGlowIntensity: { value: number };
@@ -30,6 +66,8 @@ export interface GlowOptions {
   transparent?: boolean;
   opacity?: number;
   rim?: number;
+  /** Gameplay object: fog follows GAMEPLAY_FOG (storm readability). */
+  gameplay?: boolean;
 }
 
 export type GlowMaterial = THREE.MeshStandardMaterial & { userData: { u: GlowUniforms } };
@@ -57,7 +95,8 @@ export function glowMaterial(o: GlowOptions = {}): GlowMaterial {
   };
   mat.userData.u = u;
   const instanced = !!o.instanced;
-  mat.customProgramCacheKey = () => (instanced ? 'glow-inst' : 'glow');
+  const gameplay = !!o.gameplay;
+  mat.customProgramCacheKey = () => (instanced ? 'glow-inst' : 'glow') + (gameplay ? '-gp' : '');
   mat.onBeforeCompile = (shader) => {
     Object.assign(shader.uniforms, u);
     shader.vertexShader = shader.vertexShader
@@ -105,6 +144,13 @@ totalEmissiveRadiance += vec3(1.0, 0.97, 0.9) * (uFlash + sweepBand * 3.0) + uFl
 totalEmissiveRadiance += uTint * (0.35 + vGlow);
 totalEmissiveRadiance += uRim * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 3.0);`,
       );
+    if (gameplay) {
+      patchGameplayFog(shader);
+      shader.uniforms.uStormRim = STORM_RIM;
+      shader.fragmentShader = shader.fragmentShader
+        .replace('uniform vec3 uRim;', 'uniform vec3 uRim;\nuniform vec3 uStormRim;')
+        .replace('#include <lights_fragment_end>', '#include <lights_fragment_end>\ntotalEmissiveRadiance += uStormRim * pow(1.0 - saturate(dot(normal, normalize(vViewPosition))), 2.0);');
+    }
   };
   return mat;
 }

@@ -14,6 +14,16 @@ import type { GameState, LaneId, MapDef, MapId } from '../sim/types';
 import { buildFlora, updateWind } from './flora';
 import { buildMapFx, type MapFxView } from './mapFx';
 import { buildWater, type WaterMesh } from './water';
+import { GAMEPLAY_FOG, STORM_RIM } from './materials';
+import { postOf } from './post/readability';
+
+/**
+ * Storm readability (release review #1 S2): share of the storm fog gameplay objects keep at full storm (materials.ts
+ * GAMEPLAY_FOG). Terrain, props and sky keep all of it.
+ */
+export const STORM_GAMEPLAY_FOG = 0.3;
+/** Cool fresnel rim on turrets, enemies and the fortress at full storm (linear RGB; materials.ts STORM_RIM). */
+const STORM_RIM_COLOR = new THREE.Color(0.26, 0.3, 0.36);
 
 export interface World {
   scene: THREE.Scene;
@@ -105,6 +115,7 @@ export function buildWorld(map: MapDef, opts: WorldOpts = {}): World {
   FOG_COLOR.setHex(look0.fog);
   FOG_STORM_COLOR.setHex(look0.fogStorm);
   const scene = new THREE.Scene();
+  scene.userData.post = look0.post; // renderer.ts: per-map bloom / exposure / highlight shoulder
   scene.background = new THREE.Color(look0.fog);
   const fog = new THREE.FogExp2(look0.fog, FOG_CLEAR);
   scene.fog = fog;
@@ -167,6 +178,7 @@ export function buildWorld(map: MapDef, opts: WorldOpts = {}): World {
     applySkyLook(sky, look, d);
     weather.setColors(look.weather.color, look.weather.storm);
     world.sunIntensity = look.sun.intensity ?? 3.0;
+    scene.userData.post = look.post;
   };
   const areas = new Map<string, StormArea | null>();
   let current: MapDef = map;
@@ -200,6 +212,14 @@ export function buildWorld(map: MapDef, opts: WorldOpts = {}): World {
     },
     update(s, dt, time) {
       const storm = s.storm ? 1 : 0;
+      // storm readability: main.ts has set this frame's storm fog and sun; ease the fog back by the look's stormFog,
+      // hold the sun at its floor, and lift gameplay objects out of what fog is left
+      const post = postOf(lookOf(current).post);
+      const sk = weather.stormAmount;
+      fog.density = FOG_CLEAR + (fog.density - FOG_CLEAR) * (1 - (1 - post.stormFog) * sk);
+      if (post.stormSun > 0) sun.intensity = Math.max(sun.intensity, Math.min(world.sunIntensity, post.stormSun));
+      GAMEPLAY_FOG.value = 1 - (1 - STORM_GAMEPLAY_FOG) * sk;
+      STORM_RIM.value.copy(STORM_RIM_COLOR).multiplyScalar(sk);
       updateWind(time, storm, opts.reducedMotion ? 0.25 : 1);
       if (water) water.userData.u.uTime.value = time;
       mapFx?.sync(s, dt, time);

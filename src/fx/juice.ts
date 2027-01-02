@@ -71,6 +71,23 @@ function palettePresets(pal: FxPalette): PalettePresets {
   return p;
 }
 
+/**
+ * Brightness budget (release review #1 S2): the additive load (live sparks + beam segments) above LOAD_FROM ramps the
+ * effects load 0 → 1 over LOAD_SPAN. The load dims additive particles and beams (down to 1 − LOAD_DIM) and eases the
+ * bloom / exposure / highlight shoulder in the renderer (PostUniforms.uLoad, render/post/readability.ts).
+ */
+export const LOAD_FROM = 350;
+export const LOAD_SPAN = 1400;
+export const LOAD_DIM = 0.4;
+/** Reduced flashes: extra load floor and additive gain. */
+const REDUCED_LOAD = 0.35;
+const REDUCED_GAIN = 0.8;
+
+/** Target load for an additive count (pure; unit-tested). */
+export function fxLoad(additive: number): number {
+  return Math.min(1, Math.max(0, (additive - LOAD_FROM) / LOAD_SPAN));
+}
+
 const SMALL: Partial<Record<EnemyType, true>> = { scuttler: true, raider: true, shieldbearer: true, flitwing: true };
 
 interface Tracer { ax: number; ay: number; az: number; bx: number; by: number; bz: number; len: number; dist: number; head: number; speed: number; w: number; r: number; g: number; b: number }
@@ -131,6 +148,8 @@ export class Juice {
   private desat = 0;
   private edge = new THREE.Color(0, 0, 0);
   private stunSpark = 0;
+  /** Smoothed effects load 0..1 (brightness budget). */
+  private load = 0;
   private frameBudget = { spark: 0, smoke: 0, debris: 0, lights: 0, tracers: 0 };
   private readonly budget: JuiceBudget;
   private readonly baseLimits = { sparks: 0, smoke: 0, debris: 0 };
@@ -203,6 +222,9 @@ export class Juice {
     this.flashScale = k;
     this.lights.scale = k;
   }
+
+  /** Smoothed effects load 0..1 (brightness budget, tests and the debug overlay). */
+  get fxLoad(): number { return this.load; }
 
   get active(): number { return this.particles.count + this.smoke.count + this.debris.active; }
 
@@ -829,8 +851,18 @@ export class Juice {
     this.damage = Math.max(0, this.damage - dt / 0.6 * 0.5);
     this.desat = Math.max(0, this.desat - dt / 0.3 * 0.4);
     this.edge.multiplyScalar(Math.exp(-3 * dt));
+    // ---- brightness budget ----
+    const target = fxLoad(p.count + this.beams.count * 2);
+    this.load += (target - this.load) * Math.min(1, dt * (target > this.load ? 4 : 1.2));
+    const reduced = this.flashScale < 1;
+    const gain = (1 - LOAD_DIM * this.load) * (reduced ? REDUCED_GAIN : 1);
+    p.gain = gain;
+    this.beams.gain = gain;
+    // per-enemy hit flashes: the flash setting, and the same budget (a packed column under fire stays readable)
+    this.d.enemies.flashScale = this.flashScale * (1 - LOAD_DIM * this.load);
     const post = this.d.post;
     if (post) {
+      post.uLoad.value = Math.min(1, this.load + (reduced ? REDUCED_LOAD : 0));
       post.uTime.value = time;
       post.uFlash.value.copy(this.flash);
       // chromatic aberration and the edge glow are flashes: reduced with the flash setting

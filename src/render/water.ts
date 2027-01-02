@@ -166,7 +166,7 @@ export function buildWater(look: Look, lowQuality = false): WaterMesh | null {
         float foam = clamp(foamLine * 0.8 + crest * (0.7 + 0.3 * vnoise(p * 2.0 + uTime * 3.0)), 0.0, 1.0);
         col = mix(col, uFoam, foam);
         float alpha = mix(0.86, 0.55, smoothstep(0.5, 1.0, vShore)) * reveal;
-        alpha = mix(alpha, 0.94, uSilt);
+        alpha = mix(alpha, 0.8, uSilt); // silted flood water: murky, but the bed (and its lane) still shows through
         alpha = max(alpha, foam * 0.9) * smoothstep(0.0, 0.25, uFill);
         // ragged soft outer edge (no hard polygon outline)
         float edge = 0.9 + 0.1 * vnoise(p * 0.9 + 7.0);
