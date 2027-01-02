@@ -51,6 +51,9 @@ test('works offline after one visit', async ({ page, context }) => {
   await waitReady(page);
   await page.getByTestId('start-button').click();
   await expect.poll(() => page.evaluate(() => window.__game.getState().phase)).not.toBe('menu');
+  // 1.3.0: the player guide is precached and opens offline too (Settings → GUIDE)
+  await page.goto('/guide.html');
+  await expect(page.getByRole('heading', { level: 1 })).toHaveText('SUNSCAR player guide');
   await context.setOffline(false);
   expect(errs.filter((e) => !/Failed to load resource|net::ERR_INTERNET_DISCONNECTED/.test(e))).toEqual([]);
 });
@@ -120,6 +123,8 @@ test.describe('deploys under /sunscar/', () => {
     writeFileSync(join(dirs.v2, 'sw.js'), stamped);
     const html = readFileSync(join(dirs.v2, 'index.html'), 'utf8');
     writeFileSync(join(dirs.v2, 'index.html'), html.replace('<head>', `<head><meta name="e2e-build" content="${NEXT_BUILD}">`));
+    const guide = readFileSync(join(dirs.v2, 'guide.html'), 'utf8');
+    writeFileSync(join(dirs.v2, 'guide.html'), guide.replace('<head>', `<head><meta name="e2e-build" content="${NEXT_BUILD}">`));
     writeFileSync(join(dirs.kill, 'sw-kill.json'), '{ "kill": true }\n');
     served = dirs.v1;
     server = createServer((req, res) => {
@@ -182,6 +187,9 @@ test.describe('deploys under /sunscar/', () => {
     await page.context().setOffline(true);
     await page.reload();
     await waitReady(page);
+    await expect(page.locator('meta[name=e2e-build]')).toHaveAttribute('content', NEXT_BUILD);
+    // the precached guide updated with the build
+    await page.goto(`${APP}guide.html`);
     await expect(page.locator('meta[name=e2e-build]')).toHaveAttribute('content', NEXT_BUILD);
     await page.context().setOffline(false);
     expect(errs).toEqual([]);
