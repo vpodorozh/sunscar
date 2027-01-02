@@ -107,7 +107,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.......9...6...', low: '....7.......7..5', high: '3.3.4.3.3.3.4.35',
     bass: '0...0...4...6.4.', arp: '0242134235343524',
     motif: '4---5-4-2-------1-2-4-5-7-------', motifB: '7---9-7-5---4-2-4---2-1-0-------',
-    pad: 'tri', bassTone: 'sine', arpTone: 'glass', lead: 'whistle', trim: -3.5, lift: 3.2, kit: 'frame',
+    pad: 'tri', bassTone: 'sine', arpTone: 'glass', lead: 'whistle', trim: -4.2, lift: 3.2, kit: 'frame',
   },
   // Emerald Terraces (package C): G lydian in 6/8, warm late afternoon by the springs. Dripping bell arpeggio, a low
   // rolling bass and a breathy flute; the raised fourth keeps it floating
@@ -116,7 +116,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.....6.....', low: '...5.....5.4', high: '3..3..3..3.3',
     bass: '0..0..4..2..', arp: '024202135313',
     motif: '4--5-64--3-2------------', motifB: '7--6-54--3-4--2-1-0-----',
-    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'flute', trim: -3, lift: 3, kit: 'frame', leadOct: -1,
+    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'flute', trim: -4.5, lift: 3, kit: 'frame', leadOct: -1,
   },
   // Veinfall (package D): C# phrygian in 7/8 at a walking pace, golden-hour canyon: frame drums, low oud answering a
   // plucked kanun that climbs like a seam in the rock

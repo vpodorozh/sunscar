@@ -64,7 +64,7 @@ window.renderClip = async (map, kind) => {
 };
 `;
 
-const MAPS = ['scar', 'glasspan', 'twinmaw', 'mirage', 'wadi', 'nightbloom', 'gen'];
+const MAPS = ['scar', 'glasspan', 'twinmaw', 'mirage', 'wadi', 'nightbloom', 'mirror', 'terraces', 'veinfall', 'gen'];
 
 async function bundle(): Promise<string> {
   const out = await build({
