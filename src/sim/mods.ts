@@ -7,6 +7,7 @@
 import { FINAL_WAVE, SELL_REFUND, START_CORE } from './constants';
 import { applyOpRule } from './data/operations';
 import { applyDifficulty, applyLength } from './difficulty';
+import { applyMission } from './mission';
 import { applyMutators } from './mutators';
 import { applyPerks } from './perks';
 import type { GameConfig, GameState, RunMods } from './types';
@@ -40,14 +41,15 @@ export function identityMods(): RunMods {
   };
 }
 
-/** Pure and deterministic: same config → same mods. Order is fixed: length, difficulty, mutators, perks. */
+/** Pure and deterministic: same config → same mods. Order is fixed: length, difficulty, mutators, perks, rule, mission. */
 export function buildMods(c: GameConfig): RunMods {
   const m = identityMods();
   applyLength(m, c.length);
   applyDifficulty(m, c.difficulty);
   applyMutators(m, c.mutators ?? []);
-  if (c.difficulty !== 'scorched') applyPerks(m, c.perks ?? []);
+  if (c.difficulty !== 'scorched' && c.mission === undefined) applyPerks(m, c.perks ?? []); // mission: perks are off (CAMPAIGN §1.1)
   applyOpRule(m, c.rule);
+  if (c.mission !== undefined) applyMission(m, c); // mission: finalWave = waves.length, then the mission's ops
   return m;
 }
 

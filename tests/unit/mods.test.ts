@@ -1,7 +1,7 @@
 // P2-A RunMods contract: identity values, determinism, serialisation (incl. phase-1 saves) and the wave log.
 import { describe, expect, it } from 'vitest';
 import { FINAL_WAVE, SELL_REFUND, START_CORE } from '../../src/sim/constants';
-import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MUTATOR_IDS, PERK_IDS, isMutatorId } from '../../src/sim/ids';
+import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, MISSION_IDS, MUTATOR_IDS, PERK_IDS, isMutatorId } from '../../src/sim/ids';
 import { buildMods, identityMods } from '../../src/sim/mods';
 import { deserialize, serialize } from '../../src/sim/serialize';
 import { createGame } from '../../src/sim/state';
@@ -41,7 +41,8 @@ describe('RunMods identity', () => {
 
 describe('id lists (append-only run-code order)', () => {
   it('pinned order', () => {
-    expect(MAP_IDS).toEqual(['scar', 'glasspan', 'twinmaw', 'gen', 'mirage', 'wadi', 'nightbloom']);
+    expect(MAP_IDS).toEqual(['scar', 'glasspan', 'twinmaw', 'gen', 'mirage', 'wadi', 'nightbloom', 'mirror', 'terraces', 'veinfall']);
+    expect(MISSION_IDS).toEqual(['m01', 'm02', 'm03', 'm04', 'm05', 's01', 'm06', 'm07', 'm08', 'm09']); // CAMPAIGN: replay-link index
     expect(LENGTH_IDS).toEqual(['skirmish', 'siege']);
     expect(DIFFICULTY_IDS).toEqual(['recruit', 'veteran', 'scorched']);
     expect(MUTATOR_IDS).toEqual(['swarm', 'glass', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock']);

@@ -4,6 +4,7 @@
 // leak hook reads `s.fort` directly.
 import { FORT, FORT_TRACKS, type FortTrack } from './data/fortress';
 import { ENEMIES } from './data/enemies';
+import { MISSIONS } from './data/missions';
 import { applyDamage, applyStun } from './damage';
 import { trySpend } from './economy';
 import { emit } from './events';
@@ -15,6 +16,8 @@ import type { Enemy, FailReason, FortState, GameState, Result } from './types';
 const OK: Result = { ok: true };
 const fail = (reason: FailReason): Result => ({ ok: false, reason });
 const active = (s: GameState) => s.phase === 'countdown' || s.phase === 'playing';
+/** mission: Fortress Works switched off by the run's mission (MissionDef.fort false). */
+const fortOff = (s: GameState): boolean => s.config.mission !== undefined && MISSIONS[s.config.mission]?.fort === false;
 
 /** 1 + cap × (1 − r^n): the saturating curve of every permanent track. */
 export function curve(c: { readonly cap: number; readonly r: number }, n: number): number {
@@ -95,6 +98,7 @@ function gate0(s: GameState): { x: number; z: number } {
 /** Convert Solite into one Oasite crystal. */
 export function forge(s: GameState): Result {
   if (!active(s)) return fail('phase');
+  if (fortOff(s)) return fail('disabled'); // mission: fort false
   const price = forgePrice(s);
   if (!trySpend(s, price)) return fail('money');
   const f = (s.fort ??= newFort());
@@ -108,6 +112,7 @@ export function forge(s: GameState): Result {
 /** Buy the next tier / plates / charge of a card with Oasite. */
 export function fortify(s: GameState, t: FortTrack): Result {
   if (!active(s)) return fail('phase');
+  if (fortOff(s)) return fail('disabled'); // mission: fort false
   if (!(FORT_TRACKS as readonly string[]).includes(t)) return fail('invalid');
   const c = trackCost(s, t);
   if (!c.ok) return c;
@@ -146,6 +151,7 @@ export function fortify(s: GameState, t: FortTrack): Result {
 /** Spend the held Green Flash charge: the shockwave lands after FORT.flash.delay. */
 export function fireFlash(s: GameState): Result {
   if (!active(s)) return fail('phase');
+  if (fortOff(s)) return fail('disabled'); // mission: fort false
   const f = s.fort;
   if (!f || f.charge <= 0) return fail('invalid');
   if (f.flashCd > 0 || f.flashT >= 0) return fail('cooldown');
@@ -154,6 +160,20 @@ export function fireFlash(s: GameState): Result {
   const g = gate0(s);
   emit(s, { t: 'fort', k: 'flashCast', a: FORT.flash.delay, b: 0, x: g.x, z: g.z });
   return OK;
+}
+
+/**
+ * mission: install Fortress Works at the start of a run (MissionDef.fortSeed, CAMPAIGN §4.3): `battery` wall-gun tiers
+ * and `plating` plates (capped), silently (no event, no Oasite, no Solite). Creates s.fort when absent.
+ */
+export function seedFort(s: GameState, patch: { battery?: number; plating?: number }): void {
+  const f = (s.fort ??= newFort());
+  const b = FORT.battery;
+  for (let i = 0; i < Math.max(0, Math.floor(patch.battery ?? 0)); i++) {
+    const tier = ++f.battery;
+    if (tier <= b.guns) f.gunCd[tier - 1] = (tier - 1) / (b.rate * b.guns); // staggered, as fortify does
+  }
+  if (patch.plating) f.plating = Math.min(platingCap(s), f.plating + Math.max(0, Math.floor(patch.plating)));
 }
 
 function landFlash(s: GameState, f: FortState): void {

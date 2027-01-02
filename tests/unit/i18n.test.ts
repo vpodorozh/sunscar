@@ -11,7 +11,7 @@ import { OP_RULES } from '../../src/sim/data/operations';
 import { PERKS } from '../../src/sim/data/perks';
 import { TURRETS } from '../../src/sim/data/turrets';
 import { COMBO_CALLOUTS } from '../../src/sim/constants';
-import { getMap } from '../../src/sim/map';
+import { getMap, isMapRegistered } from '../../src/sim/map';
 import { GEN_LABEL, genCode } from '../../src/sim/mapgen';
 import { mapName } from '../../src/ui/names';
 import { MAP_IDS } from '../../src/sim/ids';
@@ -51,7 +51,8 @@ describe('catalogues', () => {
     }
     for (const [k, d] of Object.entries(ENEMIES)) want[`enemy.${k}`] = d.name;
     // Generated maps (P4-F) are named in the UI from the seed: 'UNCHARTED' is the sim's name prefix (GEN_LABEL).
-    for (const id of MAP_IDS) want[`map.${id}`] = id === 'gen' ? GEN_LABEL : getMap(id).name;
+    // CAMPAIGN: a reward map not registered yet (packages C / D add it) has no MapDef to mirror; its catalogue name is checked below
+    for (const id of MAP_IDS) if (id === 'gen' || isMapRegistered(id)) want[`map.${id}`] = id === 'gen' ? GEN_LABEL : getMap(id).name;
     for (const id of BOON_IDS) { want[`boon.${id}.name`] = BOONS[id].name; if (id !== 'warchest') want[`boon.${id}.line`] = BOONS[id].line; }
     for (const f of FEATS) { want[`feat.${f.id}.name`] = f.name; want[`feat.${f.id}.desc`] = f.desc; }
     for (const [k, d] of Object.entries(PERKS)) { want[`perk.${k}.name`] = d.name; want[`perk.${k}.desc`] = d.effect; }
@@ -62,6 +63,11 @@ describe('catalogues', () => {
     for (const c of Object.values(COMBO_CALLOUTS)) want[`callout.${c}`] = c;
     const have = en as Record<string, string>;
     expect(Object.fromEntries(Object.keys(want).map((k) => [k, have[k]]))).toEqual(want);
+  });
+
+  it('CAMPAIGN: reward-map names (the MapDefs of packages C / D must match them)', () => {
+    expect([en['map.mirror'], en['map.terraces'], en['map.veinfall']]).toEqual(['MIRROR FLATS', 'EMERALD TERRACES', 'VEINFALL']);
+    for (const id of ['mirror', 'terraces', 'veinfall'] as const) if (isMapRegistered(id)) expect(getMap(id).name).toBe(en[`map.${id}`]);
   });
 });
 

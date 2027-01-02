@@ -3,9 +3,12 @@
 import type * as THREE from 'three';
 import type { GameState, MapDef } from '../../sim/types';
 import type { WaterMesh } from '../water';
+import { buildBeamView } from './beam';
 import { buildFloodView } from './flood';
 import { buildGatesView } from './gates';
 import { buildGroveView } from './grove';
+import { buildVeinsView } from './veins';
+import { buildVentsView } from './vents';
 
 export interface MapFxView {
   object: THREE.Object3D;
@@ -25,6 +28,9 @@ export function buildMapFx(map: MapDef, ctx: MapFxContext): MapFxView | null {
     case 'grove': return buildGroveView(map, ctx);
     case 'flood': return buildFloodView(map, ctx);
     case 'gates': return buildGatesView(map, ctx);
+    case 'beam': return buildBeamView(map, ctx); // CAMPAIGN (package C)
+    case 'vents': return buildVentsView(map, ctx); // CAMPAIGN (package C)
+    case 'veins': return buildVeinsView(map, ctx); // CAMPAIGN (package D)
     default: return null;
   }
 }

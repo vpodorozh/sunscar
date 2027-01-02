@@ -1,5 +1,5 @@
 // URL parameter parsing (PLAN §3.1). Pure: no DOM access.
-import { MUTATOR_IDS, isDifficultyId, isLengthId, isMapId, isMutatorId, type DifficultyId, type LengthId, type MapId, type MutatorId } from '../sim/ids';
+import { MUTATOR_IDS, isDifficultyId, isLengthId, isMapId, isMissionId, isMutatorId, type DifficultyId, type LengthId, type MapId, type MissionId, type MutatorId } from '../sim/ids';
 
 export interface Params {
   seed: number;
@@ -40,6 +40,8 @@ export interface Params {
   mapSeed?: number | null;
   /** ST-0 `?deck`: take the Steam Deck code path in a browser (tests; STEAM.md §5). */
   deck: boolean;
+  /** CAMPAIGN §5.3 `?mission=m01`: that mission goes into the 'challenge' layer (links, tests). null = absent / invalid. */
+  mission: MissionId | null;
 }
 
 export type QualityOverride = 'desktop' | 'mobile-high' | 'mobile-low';
@@ -129,5 +131,6 @@ export function parseParams(search: string, fallbackSeed: () => number = randomS
     code: runCode(q),
     mapSeed: ((v) => (v !== null && v >= 0 && v <= 0xffffffff ? v : null))(int(q, 'mapseed')),
     deck: flag(q, 'deck'),
+    mission: ((v) => (isMissionId(v) ? v : null))(lower(q, 'mission')),
   };
 }

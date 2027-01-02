@@ -99,6 +99,31 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     motif: '4---6-7---6-4-3-2-------3-2-1-0-',
     pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'ney', trim: -4.7, lift: 3.7, kit: 'frame', leadOct: 0,
   },
+  // ---- CAMPAIGN §3.4: P0 placeholders (own root, mode, tempo and motif); packages C / D compose and level them ----
+  // Mirror Flats: B mixolydian, bright noon (package C)
+  mirror: {
+    bpm: 108, steps: 16, root: 35, mode: 'mixolydian', prog: [0, 6, 3, 4], barsPerChord: 2,
+    kick: '9.......9...6...', low: '....7.......7...', high: '3.3.4.3.3.3.4.35',
+    bass: '0...0...4...6...', arp: '0.2.4.2.1.3.5.3.',
+    motif: '4---5-4-2-------1-2-4-5-4-------',
+    pad: 'tri', bassTone: 'sine', arpTone: 'glass', lead: 'whistle', trim: -3.5, lift: 3.2, kit: 'frame',
+  },
+  // Emerald Terraces: G lydian in 6/8, warm water (package C)
+  terraces: {
+    bpm: 94, steps: 12, root: 43, mode: 'lydian', prog: [0, 1, 4, 5], barsPerChord: 2,
+    kick: '9.....6.....', low: '...5.....5..', high: '3..3..3..3.3',
+    bass: '0..0..4..2..', arp: '024202135313',
+    motif: '4--5-64--3-2------------',
+    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'flute', trim: -3, lift: 3, kit: 'frame', leadOct: -1,
+  },
+  // Veinfall: C# phrygian in 7/8, red canyon (package D)
+  veinfall: {
+    bpm: 120, steps: 14, root: 37, mode: 'phrygian', prog: [0, 1, 6, 5], barsPerChord: 2,
+    kick: '9..6..9..6.9..', low: '...6......6...', high: '4.3.4.34.3.4.3',
+    bass: '0.0..1.0.0..6.', arp: '01.21.32.21.0.',
+    motif: '0-1-3-4---3-1-0-----........',
+    pad: 'saw', bassTone: 'saw', arpTone: 'kanun', lead: 'oud', trim: -1.5, lift: 2.8, kit: 'metal',
+  },
   // Menu: D aeolian main theme, slow, no kick
   menu: {
     bpm: 76, steps: 16, root: 38, mode: 'aeolian', prog: [0, 5, 2, 6], barsPerChord: 2,

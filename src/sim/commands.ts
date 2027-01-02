@@ -1,6 +1,7 @@
 // Player commands: validate, mutate, emit, return Result.
 import { EARLY_CALL_CD_FACTOR } from './constants';
 import { CANNON_LEVELS } from './data/abilities';
+import { MISSIONS } from './data/missions';
 import { TURRETS } from './data/turrets';
 import { beginOrbital, beginOvercharge, launchCannon, reduceCooldowns } from './abilities';
 import { pickBoon } from './boons';
@@ -41,6 +42,8 @@ export function startGame(s: GameState): Result {
 export function placeTurret(s: GameState, padId: number, type: TurretType): Result {
   if (!active(s)) return fail('phase');
   if (!isInt(padId) || padId < 0 || padId >= s.pads.length || !Object.prototype.hasOwnProperty.call(TURRETS, type) || !TURRETS[type].available) return fail('invalid');
+  const allow = s.config.mission !== undefined ? MISSIONS[s.config.mission]?.allow : null;
+  if (allow && !allow.includes(type)) return fail('disabled'); // mission: turret not in the allow list
   const pad = s.pads[padId]!;
   if (pad.turretId !== null) return fail('occupied');
   if (s.mods.padLimit !== null && s.turrets.length >= s.mods.padLimit) return fail('limit'); // mods: padLimit
@@ -200,6 +203,7 @@ export function mapAction(s: GameState, id: number): Result {
 }
 
 export function continueEndless(s: GameState): Result {
+  if (s.mission) return fail('invalid'); // mission: no endless continuation (CAMPAIGN §1.1)
   if (s.phase !== 'won') return fail('phase');
   s.phase = 'playing';
   s.endless = true;

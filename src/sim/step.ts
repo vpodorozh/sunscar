@@ -11,7 +11,8 @@ import { comboBonus, registerKill, updateCombo } from './combo';
 import { applySplash } from './damage';
 import { addMoney, killBounty } from './economy';
 import { moveEnemies, removeEnemyAt } from './enemies';
-import { mechAuras, updateMech } from './mechanics';
+import { mechAuras, mechDeath, updateMech } from './mechanics';
+import { updateMission } from './mission';
 import { emit } from './events';
 import { ENEMY_HOOKS } from './kinds/enemies';
 import { updateFortress } from './fortress';
@@ -62,6 +63,7 @@ export function step(s: GameState, dt: number): void {
     s.phase = 'won';
     if (!s.gameOverEmitted) { s.gameOverEmitted = true; emit(s, { t: 'gameOver', won: true }); }
   }
+  if (s.mission) updateMission(s); // mission: goal polling (CAMPAIGN §4.2)
   // 11 clock
   s.time += dt;
   s.tick++;
@@ -89,6 +91,7 @@ export function processDeaths(s: GameState): void {
         bounty, combo: s.combo.count, src: e.killSrc,
       });
       ENEMY_HOOKS[e.type].onDeath?.(s, e); // P3-0 hook (Splitter children are appended; index i still holds e)
+      if (s.mech) mechDeath(s, e, bounty); // mech: CAMPAIGN §4.3 kill hook (vents feed, vein bonus)
       removeEnemyAt(s, i);
       if (e.overloadMark) {
         const dmg = Math.min(OVERLOAD.pct * e.maxHp, OVERLOAD.cap);

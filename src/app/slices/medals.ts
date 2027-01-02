@@ -29,10 +29,12 @@ export function medalRank(m: unknown): number {
 }
 
 /**
- * Medals are for clean, comparable runs only: no mutators, no god mode, no debug start wave / money, not a daily.
+ * Medals are for clean, comparable runs only: no mutators, no god mode, no debug start wave / money, not a daily,
+ * not a campaign mission (CAMPAIGN §1.5).
  */
 export function medalEligible(c: Readonly<GameConfig>): boolean {
-  return !(c.mutators?.length) && !c.god && c.startWave === undefined && c.startMoney === undefined && c.daily === undefined;
+  return !(c.mutators?.length) && !c.god && c.startWave === undefined && c.startMoney === undefined && c.daily === undefined
+    && c.mission === undefined;
 }
 
 /** The cell and medal a finished run earns (null: lost or not eligible). Flawless = no leaks. */

@@ -42,9 +42,11 @@ export function recordGauntlet(ctx: Pick<AppContext, 'profile'>, s: Readonly<Gam
 
 /**
  * Run key: map, length, difficulty. Phase 1 has one of each, so every run is 'scar:siege:veteran'; phase 2 adds
- * the GameConfig fields (read loosely here so this file needs no edit when they land).
+ * the GameConfig fields (read loosely here so this file needs no edit when they land). A campaign mission has its own
+ * key `mission:<id>` (CAMPAIGN §1.5: never a map cell).
  */
 export function runKey(config: GameConfig): string {
+  if (config.mission !== undefined) return `mission:${config.mission}`;
   const c = config as GameConfig & { map?: string; length?: string; difficulty?: string };
   return `${c.map ?? 'scar'}:${c.length ?? 'siege'}:${c.difficulty ?? 'veteran'}`;
 }

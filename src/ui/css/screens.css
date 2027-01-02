@@ -17,7 +17,17 @@
 .profile-io-status:empty { display: none; }
 .profile-io-warn { color: var(--orange); }
 
+/* CAMPAIGN §2.1 (P0 skeleton; package B styles the row): START and the campaign slot share one row, START first */
+.screen .start-row { display: flex; flex-direction: row; align-items: center; justify-content: center; gap: 10px; }
+.screen .start-row .slot[data-slot='campaign'] { flex-direction: row; }
+@media (pointer: coarse) and (orientation: portrait) and (max-width: 520px) {
+  .screen .start-row { flex-direction: column; }
+}
+/* CAMPAIGN §2.4: a mission result never offers CONTINUE (over.ts also hides it) */
+.screen.over.mission [data-testid='continue-button'] { display: none; }
+
 /* review S6: the first-run start screen (features/firstrun.ts) */
+.screen.start.first-run .slot[data-slot='campaign'],
 .screen.start.first-run .slot[data-slot='modes'], .screen.start.first-run .slot[data-slot='daily'],
 .screen.start.first-run .ars-open, .screen.start.first-run .rv-open { display: none; }
 .screen .start-more { padding: 7px 14px; font-size: 10.5px; color: var(--dim); background: transparent; border-style: dashed; }
@@ -34,7 +44,7 @@
 @media (pointer: fine) and (min-width: 900px) and (min-height: 641px) and (max-height: 820px) {
   html:not([data-ui-zoom]) .screen.start { gap: 8px; }
   html:not([data-ui-zoom]) .screen.start h1 { font-size: clamp(56px, 12vh, 104px); }
-  html:not([data-ui-zoom]) .screen.start > .big { padding: 9px 36px; }
+  html:not([data-ui-zoom]) .screen.start > .big, html:not([data-ui-zoom]) .screen.start > .start-row > .big { padding: 9px 36px; }
   html:not([data-ui-zoom]) .screen.start .slot { gap: 6px; }
   html:not([data-ui-zoom]) .screen.start .slot[data-slot="meta"] .ghost,
   html:not([data-ui-zoom]) .screen.start .desk-quit .ghost { padding: 7px 16px; }

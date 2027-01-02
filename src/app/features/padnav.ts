@@ -65,6 +65,11 @@ function init(ctx: AppContext): void {
       id: 'rivals', root: () => q('.rivals-layer'), open: () => shown(q('.rivals-layer')),
       back: () => { click(q('.rivals-layer'), '[data-testid="rivals-close"]'); },
     },
+    { // CAMPAIGN §6: mission select (ui/campaign.ts); START is data-focus-initial once a node is chosen
+      id: 'campaign', root: () => q('.campaign-layer'), open: () => shown(q('.campaign-layer')),
+      initial: (r) => r.querySelector('[data-testid="mission-start"]:not(:disabled)') ?? r.querySelector('[data-testid^="mission-node-"]'),
+      back: () => { click(q('.campaign-layer'), '[data-testid="campaign-back"]'); },
+    },
     {
       id: 'mutators', root: () => q('.sel-panel', screens.start.root),
       open: () => shown(screens.start.root) && shown(q('.sel-panel', screens.start.root)),

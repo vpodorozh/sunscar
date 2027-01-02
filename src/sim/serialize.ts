@@ -5,7 +5,7 @@
 // atan2 and break the round-trip determinism test). NaN means a broken state: serialize throws.
 // Nothing in GameState references a module singleton by identity (projectile `stats` and spawner `group` are only
 // read), and JSON writes them as plain copies anyway.
-import { isMapId } from './ids';
+import { isMapId, isMissionId } from './ids';
 import { getMap } from './map';
 import { buildMods, identityMods } from './mods';
 import type { GameState, MapDef, Phase } from './types';
@@ -69,7 +69,29 @@ function isMechShape(m: unknown, def: MapDef['mechanic'], pads: number): boolean
         && numArr(m.under, def.lowPads.length, 0, 1);
     case 'gates':
       return (m.open === 0 || m.open === 1) && isFin(m.cd) && numArr(m.charge, 2, 0, 1) && isFin(m.toggles);
+    // CAMPAIGN §4.3: the three reward-map mechanics
+    case 'beam':
+      return Number.isInteger(m.zone) && (m.zone as number) >= 0 && (m.zone as number) < Math.min(4, def.zones.length)
+        && isFin(m.t) && (m.t as number) >= 0 && isFin(m.moves) && (m.moves as number) >= 0 && isFin(m.burned) && (m.burned as number) >= 0;
+    case 'vents': {
+      const n = def.vents.length;
+      return numArr(m.p, n, 0, def.need) && numArr(m.cd, n, 0, 1e9) && numArr(m.idle, n, 0, 1e9)
+        && isFin(m.eruptions) && (m.eruptions as number) >= 0 && isFin(m.hit) && (m.hit as number) >= 0;
+    }
+    case 'veins':
+      return numArr(m.left, def.pads.length, 0, def.reserve) && isFin(m.paid) && (m.paid as number) >= 0;
   }
+}
+
+const MISSION_NUMS = ['maxLive', 't0', 'bossAt', 'bossT', 'endT'] as const;
+/**
+ * mission: CAMPAIGN §4.3. config.mission and s.mission come together (same id) or not at all; every field is a finite
+ * number (times ≥ -1). A save that fails is rejected whole.
+ */
+function isMissionShape(m: unknown, id: unknown): boolean {
+  if (id === undefined) return m === undefined;
+  if (!isMissionId(id) || !isObj(m) || m.id !== id) return false;
+  return MISSION_NUMS.every((k) => isFin(m[k]) && (m[k] as number) >= -1);
 }
 
 /** Cheap structural sanity check: enough to reject garbage and states from an incompatible build. */
@@ -85,6 +107,7 @@ function isStateShape(s: unknown): s is GameState {
   const map = getMap(s.config.map as GameState['config']['map'], s.config.mapSeed as number | undefined);
   if ((s.pads as unknown[]).length !== map.pads.length) return false;
   if (!isMechShape(s.mech, map.mechanic, map.pads.length)) return false; // MAPS2
+  if (!isMissionShape(s.mission, s.config.mission)) return false; // mission:
   const a = s.abilities;
   if (!isObj(a) || !isObj(a.cannon) || !isObj(a.orbital) || !isObj(a.overcharge)) return false;
   if (!isObj(s.combo) || !isNum(s.combo.best) || !isNum(s.combo.count)) return false;

@@ -648,4 +648,66 @@ export const ja: Catalog = {
   'io.cancel': 'キャンセル', // review
   'io.hold': '長押しで消去', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'キャンペーン', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': '次へ', // review
+  'camp.start': '開始', // review
+  'camp.locked': 'ロック中', // review
+  'camp.unlocked': '解放', // review
+  'camp.waves': '{n} ウェーブ', // review
+  'camp.side': 'サイド', // review
+  'mission.m01': '最初の光', // review
+  'mission.m02': '連鎖反応', // review
+  'mission.m03': '晴れた空', // review
+  'mission.m04': '高台', // review
+  'mission.m05': '深き震動', // review
+  'mission.s01': '六門の砲', // review
+  'mission.m06': '操車場', // review
+  'mission.m07': '死線', // review
+  'mission.m08': '巨人の歩み', // review
+  'mission.m09': '最後の壁', // review
+  'goal.leaks': '漏れ ≤ {n}', // review
+  'goal.core': 'コア ≥ {n}', // review
+  'goal.turrets': 'タレット ≤ {n}', // review
+  'goal.boss': 'ボス ≤ {t}', // review
+  'goal.time': '時間 ≤ {t}', // review
+  'goal.combo': 'チェイン ≥ {n}', // review
+  'camp.rule.pads': 'タレット最大 {n}', // review
+  'camp.rule.fort': '要塞のみ', // review
+  'map.mirror': 'ミラー平原', // review
+  'map.mirror.short': 'ミラー', // review
+  'map.terraces': 'エメラルド段丘', // review
+  'map.terraces.short': '段丘', // review
+  'map.veinfall': 'ヴェインフォール', // review
+  'map.veinfall.short': '鉱脈', // review
+  'palette.verdant': 'ヴァーダント', // review
+  'palette.solstice': 'ソルスティス', // review
+  'mech.beam': '光線', // review
+  'mech.beam.title': '太陽光線を動かす ({key})', // review
+  'mech.beam.row': '眩惑 −{pct}% ダメージ', // review
+  'mech.vent.row': '噴気孔 {n}/{m}', // review
+  'mech.vein.row': '鉱脈 {n} ◆', // review
+  'mech.vein.dry': '鉱脈枯渇', // review
+  'feat.campaign.name': 'キャンペーン', // review
+  'feat.campaign.desc': 'キャンペーン最終ミッションに勝利', // review
+  'feat.campside.name': '寄り道', // review
+  'feat.campside.desc': 'サイドミッションに勝利', // review
+  'feat.campstars15.name': '星15個', // review
+  'feat.campstars15.desc': 'キャンペーンの星を15個獲得', // review
+  'feat.campstars30.name': '星30個', // review
+  'feat.campstars30.desc': 'キャンペーンの星を30個すべて獲得', // review
+  'feat.lastwall3.name': '不屈の壁', // review
+  'feat.lastwall3.desc': '最後の壁で星3つ', // review
+  'feat.newground.name': '新天地', // review
+  'feat.newground.desc': '報酬マップ3つすべてでメダル獲得', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

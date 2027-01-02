@@ -4,10 +4,13 @@ import type { MapDef } from '../../sim/types';
 import type { PostLook } from '../post/readability';
 import { GEN_LOOK } from './gen';
 import { BLOOM } from './bloom';
+import { CANYON_LOOK } from './canyon';
 import { GLASS } from './glass';
 import { MAW } from './maw';
 import { OASIS } from './oasis';
+import { SALT_LOOK } from './salt';
 import { SCAR_LOOK } from './scar';
+import { SPRINGS_LOOK } from './springs';
 import { WADI_LOOK } from './wadi';
 
 /** MAPS2 vegetation species (render/flora.ts). */
@@ -90,7 +93,10 @@ export interface Look {
   };
 }
 
-export const LOOKS: Record<LookId, Look> = { scar: SCAR_LOOK, glass: GLASS, maw: MAW, gen: GEN_LOOK, oasis: OASIS, wadi: WADI_LOOK, bloom: BLOOM };
+export const LOOKS: Record<LookId, Look> = {
+  scar: SCAR_LOOK, glass: GLASS, maw: MAW, gen: GEN_LOOK, oasis: OASIS, wadi: WADI_LOOK, bloom: BLOOM,
+  salt: SALT_LOOK, springs: SPRINGS_LOOK, canyon: CANYON_LOOK, // CAMPAIGN (C: salt, springs · D: canyon)
+};
 
 export function lookOf(map: Pick<MapDef, 'look'>): Look {
   return LOOKS[map.look] ?? SCAR_LOOK;

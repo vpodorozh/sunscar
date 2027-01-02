@@ -1,0 +1,19 @@
+/* Campaign (docs/tech/CAMPAIGN.md §2). OWNER: package B. P0 skeleton: just enough layout for the frozen DOM. */
+.screen.campaign-layer { background: rgba(10, 6, 4, 0.95); justify-content: safe center; overflow-y: auto; touch-action: pan-y; z-index: 5; gap: 12px; }
+.camp-head { display: flex; align-items: flex-end; gap: 16px; }
+.camp-path, .camp-maps { display: flex; flex-wrap: wrap; justify-content: center; gap: 8px; }
+.camp-node { min-width: 44px; min-height: 44px; }
+.camp-node.on { border-color: var(--orange); }
+.camp-node.locked, .camp-map.locked { opacity: 0.45; }
+.camp-card { display: flex; flex-direction: column; align-items: center; gap: 4px; min-height: 4em; }
+.camp-goal.met { color: var(--good, #7dffb0); }
+
+.mission-chips { display: flex; gap: 6px; align-self: center; margin-top: 4px; }
+.goal-chip { padding: 2px 8px; border: 1px solid var(--faint); background: rgba(14, 10, 7, 0.78); font-size: 12px; }
+.goal-chip[data-state='met'] { border-color: #7dffb0; color: #7dffb0; }
+.goal-chip[data-state='lost'] { border-color: #ff3b30; color: #ff6a60; }
+
+.mission-result { display: flex; flex-direction: column; align-items: center; gap: 4px; }
+.mr-stars { font-size: 28px; color: var(--orange-hi, #ffc46b); letter-spacing: 0.1em; }
+.mr-goal.met { color: #7dffb0; }
+.mr-goal.lost { color: #ff6a60; }

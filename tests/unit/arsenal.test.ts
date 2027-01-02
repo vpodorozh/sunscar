@@ -103,9 +103,10 @@ describe('unlocks and palettes', () => {
     expect(buyUnlock(p, bus, 'nope')).toEqual({ ok: false, reason: 'unknown' });
   });
 
-  it('palettes: 6 paid at 50–100, default free; select only when owned', () => {
-    const paid = Object.values(UNLOCKS).filter((u) => u.kind === 'palette' && !u.free);
+  it('palettes: 6 paid at 50–100, default free, 2 granted (CAMPAIGN); select only when owned', () => {
+    const paid = Object.values(UNLOCKS).filter((u) => u.kind === 'palette' && !u.free && !u.granted);
     expect(paid).toHaveLength(6);
+    expect(Object.values(UNLOCKS).filter((u) => u.kind === 'palette' && u.granted).map((u) => u.id)).toEqual(['verdant', 'solstice']);
     for (const u of paid) { expect(u.price).toBeGreaterThanOrEqual(50); expect(u.price).toBeLessThanOrEqual(100); }
     const { bus, p, get } = setup(FX_PALETTES.cobalt.price);
     expect(setPalette(p, 'cobalt')).toEqual({ ok: false, reason: 'locked' });

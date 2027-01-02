@@ -648,4 +648,66 @@ export const pt: Catalog = {
   'io.cancel': 'CANCELAR', // review
   'io.hold': 'SEGURE PARA APAGAR', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'CAMPANHA', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'PRÓXIMA', // review
+  'camp.start': 'INICIAR', // review
+  'camp.locked': 'BLOQUEADO', // review
+  'camp.unlocked': 'DESBLOQUEADO', // review
+  'camp.waves': '{n} ONDAS', // review
+  'camp.side': 'EXTRA', // review
+  'mission.m01': 'PRIMEIRA LUZ', // review
+  'mission.m02': 'REAÇÃO EM CADEIA', // review
+  'mission.m03': 'CÉU LIMPO', // review
+  'mission.m04': 'TERRENO ALTO', // review
+  'mission.m05': 'TREMOR PROFUNDO', // review
+  'mission.s01': 'SEIS CANHÕES', // review
+  'mission.m06': 'PÁTIO DE MANOBRAS', // review
+  'mission.m07': 'LINHA MORTA', // review
+  'mission.m08': 'PASSO DE GIGANTE', // review
+  'mission.m09': 'ÚLTIMA MURALHA', // review
+  'goal.leaks': 'VAZAMENTOS ≤ {n}', // review
+  'goal.core': 'NÚCLEO ≥ {n}', // review
+  'goal.turrets': 'TORRES ≤ {n}', // review
+  'goal.boss': 'CHEFE ≤ {t}', // review
+  'goal.time': 'TEMPO ≤ {t}', // review
+  'goal.combo': 'CORRENTE ≥ {n}', // review
+  'camp.rule.pads': 'MÁX. {n} TORRES', // review
+  'camp.rule.fort': 'SÓ FORTALEZA', // review
+  'map.mirror': 'PLANÍCIE ESPELHO', // review
+  'map.mirror.short': 'ESPELHO', // review
+  'map.terraces': 'TERRAÇOS ESMERALDA', // review
+  'map.terraces.short': 'TERRAÇO', // review
+  'map.veinfall': 'QUEDA DE VEIOS', // review
+  'map.veinfall.short': 'VEIOS', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'SOLSTÍCIO', // review
+  'mech.beam': 'FEIXE', // review
+  'mech.beam.title': 'Mover o feixe solar ({key})', // review
+  'mech.beam.row': 'OFUSCAR −{pct}% DANO', // review
+  'mech.vent.row': 'FUMAROLA {n}/{m}', // review
+  'mech.vein.row': 'VEIO {n} ◆', // review
+  'mech.vein.dry': 'VEIO ESGOTADO', // review
+  'feat.campaign.name': 'CAMPANHA', // review
+  'feat.campaign.desc': 'Vença a última missão da campanha', // review
+  'feat.campside.name': 'DESVIO', // review
+  'feat.campside.desc': 'Vença a missão extra', // review
+  'feat.campstars15.name': 'QUINZE ESTRELAS', // review
+  'feat.campstars15.desc': 'Ganhe 15 estrelas de campanha', // review
+  'feat.campstars30.name': 'TRINTA ESTRELAS', // review
+  'feat.campstars30.desc': 'Ganhe todas as 30 estrelas de campanha', // review
+  'feat.lastwall3.name': 'MURALHA INTACTA', // review
+  'feat.lastwall3.desc': 'Três estrelas em ÚLTIMA MURALHA', // review
+  'feat.newground.name': 'TERRA NOVA', // review
+  'feat.newground.desc': 'Uma medalha em cada um dos três mapas de recompensa', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

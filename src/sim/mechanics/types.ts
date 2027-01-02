@@ -1,7 +1,7 @@
 // Map mechanic contract (MAPS2 §1.2). A mechanic keeps its state as plain serialisable data in GameState.mech and acts
 // through four pure hooks. No randomness: none of the mechanics reads the sim rng.
 import type { CompiledMap } from '../map';
-import type { GameState, MechanicDef, MechState, Result } from '../types';
+import type { Enemy, GameState, MechanicDef, MechState, Result } from '../types';
 
 export interface MechanicKind<D extends MechanicDef = MechanicDef> {
   create(s: GameState, def: D, map: CompiledMap): MechState;
@@ -11,6 +11,11 @@ export interface MechanicKind<D extends MechanicDef = MechanicDef> {
   auras?(s: GameState, def: D): void;
   /** Player / bot action `id` (mapAction command). */
   action?(s: GameState, def: D, id: number): Result;
+  /**
+   * CAMPAIGN §4.3: step 9, once per dead enemy, after its bounty was paid and ENEMY_HOOKS onDeath ran (before it is
+   * removed). `bounty` = the kill bounty just paid (combo bonus included). Kill credit: e.lastHitBy / e.killSrc.
+   */
+  death?(s: GameState, def: D, e: Enemy, bounty: number): void;
 }
 
 /** Combine a slow `k` into an enemy's per-step slow (stacks multiplicatively with Stasis). */

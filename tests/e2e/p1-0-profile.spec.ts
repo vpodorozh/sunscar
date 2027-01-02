@@ -97,10 +97,11 @@ test('screens expose empty, collapsed slots', async ({ page }) => {
   await boot(page, 'seed=1');
   const slots = await page.evaluate(() => [...document.querySelectorAll<HTMLElement>('.slot')].map((n) => `${n.dataset.screen}:${n.dataset.slot}`));
   expect(slots.sort()).toEqual([
-    'over:rewards', 'over:score', 'over:share', 'pause:footer', 'pause:settings',
-    'start:daily', 'start:footer', 'start:meta', 'start:modes', 'start:resume',
+    'over:next', 'over:rewards', 'over:score', 'over:share', 'pause:footer', 'pause:settings',
+    'start:campaign', 'start:daily', 'start:footer', 'start:meta', 'start:modes', 'start:resume',
   ]);
-  // `meta` holds SETTINGS (P1-C), `modes` the select strip (P2-B), `daily` the Daily Strike entry (P2-D)
-  const startSlots = page.locator('.screen.start .slot:not([data-slot="meta"]):not([data-slot="modes"]):not([data-slot="daily"])');
+  // `meta` holds SETTINGS (P1-C), `modes` the select strip (P2-B), `daily` the Daily Strike entry (P2-D), `campaign`
+  // the CAMPAIGN button (CAMPAIGN §2.1)
+  const startSlots = page.locator('.screen.start .slot:not([data-slot="meta"]):not([data-slot="modes"]):not([data-slot="daily"]):not([data-slot="campaign"])');
   for (let i = 0; i < (await startSlots.count()); i++) await expect(startSlots.nth(i)).toBeHidden();
 });

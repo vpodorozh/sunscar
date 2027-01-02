@@ -1,6 +1,7 @@
 // Wave scheduler, spawners, clear detection, endless generator.
 import { ENEMY_CAP, NEXT_WAVE_TIMER } from './constants';
 import { ENEMIES, endlessWeights } from './data/enemies';
+import { MISSIONS } from './data/missions';
 import { OPENING } from './data/opening';
 import { ENDLESS, WAVES, clearBonus, waveTable } from './data/waves';
 import { maybeOpenDraft } from './boons';
@@ -75,6 +76,10 @@ export function generateEndlessWave(seed: number, w: number, mapId?: MapId, mapS
 /** Wave definition. `config` is optional so every existing caller is unchanged; the first-run opening overrides wave 1. */
 export function getWaveDef(seed: number, w: number, config?: GameConfig): WaveDef {
   if (w === 1 && config?.opening === 'firstRun') return OPENING.wave1;
+  if (config?.mission !== undefined) { // mission: the mission's own table wins for 1 ≤ w ≤ waves.length
+    const mt = MISSIONS[config.mission]?.waves;
+    if (mt && w >= 1 && w <= mt.length) return mt[w - 1]!;
+  }
   const table = config?.map !== undefined ? waveTable(mapOfConfig(config).waves) : WAVES;
   if (w >= 1 && w <= table.length) return table[w - 1]!;
   return generateEndlessWave(seed, w, config?.map, config?.mapSeed);

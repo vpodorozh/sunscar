@@ -648,4 +648,66 @@ export const pl: Catalog = {
   'io.cancel': 'ANULUJ', // review
   'io.hold': 'PRZYTRZYMAJ, BY USUNĄĆ', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'KAMPANIA', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'DALEJ', // review
+  'camp.start': 'START', // review
+  'camp.locked': 'ZABLOKOWANE', // review
+  'camp.unlocked': 'ODBLOKOWANE', // review
+  'camp.waves': '{n} FAL', // review
+  'camp.side': 'POBOCZNA', // review
+  'mission.m01': 'PIERWSZE ŚWIATŁO', // review
+  'mission.m02': 'REAKCJA ŁAŃCUCHOWA', // review
+  'mission.m03': 'CZYSTE NIEBO', // review
+  'mission.m04': 'WYSOKI TEREN', // review
+  'mission.m05': 'GŁĘBOKI WSTRZĄS', // review
+  'mission.s01': 'SZEŚĆ DZIAŁ', // review
+  'mission.m06': 'STACJA ROZRZĄDOWA', // review
+  'mission.m07': 'MARTWA LINIA', // review
+  'mission.m08': 'KROK OLBRZYMA', // review
+  'mission.m09': 'OSTATNI MUR', // review
+  'goal.leaks': 'WYCIEKI ≤ {n}', // review
+  'goal.core': 'RDZEŃ ≥ {n}', // review
+  'goal.turrets': 'WIEŻE ≤ {n}', // review
+  'goal.boss': 'BOSS ≤ {t}', // review
+  'goal.time': 'CZAS ≤ {t}', // review
+  'goal.combo': 'ŁAŃCUCH ≥ {n}', // review
+  'camp.rule.pads': 'MAKS. {n} WIEŻ', // review
+  'camp.rule.fort': 'TYLKO TWIERDZA', // review
+  'map.mirror': 'LUSTRZANA RÓWNINA', // review
+  'map.mirror.short': 'LUSTRO', // review
+  'map.terraces': 'SZMARAGDOWE TARASY', // review
+  'map.terraces.short': 'TARAS', // review
+  'map.veinfall': 'SPADEK ŻYŁ', // review
+  'map.veinfall.short': 'ŻYŁY', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'PRZESILENIE', // review
+  'mech.beam': 'PROMIEŃ', // review
+  'mech.beam.title': 'Przesuń promień słońca ({key})', // review
+  'mech.beam.row': 'OŚLEPIENIE −{pct}% OBR.', // review
+  'mech.vent.row': 'WYZIEW {n}/{m}', // review
+  'mech.vein.row': 'ŻYŁA {n} ◆', // review
+  'mech.vein.dry': 'ŻYŁA WYCZERPANA', // review
+  'feat.campaign.name': 'KAMPANIA', // review
+  'feat.campaign.desc': 'Wygraj ostatnią misję kampanii', // review
+  'feat.campside.name': 'OBJAZD', // review
+  'feat.campside.desc': 'Wygraj misję poboczną', // review
+  'feat.campstars15.name': 'PIĘTNAŚCIE GWIAZD', // review
+  'feat.campstars15.desc': 'Zdobądź 15 gwiazd kampanii', // review
+  'feat.campstars30.name': 'TRZYDZIEŚCI GWIAZD', // review
+  'feat.campstars30.desc': 'Zdobądź wszystkie 30 gwiazd kampanii', // review
+  'feat.lastwall3.name': 'NIEZŁOMNY MUR', // review
+  'feat.lastwall3.desc': 'Trzy gwiazdy w OSTATNI MUR', // review
+  'feat.newground.name': 'NOWA ZIEMIA', // review
+  'feat.newground.desc': 'Medal na każdej z trzech map nagrody', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

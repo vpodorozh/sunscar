@@ -2,6 +2,7 @@
 // map's hand-written botPlan when present, else autoPlan: pads scored by lane coverage per turret, types chosen by
 // cycling BOT_ROLE_MIX over the available turrets' botRole (so new maps and new turrets need no bot edits).
 import { CANNON_LEVELS } from '../data/abilities';
+import { MISSIONS } from '../data/missions';
 import { TURRETS, TURRET_TYPES } from '../data/turrets';
 import { chooseBranch, placeTurret, upgradeCannon, upgradeTurret } from '../commands';
 import { branchCost, buildCost, upgradeCost } from '../economy';
@@ -81,9 +82,21 @@ export function autoPlan(mapOrId: MapId | CompiledMap, types: readonly TurretTyp
   return plan;
 }
 
-/** Build order of the run's map: MapDef.botPlan when present (The Scar's is the phase-1 order), else autoPlan. */
+/**
+ * Build order of the run's map: MapDef.botPlan when present (The Scar's is the phase-1 order), else autoPlan. A
+ * mission run (CAMPAIGN §4.6, P0 minimum; package D refines) uses MissionDef.botPlan, else autoPlan over the mission's
+ * allowed turrets; either way filtered by `allow`.
+ */
 export function botPlan(s: GameState): Plan {
   const m = mapOf(s);
+  const mission = s.config.mission !== undefined ? MISSIONS[s.config.mission] : undefined;
+  if (mission) {
+    const allow = mission.allow;
+    if (allow && allow.length === 0) return [];
+    const types = allow ? TURRET_TYPES.filter((t) => allow.includes(t)) : TURRET_TYPES;
+    const plan = mission.botPlan && mission.botPlan.length > 0 ? mission.botPlan : autoPlan(m, types);
+    return allow ? plan.filter(([, t]) => allow.includes(t)) : plan;
+  }
   return m.botPlan && m.botPlan.length > 0 ? m.botPlan : autoPlan(m);
 }
 

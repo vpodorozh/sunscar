@@ -39,7 +39,8 @@ export type SliceKey =
   | 'pwa' // [P4-B]
   | 'locale' // [P4-E]
   | 'mech' // [MAPS2: seen mechanic hints]
-  | 'keys'; // [keyboard bindings]
+  | 'keys' // [keyboard bindings]
+  | 'campaign'; // [CAMPAIGN P0 contract, package A logic]
 
 export interface SliceDef<T> {
   key: SliceKey;

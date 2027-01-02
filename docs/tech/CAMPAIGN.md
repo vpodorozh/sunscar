@@ -703,6 +703,13 @@ Owns: `src/app/campaign.ts`, `src/app/features/campaign.ts`, `src/app/arsenal.ts
 Work: rewards and grants, boot repair, NEXT logic, mission locks for the build bar, feats and achievement rows,
 share text and verified stars, resume, `?mission=`.
 
+P0 already shipped (extend, don't rewrite): `app/campaign.ts` (`mergeResult`, `nextMission`, `missionOpen`,
+`campaignGrants`, `CAMPAIGN_CORES`), `app/slices/campaign.ts`, `grantUnlock` + the `granted` flag in `arsenal.ts`,
+and a working `features/campaign.ts` (order 108: start slot, lazy screen, `?mission=`, chips, lockedTurrets
+takeover, result + NEXT, Cores, grants, `mission_end` / `campaign_complete`, debug `campaign(patch)`). Still open
+for A: boot repair, feats and achievement rows, share text, resume and RETRY after a resumed mission (neither is
+mission-aware yet), and passing `onPickMap` through to the map strip.
+
 Acceptance: §8 unit and e2e items marked A; Cores are paid once per star across reloads, imports and replays; the
 three maps and VERDANT appear exactly once after mission 9; no medal, map best or style feat comes from a mission;
 `steam-achievement-table.test.ts` passes with 41 rows.
@@ -716,6 +723,12 @@ lock until earned), `tests/e2e/campaign-ui.spec.ts`, `steam-campaign.spec.ts`, `
 block B.
 
 Work: §2 and §6 in full, inside the frozen options and `data-testid`s.
+
+Chunk rule (measured in P0): `src/ui/campaign.ts` is a lazy chunk and must keep **type-only** imports from the
+entry graph. Any value import (even `ui/dom`, `ui/i18n`) makes Rolldown split the shared modules into an extra
+boot-time common chunk (+10 KB gzip initial). `t` arrives through `CampaignScreenOptions.t`; `el` is a local copy.
+The map teaser inside `select.ts` is not started; the campaign-screen map cards exist as plain buttons.
+`ui/arsenal.ts` still lists the two granted palettes without a lock (B).
 
 Acceptance: §8 e2e items marked B; the start screen has no page scroll at 1280×720 and 1280×800; the whole flow
 works with pad only, keyboard only and touch only; no sentence appears on the campaign screen, the mission card, the
@@ -733,6 +746,11 @@ Owns: `src/sim/data/maps/{mirror,terraces}.ts` and their lines in `maps/index.ts
 Shared with D, own marked block only: `src/fx/mech.ts`, `src/audio/mech.ts`, `src/ui/mechHud.ts`,
 `src/app/features/mech.ts`, `tests/balance/bands.ts` (override rows), `tests/e2e/perf.spec.ts` (worst cases).
 
+P0 stubs to replace: `waves/{mirror,terraces}.ts` (empty arrays, already wired in `waves/index.ts`, so C does not
+edit that index), `mechanics/{beam,vents}.ts` (state shapes of `MechState` frozen, logic empty; beam `action`
+returns `invalid`), `looks/{salt,springs}.ts` (copies of SCAR), `mapFx/{beam,vents}.ts` (empty groups), the two
+placeholder themes. Maps stay unregistered until C adds the `maps/index.ts` lines.
+
 Acceptance: §3.1, §3.2, §7.2 rows, §8 items; 12 Veteran and Scorched cells inside their bands; each trick is clear
 from a 10 s clip without text; green and water visible on both maps; draw-call and triangle budgets hold on
 `mobile-low`; the loudness rule holds for both themes.
@@ -746,6 +764,12 @@ Owns: `src/sim/data/maps/veinfall.ts` and its line in `maps/index.ts`, `waves/ve
 `tests/e2e/maps3-d.spec.ts`, `docs/BALANCE.md` (new sections for the missions and the three maps), strings block D.
 
 Shared with C as listed in §9.5.
+
+P0 already shipped: all ten `MissionDef` rows (seeds 7301+i, goals and ops from §1.3, no `botPlan`), the ten
+wave tables in `waves/campaign.ts`, and basic bot mission support in `bot/build.ts` (`allow` filter; `allow: []`
+builds nothing; `MissionDef.botPlan` wins when set). Probe on P0 data: the bot wins all ten missions (m09 with no
+turret). Stubs to replace: `waves/veinfall.ts`, `mechanics/veins.ts` (`death` hook already called from `step.ts`
+via `mechDeath`), `looks/canyon.ts`, `mapFx/veins.ts`, the placeholder theme.
 
 Order inside the package: bot mission support first (it is needed to measure anything), then the ten missions, then
 Veinfall.
@@ -816,3 +840,32 @@ mission 9 decision (`padLimit 0` or `4`) reported; 6 Veinfall cells inside their
 
 Filled at integration: deviations from this plan, the measured bands, the mission 9 rule that shipped, the
 Operations epoch date.
+
+### P0 deviations
+
+Done directly on `main` (not `camp/p0`). Golden fixture, `SIM_VERSION`, `SERIAL_VERSION` unchanged.
+
+- **Sim.** `buildMods` skips perks when `config.mission` is set (perks never apply to missions), then calls
+  `applyMission` after the rule op. `mission.ts` reads boss flags from `data/enemies` (not `waves.ts`, to keep the
+  import graph acyclic). Extra exports: `goalMask`, `seedFort(s, {battery, plating})` in `fortress.ts` (silent,
+  plating capped, staggered gun cooldowns), `MAIN_MISSIONS`, `SIDE_MISSIONS`, `FINAL_MISSION`. Mechanic kinds got
+  an optional `death(s, def, e, bounty)` hook (`mechDeath`, called right after `onDeath`). `waves/index.ts` already
+  maps the three new tables. `serialize.ts` validates `config.mission` and `s.mission` together (same id).
+- **Replay.** Codec flag bit 5 (32) = mission, followed by a varint index into `MISSION_IDS` after the rule byte;
+  `validateConfig` accepts a mission config only when it equals `missionConfig(id)` exactly (no `mapSeed`).
+- **App.** `debugHook.addDebugMethods()` lets a feature install debug writes late (`campaign(patch)`). Granted
+  unlocks carry `granted: true`, are not `contentListed` (so `buyUnlock` answers `unknown`) and are handed out by
+  `grantUnlock`. `bests.ts` keys mission runs as `mission:<id>`; medals are not eligible in missions.
+- **UI.** Start screen: START and the new `campaign` slot sit in `div.start-row` (the `.screen.start > .big`
+  selectors in `screens.css` / `daily.css` were extended to match). Over screen: slot `next` is first in its row;
+  the root gets `.mission`, which hides CONTINUE. `ui/campaign.ts` takes `t` in its options (chunk rule, §9.4).
+  `campaign.css` is imported from `missionHud.ts`. Pad scope `campaign` sits after rivals, before mutators.
+- **Strings.** The 52 §2.5 keys are in every locale (non-English marked `// review`), followed by empty
+  `CAMPAIGN A/B/C/D` marker blocks. `mech.beam.title` uses `({key})`, not a fixed "(G)". The i18n mirror test skips
+  unregistered maps; a new test checks the names of the three reward maps.
+- **Tests.** New `tests/unit/mission.test.ts` and `tests/e2e/campaign-p0.spec.ts` (scripted `?mission=m01` win with
+  stars and NEXT, screen test ids and locks, mission replay link). Updated: `arsenal`, `mods` (id pins), `i18n`,
+  `purity` (import rules for mechanics and `mission.ts`), `p1-0-profile.spec.ts` (slot list). `playwright.config.ts`
+  phone pattern already includes `mobile-campaign`.
+- **Size.** Initial download 379.7 KB gzip web (372.9 before P0, +6.8 KB, mostly the 52 English strings and the
+  mission data), 381.1 KB Steam; the campaign screen chunk is 1.2 KB.

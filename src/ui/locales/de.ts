@@ -648,4 +648,66 @@ export const de: Catalog = {
   'io.cancel': 'ABBRECHEN', // review
   'io.hold': 'HALTEN ZUM LÖSCHEN', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'FELDZUG', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'WEITER', // review
+  'camp.start': 'START', // review
+  'camp.locked': 'GESPERRT', // review
+  'camp.unlocked': 'FREIGESCHALTET', // review
+  'camp.waves': '{n} WELLEN', // review
+  'camp.side': 'NEBEN', // review
+  'mission.m01': 'ERSTES LICHT', // review
+  'mission.m02': 'KETTENREAKTION', // review
+  'mission.m03': 'KLARER HIMMEL', // review
+  'mission.m04': 'HÖHENLAGE', // review
+  'mission.m05': 'TIEFES BEBEN', // review
+  'mission.s01': 'SECHS GESCHÜTZE', // review
+  'mission.m06': 'WEICHENFELD', // review
+  'mission.m07': 'TODESLINIE', // review
+  'mission.m08': 'RIESENSCHRITT', // review
+  'mission.m09': 'LETZTER WALL', // review
+  'goal.leaks': 'LECKS ≤ {n}', // review
+  'goal.core': 'KERN ≥ {n}', // review
+  'goal.turrets': 'TÜRME ≤ {n}', // review
+  'goal.boss': 'BOSS ≤ {t}', // review
+  'goal.time': 'ZEIT ≤ {t}', // review
+  'goal.combo': 'KETTE ≥ {n}', // review
+  'camp.rule.pads': 'MAX. {n} TÜRME', // review
+  'camp.rule.fort': 'NUR FESTUNG', // review
+  'map.mirror': 'SPIEGELEBENE', // review
+  'map.mirror.short': 'SPIEGEL', // review
+  'map.terraces': 'SMARAGDTERRASSEN', // review
+  'map.terraces.short': 'TERRASSE', // review
+  'map.veinfall': 'ADERFALL', // review
+  'map.veinfall.short': 'ADERN', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'SOLSTIZ', // review
+  'mech.beam': 'STRAHL', // review
+  'mech.beam.title': 'Sonnenstrahl bewegen ({key})', // review
+  'mech.beam.row': 'BLENDUNG −{pct}% SCHADEN', // review
+  'mech.vent.row': 'SCHLOT {n}/{m}', // review
+  'mech.vein.row': 'ADER {n} ◆', // review
+  'mech.vein.dry': 'ADER LEER', // review
+  'feat.campaign.name': 'FELDZUG', // review
+  'feat.campaign.desc': 'Gewinne die letzte Feldzugmission', // review
+  'feat.campside.name': 'UMWEG', // review
+  'feat.campside.desc': 'Gewinne die Nebenmission', // review
+  'feat.campstars15.name': 'FÜNFZEHN STERNE', // review
+  'feat.campstars15.desc': 'Sammle 15 Feldzugsterne', // review
+  'feat.campstars30.name': 'DREISSIG STERNE', // review
+  'feat.campstars30.desc': 'Sammle alle 30 Feldzugsterne', // review
+  'feat.lastwall3.name': 'UNGEBROCHENER WALL', // review
+  'feat.lastwall3.desc': 'Drei Sterne auf LETZTER WALL', // review
+  'feat.newground.name': 'NEUES LAND', // review
+  'feat.newground.desc': 'Eine Medaille auf jeder der drei Belohnungskarten', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

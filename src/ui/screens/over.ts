@@ -1,5 +1,7 @@
-// Victory / defeat screen. Slots: score (above the stats grid), share (in the button row, after RETRY — never before
-// it; MENU follows it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
+// Victory / defeat screen. Slots: score (above the stats grid), next (first in the button row: the campaign's NEXT,
+// shown on a mission win only), share (in the button row, after RETRY — never before it; MENU follows it), rewards
+// (below the button row). RETRY stays the first focusable control on defeat (guardrail 1). A mission run (CAMPAIGN
+// §2.4) sets the `mission` class on the root and never shows CONTINUE.
 import { t } from '../i18n';
 import type { Game } from '../../app/game';
 import { finalWaveOf } from '../../sim/score';
@@ -7,7 +9,7 @@ import { el, Text } from '../dom';
 import { formatScore } from '../scoreCard';
 import { SlotMap, type ScreenHandle } from './slots';
 
-export const OVER_SLOTS = ['score', 'rewards', 'share'] as const;
+export const OVER_SLOTS = ['score', 'rewards', 'share', 'next'] as const;
 export type OverSlot = (typeof OVER_SLOTS)[number];
 
 export class OverScreen implements ScreenHandle<OverSlot> {
@@ -33,7 +35,7 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     const menu = el('button', { class: 'ghost', 'data-testid': 'over-menu-button' }, t('menu.button'));
     menu.addEventListener('click', () => this.game.toMenu());
     const row = el('div', { class: 'btns' });
-    row.append(this.continueBtn, retry, this.slots.get('share'), menu);
+    row.append(this.slots.get('next'), this.continueBtn, retry, this.slots.get('share'), menu);
     this.root.append(kicker, title, el('div', { class: 'rule' }), this.slots.get('score'), this.stats, row, this.slots.get('rewards'));
   }
 
@@ -44,11 +46,12 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     this.root.classList.toggle('hidden', !on);
     const s = this.game.state;
     this.root.classList.toggle('won', s.phase === 'won');
+    this.root.classList.toggle('mission', s.mission !== undefined); // CAMPAIGN §2.4
     if (!on) return;
     const won = s.phase === 'won';
     this.kicker.set(won ? t('over.cleared', { n: s.wave }) : s.endless ? t('over.fell', { n: s.wave }) : t('over.fellOf', { n: s.wave, m: finalWaveOf(s) }));
     this.title.set(t(won ? 'over.victory' : 'over.fallen'));
-    this.continueBtn.classList.toggle('hidden', !won);
+    this.continueBtn.classList.toggle('hidden', !won || s.mission !== undefined); // mission: no endless continuation
     this.renderStats();
   }
 

@@ -44,7 +44,9 @@ export type GameEvent =
   | { t: 'fort'; k: FortEventKind; a: number; b: number; x: number; z: number };
 
 export type MechEventKind =
-  | 'grow' | 'wither' | 'ford' | 'floodWarn' | 'floodSurge' | 'swept' | 'floodHold' | 'floodDrain' | 'floodDry' | 'submerge' | 'gate' | 'bloom';
+  | 'grow' | 'wither' | 'ford' | 'floodWarn' | 'floodSurge' | 'swept' | 'floodHold' | 'floodDrain' | 'floodDry' | 'submerge' | 'gate' | 'bloom'
+  // CAMPAIGN §3: beamMove a = zone · beamOn a = zone · erupt a = vent, b = enemies hit · vein a = pad, b = extra · veinDry a = pad
+  | 'beamMove' | 'beamOn' | 'erupt' | 'vein' | 'veinDry';
 
 /**
  * forge: a = price paid, b = Oasite held · fortify: a = FORT_TRACKS index, b = new tier (plates / charge) ·

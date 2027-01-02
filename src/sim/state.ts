@@ -1,10 +1,12 @@
 // createGame(config): initial state.
 import { PREGAME_COUNTDOWN, START_MONEY } from './constants';
+import { MISSIONS } from './data/missions';
 import { OPENING } from './data/opening';
 import { TURRETS } from './data/turrets';
 import { startMoneyForWave } from './economy';
 import { mapOf, mapOfConfig } from './map';
 import { initMech } from './mechanics';
+import { initMission } from './mission';
 import { buildMods } from './mods';
 import { getWaveDef } from './waves';
 import type { GameConfig, GameState, Turret } from './types';
@@ -48,7 +50,8 @@ export function createGame(config: GameConfig): GameState {
   const map = mapOfConfig(config);
   // mods: startMoneyMult (rounded once); an explicit config.startMoney (debug/tests) is taken as is
   const baseMoney = startWave > 1 ? startMoneyForWave(startWave, (w) => getWaveDef(seed, w)) : START_MONEY;
-  const money = config.startMoney ?? Math.round(baseMoney * mods.startMoneyMult);
+  const missionMoney = config.mission !== undefined ? MISSIONS[config.mission]?.money ?? null : null; // mission: own start Solite
+  const money = config.startMoney ?? missionMoney ?? Math.round(baseMoney * mods.startMoneyMult);
   const s: GameState = {
     seed, rngState: seed, time: 0, tick: 0, phase: 'menu', endless: startWave > mods.finalWave, // mods: finalWave
     money, coreHp: mods.startCore, wave: startWave - 1, countdown: pregameCountdown(config), // mods: startCore
@@ -65,6 +68,7 @@ export function createGame(config: GameConfig): GameState {
     mods,
   };
   initMech(s); // mech: MAPS2 map mechanic (assigns s.mech only when the map has one)
+  initMission(s); // mission: CAMPAIGN §4.2 (assigns s.mission only for a mission config; seeds its fortress)
   if (openingActive(config)) placeOpeningTurrets(s);
   return s;
 }

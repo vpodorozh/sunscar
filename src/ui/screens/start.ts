@@ -1,11 +1,12 @@
-// Start screen. Slots (top to bottom): modes (below title), resume (above START), daily, meta, footer.
+// Start screen. Slots (top to bottom): modes (below title), resume (above START), campaign (in START's row, after it;
+// CAMPAIGN §2.1), daily, meta, footer.
 import { t } from '../i18n';
 import { flags } from '../../app/profile';
 import { el, elHtml, Text } from '../dom';
 import { legendLine } from './legend';
 import { SlotMap, type ScreenHandle } from './slots';
 
-export const START_SLOTS = ['resume', 'modes', 'daily', 'meta', 'footer'] as const;
+export const START_SLOTS = ['resume', 'modes', 'daily', 'meta', 'footer', 'campaign'] as const;
 export type StartSlot = (typeof START_SLOTS)[number];
 
 /** Portrait-only nudge on the start screen; dismissal is remembered in `flags.rotateHintSeen`. */
@@ -28,6 +29,9 @@ export class StartScreen implements ScreenHandle<StartSlot> {
     const startBtn = elHtml('button', { class: 'big', 'data-testid': 'start-button' }, `${t('start.start')} <kbd>SPACE</kbd>`);
     startBtn.addEventListener('click', () => onStart());
     const s = (id: StartSlot) => this.slots.get(id);
+    // CAMPAIGN §2.1: START and the `campaign` slot share one row (START first in focus order; no extra height)
+    const row = el('div', { class: 'start-row' });
+    row.append(startBtn, s('campaign'));
     const kicker = el('div', { class: 'kicker micro', 'data-testid': 'start-kicker' }, t('start.kicker'));
     this.kicker = new Text(kicker);
     this.root.append(
@@ -36,7 +40,7 @@ export class StartScreen implements ScreenHandle<StartSlot> {
       s('modes'),
       el('div', { class: 'rule' }),
       s('resume'),
-      startBtn,
+      row,
       s('daily'),
       s('meta'),
       ...legendLine(),

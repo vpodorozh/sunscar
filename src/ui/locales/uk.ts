@@ -648,4 +648,66 @@ export const uk: Catalog = {
   'io.cancel': 'СКАСУВАТИ', // review
   'io.hold': 'УТРИМУЙТЕ, ЩОБ СТЕРТИ', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'КАМПАНІЯ', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'ДАЛІ', // review
+  'camp.start': 'ПОЧАТИ', // review
+  'camp.locked': 'ЗАКРИТО', // review
+  'camp.unlocked': 'ВІДКРИТО', // review
+  'camp.waves': '{n} ХВИЛЬ', // review
+  'camp.side': 'БІЧНА', // review
+  'mission.m01': 'ПЕРШЕ СВІТЛО', // review
+  'mission.m02': 'ЛАНЦЮГОВА РЕАКЦІЯ', // review
+  'mission.m03': 'ЧИСТЕ НЕБО', // review
+  'mission.m04': 'ВИСОТА', // review
+  'mission.m05': 'ГЛИБОКИЙ ПОШТОВХ', // review
+  'mission.s01': 'ШІСТЬ ГАРМАТ', // review
+  'mission.m06': 'СОРТУВАЛЬНА', // review
+  'mission.m07': 'МЕРТВА ЛІНІЯ', // review
+  'mission.m08': 'КРОК ВЕЛЕТНЯ', // review
+  'mission.m09': 'ОСТАННІЙ МУР', // review
+  'goal.leaks': 'ПРОРИВИ ≤ {n}', // review
+  'goal.core': 'ЯДРО ≥ {n}', // review
+  'goal.turrets': 'ТУРЕЛІ ≤ {n}', // review
+  'goal.boss': 'БОС ≤ {t}', // review
+  'goal.time': 'ЧАС ≤ {t}', // review
+  'goal.combo': 'ЛАНЦЮГ ≥ {n}', // review
+  'camp.rule.pads': 'МАКС. {n} ТУРЕЛЕЙ', // review
+  'camp.rule.fort': 'ЛИШЕ ФОРТЕЦЯ', // review
+  'map.mirror': 'ДЗЕРКАЛЬНА РІВНИНА', // review
+  'map.mirror.short': 'ДЗЕРКАЛО', // review
+  'map.terraces': 'СМАРАГДОВІ ТЕРАСИ', // review
+  'map.terraces.short': 'ТЕРАСА', // review
+  'map.veinfall': 'ЖИЛОСПАД', // review
+  'map.veinfall.short': 'ЖИЛИ', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'СОНЦЕСТОЯННЯ', // review
+  'mech.beam': 'ПРОМІНЬ', // review
+  'mech.beam.title': 'Перемістити сонячний промінь ({key})', // review
+  'mech.beam.row': 'ЗАСЛІПЛЕННЯ −{pct}% ШКОДИ', // review
+  'mech.vent.row': 'ДЖЕРЕЛО {n}/{m}', // review
+  'mech.vein.row': 'ЖИЛА {n} ◆', // review
+  'mech.vein.dry': 'ЖИЛА ВИЧЕРПАНА', // review
+  'feat.campaign.name': 'КАМПАНІЯ', // review
+  'feat.campaign.desc': 'Виграйте останню місію кампанії', // review
+  'feat.campside.name': 'ОБХІД', // review
+  'feat.campside.desc': 'Виграйте бічну місію', // review
+  'feat.campstars15.name': 'П’ЯТНАДЦЯТЬ ЗІРОК', // review
+  'feat.campstars15.desc': 'Здобудьте 15 зірок кампанії', // review
+  'feat.campstars30.name': 'ТРИДЦЯТЬ ЗІРОК', // review
+  'feat.campstars30.desc': 'Здобудьте всі 30 зірок кампанії', // review
+  'feat.lastwall3.name': 'НЕЗЛАМНИЙ МУР', // review
+  'feat.lastwall3.desc': 'Три зірки на ОСТАННІЙ МУР', // review
+  'feat.newground.name': 'НОВА ЗЕМЛЯ', // review
+  'feat.newground.desc': 'Медаль на кожній із трьох нагородних карт', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

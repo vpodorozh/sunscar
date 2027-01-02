@@ -648,4 +648,66 @@ export const tr: Catalog = {
   'io.cancel': 'İPTAL', // review
   'io.hold': 'SİLMEK İÇİN BASILI TUT', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'SEFER', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'SONRAKİ', // review
+  'camp.start': 'BAŞLA', // review
+  'camp.locked': 'KİLİTLİ', // review
+  'camp.unlocked': 'AÇILDI', // review
+  'camp.waves': '{n} DALGA', // review
+  'camp.side': 'YAN', // review
+  'mission.m01': 'İLK IŞIK', // review
+  'mission.m02': 'ZİNCİRLEME TEPKİ', // review
+  'mission.m03': 'AÇIK GÖKYÜZÜ', // review
+  'mission.m04': 'YÜKSEK ZEMİN', // review
+  'mission.m05': 'DERİN SARSINTI', // review
+  'mission.s01': 'ALTI TOP', // review
+  'mission.m06': 'MAKAS SAHASI', // review
+  'mission.m07': 'ÖLÜM ÇİZGİSİ', // review
+  'mission.m08': 'DEV ADIMI', // review
+  'mission.m09': 'SON SUR', // review
+  'goal.leaks': 'SIZINTI ≤ {n}', // review
+  'goal.core': 'ÇEKİRDEK ≥ {n}', // review
+  'goal.turrets': 'KULE ≤ {n}', // review
+  'goal.boss': 'BOSS ≤ {t}', // review
+  'goal.time': 'SÜRE ≤ {t}', // review
+  'goal.combo': 'ZİNCİR ≥ {n}', // review
+  'camp.rule.pads': 'EN FAZLA {n} KULE', // review
+  'camp.rule.fort': 'YALNIZ KALE', // review
+  'map.mirror': 'AYNA DÜZLÜĞÜ', // review
+  'map.mirror.short': 'AYNA', // review
+  'map.terraces': 'ZÜMRÜT TERASLAR', // review
+  'map.terraces.short': 'TERAS', // review
+  'map.veinfall': 'DAMAR ŞELALESİ', // review
+  'map.veinfall.short': 'DAMAR', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'GÜNDÖNÜMÜ', // review
+  'mech.beam': 'IŞIN', // review
+  'mech.beam.title': 'Güneş ışınını taşı ({key})', // review
+  'mech.beam.row': 'KAMAŞMA −{pct}% HASAR', // review
+  'mech.vent.row': 'BACA {n}/{m}', // review
+  'mech.vein.row': 'DAMAR {n} ◆', // review
+  'mech.vein.dry': 'DAMAR TÜKENDİ', // review
+  'feat.campaign.name': 'SEFER', // review
+  'feat.campaign.desc': 'Seferin son görevini kazan', // review
+  'feat.campside.name': 'SAPMA', // review
+  'feat.campside.desc': 'Yan görevi kazan', // review
+  'feat.campstars15.name': 'ON BEŞ YILDIZ', // review
+  'feat.campstars15.desc': '15 sefer yıldızı kazan', // review
+  'feat.campstars30.name': 'OTUZ YILDIZ', // review
+  'feat.campstars30.desc': '30 sefer yıldızının hepsini kazan', // review
+  'feat.lastwall3.name': 'YIKILMAZ SUR', // review
+  'feat.lastwall3.desc': 'SON SUR görevinde üç yıldız', // review
+  'feat.newground.name': 'YENİ TOPRAK', // review
+  'feat.newground.desc': 'Üç ödül haritasının her birinde madalya', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

@@ -1,10 +1,11 @@
 // SUNSCAR simulation types — the contract between sim and presentation (PLAN §2).
+import type { GoalDef } from './data/missions';
 import type { OpRuleId } from './data/operations';
 import type { GameEvent } from './events';
-import type { DifficultyId, LengthId, MapId, MutatorId, PerkId } from './ids';
+import type { DifficultyId, LengthId, MapId, MissionId, MutatorId, PerkId } from './ids';
 
 export type { GameEvent };
-export type { DifficultyId, LengthId, MapId, MutatorId, PerkId };
+export type { DifficultyId, LengthId, MapId, MissionId, MutatorId, PerkId };
 
 /**
  * Turret ids. 'rail' | 'mine' are reserved for phase 3 (P3-0, OVERVIEW C-7): their defs exist with
@@ -48,11 +49,11 @@ export interface MapDef {
   /** Ground outline that the default camera framing keeps on screen; its bbox is the camera's play box. */
   cameraHull: [number, number][];
   /** Render palette / props / sky variant id. */
-  look: 'scar' | 'glass' | 'maw' | 'gen' | 'oasis' | 'wadi' | 'bloom';
+  look: 'scar' | 'glass' | 'maw' | 'gen' | 'oasis' | 'wadi' | 'bloom' | 'salt' | 'springs' | 'canyon'; // CAMPAIGN §3.4
   /** Seed for decorative prop scatter (render only; never read by the sim). */
   terrainSeed: number;
   /** Wave table id (only 'scar' exists in phase 2; sim/waves.ts resolves it). */
-  waves: 'scar' | 'glasspan' | 'twinmaw' | 'uncharted' | 'mirage' | 'wadi' | 'nightbloom';
+  waves: 'scar' | 'glasspan' | 'twinmaw' | 'uncharted' | 'mirage' | 'wadi' | 'nightbloom' | 'mirror' | 'terraces' | 'veinfall';
   storm: 'table' | 'alternate';
   /** First-run opening: free turrets [padId, type]. */
   opening: [number, TurretType][];
@@ -73,7 +74,16 @@ export type MechanicDef =
       waves: number[]; endlessEvery: number; delay: number; bossDelay: number; warn: number; surge: number; hold: number; drain: number;
       sweepFrac: number; sweepStun: number; sweepSpread: number; wade: number }
   | { kind: 'gates'; fork: number; rejoin: number; branches: [LaneId, LaneId]; padBranch: number[];
-      cooldown: number; chargeTime: number; drainTime: number; maxBonus: number };
+      cooldown: number; chargeTime: number; drainTime: number; maxBonus: number }
+  // ---- CAMPAIGN §3 (P0 contract; filled by package C: beam, vents · package D: veins) ----
+  /** Mirror Flats sun beam (§3.1): four lane zones, `zonePads[i]` = pads dazzled while zone i is lit. */
+  | { kind: 'beam'; zones: { lane: LaneId; from: number; to: number }[]; zonePads: number[][];
+      travel: number; burn: number; burnFrac: number; bossFrac: number; shieldMult: number; glare: number }
+  /** Emerald Terraces pressure vents (§3.2). */
+  | { kind: 'vents'; vents: Vec2[]; feed: number; need: number; radius: number; frac: number; stun: number; back: number;
+      bossFrac: number; bossStun: number; cd: number; decay: number }
+  /** Veinfall vein pads (§3.3): `pads` are pad ids; each holds `reserve` bonus Solite. */
+  | { kind: 'veins'; pads: number[]; reserve: number; bonus: number };
 
 /** Fields the core reads directly (core files never import sim/mechanics). */
 export interface MechCore {
@@ -87,7 +97,14 @@ export type MechState = MechCore & (
   | { kind: 'flood'; phase: 0 | 1 | 2 | 3 | 4; t: number; next: number; front: number; wave: number; swept: number; floodKills: number; floods: number;
       /** Pads already submerged by the running flood (index into lowPads order; 1 = under). */
       under: number[] }
-  | { kind: 'gates'; open: 0 | 1; cd: number; charge: [number, number]; toggles: number });
+  | { kind: 'gates'; open: 0 | 1; cd: number; charge: [number, number]; toggles: number }
+  // ---- CAMPAIGN §3 ----
+  /** `t > 0`: the mirrors are turning, the beam is off. */
+  | { kind: 'beam'; zone: 0 | 1 | 2 | 3; t: number; moves: number; burned: number }
+  /** Per vent (MechanicDef.vents order): pressure, cooldown, seconds since the last feed. */
+  | { kind: 'vents'; p: number[]; cd: number[]; idle: number[]; eruptions: number; hit: number }
+  /** Bonus Solite left per vein pad (MechanicDef.pads order). */
+  | { kind: 'veins'; left: number[]; paid: number });
 
 /**
  * Every rule number that length / difficulty / mutators / perks (and phase-3 boons) may change (OVERVIEW C-6).
@@ -291,7 +308,27 @@ export interface GameState {
   mech?: MechState;
   /** Fortress Works (FORTRESS §4): absent until the first successful `forge` (runs without it are byte-identical). */
   fort?: FortState;
+  /** CAMPAIGN §4.1: mission bookkeeping, present only when config.mission is set (sim/mission.ts). */
+  mission?: MissionState;
 }
+
+/** CAMPAIGN §4.2: polled by updateMission. Times are s.time values; -1 = not yet. */
+export interface MissionState {
+  id: MissionId;
+  /** Most turrets alive at once. */
+  maxLive: number;
+  /** s.time when wave 1 started. */
+  t0: number;
+  /** s.time when the final wave started, if it is a boss wave. */
+  bossAt: number;
+  /** Seconds from bossAt to the last boss death (and the wave's spawners exhausted). */
+  bossT: number;
+  /** Seconds from t0 to the win. */
+  endT: number;
+}
+
+/** CAMPAIGN §4.1: one goal as the HUD / result screen sees it. */
+export interface GoalView { k: GoalDef['k']; target: number; value: number; state: 'open' | 'met' | 'lost' }
 
 /** Fortress Works state (docs/tech/FORTRESS.md §4.2). Plain numbers only (serialised). */
 export interface FortState {
@@ -330,12 +367,14 @@ export interface GameConfig {
   rule?: OpRuleId;
   /** P4-F: generator seed of a `map: 'gen'` run (uint32; absent = the first validated seed). Ignored on other maps. */
   mapSeed?: number;
+  /** CAMPAIGN §4.1: a campaign mission (sim/data/missions.ts). The whole config then equals missionConfig(mission). */
+  mission?: MissionId;
 }
 
 export type FailReason =
   | 'phase' | 'money' | 'occupied' | 'empty' | 'maxLevel' | 'needBranch' | 'cooldown' | 'invalid'
   | 'limit' // RunMods.padLimit reached
-  | 'disabled'; // RunMods.cannonEnabled false
+  | 'disabled'; // RunMods.cannonEnabled false; CAMPAIGN: turret not in the mission's allow list, Fortress Works off
 export type Result = { ok: true } | { ok: false; reason: FailReason };
 
 export interface Snapshot {
@@ -357,4 +396,6 @@ export interface Snapshot {
   mech: MechState | null;
   /** Fortress Works (copy of s.fort plus derived numbers), null before the first forge. */
   fort: (FortState & { forgePrice: number; rank: number; platingCap: number }) | null;
+  /** CAMPAIGN §4.1: mission goals (goalViews) and stars (missionStars), null outside a mission. */
+  mission: { id: MissionId; goals: [GoalView, GoalView]; stars: 0 | 1 | 2 | 3 } | null;
 }

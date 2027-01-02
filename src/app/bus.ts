@@ -1,6 +1,6 @@
 // Typed app event bus (OVERVIEW C-4). The telemetry stream of roadmap 1.7 *is* this bus: counters, feats, portal
 // adapter and share subscribe to it. New events are appended only by each phase's step-0 package.
-import type { DifficultyId, GameConfig, GameState, LengthId, MapId } from '../sim/types';
+import type { DifficultyId, GameConfig, GameState, LengthId, MapId, MissionId } from '../sim/types';
 import type { InputMode } from './inputMode';
 
 export type AppEvent =
@@ -24,13 +24,18 @@ export type AppEvent =
   | { e: 'gameplay_stop' }
   | { e: 'happy_moment' }
   // ── ST-0 (Steam phase; producer: src/app/inputMode.ts) ──
-  | { e: 'input_mode'; mode: InputMode };
+  | { e: 'input_mode'; mode: InputMode }
+  // ── CAMPAIGN P0 (producer: features/campaign.ts) ──
+  /** A mission run ended (not autoplay, not a replay): its stars (0 on a loss); `first` = first win of that mission. */
+  | { e: 'mission_end'; id: MissionId; stars: 0 | 1 | 2 | 3; first: boolean }
+  /** Mission 9 won for the first time (the completion reward was just granted). Emitted once per profile. */
+  | { e: 'campaign_complete' };
 
 /** Medal grid cell key: `${map}:${length}:${difficulty}` (P2-B `medals` slice). */
 export type MedalCell = `${MapId}:${LengthId}:${DifficultyId}`;
 export type Medal = 'win' | 'flawless';
 /** Why the Cores balance moved (P2-C ledger; P2-D pays 'daily' through grantCores). */
-export type CoresReason = 'run' | 'medal' | 'feat' | 'daily' | 'operation' | 'purchase' | 'test';
+export type CoresReason = 'run' | 'medal' | 'feat' | 'daily' | 'operation' | 'purchase' | 'test' | 'campaign';
 
 export type AppEventName = AppEvent['e'];
 type Handler<K extends AppEventName> = (e: Extract<AppEvent, { e: K }>) => void;

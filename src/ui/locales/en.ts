@@ -646,6 +646,68 @@ export const en = {
   'io.cancel': 'CANCEL',
   'io.hold': 'HOLD TO ERASE',
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'CAMPAIGN',
+  'camp.stars': '★ {n}/{m}',
+  'camp.next': 'NEXT',
+  'camp.start': 'START',
+  'camp.locked': 'LOCKED',
+  'camp.unlocked': 'UNLOCKED',
+  'camp.waves': '{n} WAVES',
+  'camp.side': 'SIDE',
+  'mission.m01': 'FIRST LIGHT',
+  'mission.m02': 'CHAIN REACTION',
+  'mission.m03': 'CLEAR SKIES',
+  'mission.m04': 'HIGH GROUND',
+  'mission.m05': 'DEEP TREMOR',
+  'mission.s01': 'SIX GUNS',
+  'mission.m06': 'SWITCHYARD',
+  'mission.m07': 'DEAD LINE',
+  'mission.m08': 'GIANT\'S WALK',
+  'mission.m09': 'LAST WALL',
+  'goal.leaks': 'LEAKS ≤ {n}',
+  'goal.core': 'CORE ≥ {n}',
+  'goal.turrets': 'TURRETS ≤ {n}',
+  'goal.boss': 'BOSS ≤ {t}',
+  'goal.time': 'TIME ≤ {t}',
+  'goal.combo': 'CHAIN ≥ {n}',
+  'camp.rule.pads': '{n} TURRETS MAX',
+  'camp.rule.fort': 'FORTRESS ONLY',
+  'map.mirror': 'MIRROR FLATS',
+  'map.mirror.short': 'MIRROR',
+  'map.terraces': 'EMERALD TERRACES',
+  'map.terraces.short': 'TERRACE',
+  'map.veinfall': 'VEINFALL',
+  'map.veinfall.short': 'VEINS',
+  'palette.verdant': 'VERDANT',
+  'palette.solstice': 'SOLSTICE',
+  'mech.beam': 'BEAM',
+  'mech.beam.title': 'Move the sun beam ({key})',
+  'mech.beam.row': 'GLARE −{pct}% DMG',
+  'mech.vent.row': 'VENT {n}/{m}',
+  'mech.vein.row': 'VEIN {n} ◆',
+  'mech.vein.dry': 'VEIN SPENT',
+  'feat.campaign.name': 'CAMPAIGN',
+  'feat.campaign.desc': 'Win the last campaign mission',
+  'feat.campside.name': 'DETOUR',
+  'feat.campside.desc': 'Win the side mission',
+  'feat.campstars15.name': 'FIFTEEN STARS',
+  'feat.campstars15.desc': 'Earn 15 campaign stars',
+  'feat.campstars30.name': 'THIRTY STARS',
+  'feat.campstars30.desc': 'Earn all 30 campaign stars',
+  'feat.lastwall3.name': 'UNBROKEN WALL',
+  'feat.lastwall3.desc': 'Three stars on LAST WALL',
+  'feat.newground.name': 'NEW GROUND',
+  'feat.newground.desc': 'A medal on each of the three reward maps',
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };
 
 export type MsgId = keyof typeof en;

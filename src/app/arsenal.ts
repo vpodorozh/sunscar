@@ -32,7 +32,8 @@ export const EARN = {
 } as const;
 
 export type UnlockKind = 'mutator' | 'palette' | 'turret' | 'map';
-export interface UnlockDef { id: string; kind: UnlockKind; price: number; free: boolean }
+/** `granted` (CAMPAIGN §3.5): earned in the campaign, never sold or listed (buyUnlock refuses; grantUnlock adds). */
+export interface UnlockDef { id: string; kind: UnlockKind; price: number; free: boolean; granted?: boolean }
 
 /** Phase-3 content prices (PHASE2 §C.2): turrets 200, maps 150. */
 export const TURRET_UNLOCK_PRICE = 200;
@@ -45,12 +46,18 @@ export const CONTENT_UNLOCKS = {
   maps: ['glasspan', 'twinmaw', 'wadi', 'nightbloom'] as const,
 };
 
+/** CAMPAIGN §3.5: the three reward maps, granted by winning mission 9 (never for sale). */
+export const CAMPAIGN_MAPS = ['mirror', 'terraces', 'veinfall'] as const;
+
 /** Every buyable unlock. Perks are separate (PERKS). */
 export const UNLOCKS: Readonly<Record<string, UnlockDef>> = Object.fromEntries([
   ...MUTATOR_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'mutator', price: MUTATOR_PRICE, free: FREE_MUTATORS.includes(id) }]),
-  ...PALETTE_IDS.map((id): [string, UnlockDef] => [id, { id, kind: 'palette', price: FX_PALETTES[id].price, free: FX_PALETTES[id].price === 0 }]),
+  ...PALETTE_IDS.map((id): [string, UnlockDef] => [id, FX_PALETTES[id].granted
+    ? { id, kind: 'palette', price: 0, free: false, granted: true }
+    : { id, kind: 'palette', price: FX_PALETTES[id].price, free: FX_PALETTES[id].price === 0 }]),
   ...CONTENT_UNLOCKS.turrets.map((id): [string, UnlockDef] => [id, { id, kind: 'turret', price: TURRET_UNLOCK_PRICE, free: false }]),
   ...CONTENT_UNLOCKS.maps.map((id): [string, UnlockDef] => [id, { id, kind: 'map', price: MAP_PRICES[id] ?? MAP_UNLOCK_PRICE, free: false }]),
+  ...CAMPAIGN_MAPS.map((id): [string, UnlockDef] => [id, { id, kind: 'map', price: 0, free: false, granted: true }]),
 ]);
 
 /**
@@ -58,6 +65,7 @@ export const UNLOCKS: Readonly<Record<string, UnlockDef>> = Object.fromEntries([
  * a phase-3 map once it is registered (so nobody can buy content that is not in the build yet).
  */
 export function contentListed(u: UnlockDef): boolean {
+  if (u.granted) return false; // CAMPAIGN §3.5: campaign rewards are never listed or sold
   if (u.kind === 'turret') return TURRETS[u.id as keyof typeof TURRETS]?.available === true;
   if (u.kind === 'map') return isMapId(u.id) && isMapRegistered(u.id);
   return true;
@@ -157,6 +165,19 @@ export function buyUnlock(profile: Profile, bus: AppBus, id: string): ArsenalRes
   if (unlockedIn(d, id)) return fail('owned');
   if (d.cores < u.price) return fail('cores');
   spend(profile, bus, u.price, (a) => { a.unlocked.push(id); });
+  bus.emit({ e: 'unlock', id });
+  return OK;
+}
+
+/**
+ * CAMPAIGN §3.5: add a granted (campaign-reward) unlock to the ledger, free. 'unknown' for an id that is not granted,
+ * 'owned' when it is already there (idempotent: boot repair and reward paths may call it again).
+ */
+export function grantUnlock(profile: Profile, bus: AppBus, id: string): ArsenalResult {
+  const u = UNLOCKS[id];
+  if (!u?.granted) return fail('unknown');
+  if (arsenalSlice(profile).get().unlocked.includes(id)) return fail('owned');
+  arsenalSlice(profile).update((a) => { a.unlocked.push(id); });
   bus.emit({ e: 'unlock', id });
   return OK;
 }

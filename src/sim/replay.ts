@@ -11,7 +11,8 @@ import { FORT_TRACKS, type FortTrack } from './data/fortress';
 import { OP_RULE_IDS, type OpRuleId } from './data/operations';
 import { FIXED_DT } from './constants';
 import * as cmd from './commands';
-import { MUTATOR_IDS, PERK_IDS, isDifficultyId, isLengthId, isMapId, isMutatorId, isPerkId } from './ids';
+import { MUTATOR_IDS, PERK_IDS, isDifficultyId, isLengthId, isMapId, isMissionId, isMutatorId, isPerkId } from './ids';
+import { missionConfig } from './mission';
 import { isMapRegistered } from './map';
 import { computeScore } from './score';
 import { createGame } from './state';
@@ -76,7 +77,7 @@ export const COMMAND_CODES: readonly CommandName[] = [
 export interface LoggedCommand { tick: number; cmd: Command }
 
 /** GameConfig fields a replay carries (everything else, e.g. startWave / god, makes a run unrecordable). */
-export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily', 'mapSeed', 'operation', 'rule'] as const;
+export const REPLAY_CONFIG_KEYS = ['seed', 'map', 'length', 'difficulty', 'mutators', 'perks', 'opening', 'daily', 'mapSeed', 'operation', 'rule', 'mission'] as const;
 export type ReplayConfig = Pick<GameConfig, (typeof REPLAY_CONFIG_KEYS)[number]>;
 
 export interface ReplayClaim { tick: number; score: number; rngState: number }
@@ -129,7 +130,26 @@ export function validateConfig(v: unknown): ReplayConfig | null {
   // binds them to the date-seeded operation of that week.
   if (o.operation !== undefined) { if (!isInt(o.operation, 0, 100_000)) return null; c.operation = o.operation; }
   if (o.rule !== undefined) { if (typeof o.rule !== 'string' || !(OP_RULE_IDS as readonly string[]).includes(o.rule)) return null; c.rule = o.rule as OpRuleId; }
+  // mission: CAMPAIGN §4.5 — the whole config must BE missionConfig(mission): its seed, map, length, difficulty and
+  // mutators, and no perks, opening, daily, operation, rule or mapSeed. A forged mix is rejected.
+  if (o.mission !== undefined) {
+    if (!isMissionId(o.mission) || o.mapSeed !== undefined) return null;
+    c.mission = o.mission;
+    if (!sameConfig(c, missionConfig(o.mission))) return null;
+  }
   return c;
+}
+
+/** Whitelisted configs equal field by field (mutators in order). */
+function sameConfig(a: ReplayConfig, b: GameConfig): boolean {
+  for (const k of REPLAY_CONFIG_KEYS) {
+    const x = a[k];
+    const y = b[k];
+    if (Array.isArray(x) || Array.isArray(y)) {
+      if (!Array.isArray(x) || !Array.isArray(y) || x.length !== y.length || x.some((v, i) => v !== y[i])) return false;
+    } else if (x !== y) return false;
+  }
+  return true;
 }
 
 /** The whitelisted config of a run (drops undefined keys). */

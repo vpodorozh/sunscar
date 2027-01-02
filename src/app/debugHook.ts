@@ -7,6 +7,7 @@ import { spawnEnemy } from '../sim/enemies';
 import { mapOf } from '../sim/map';
 import type { Branch, EnemyType, LaneId, Result, Snapshot, TargetMode, TurretType } from '../sim/types';
 import type { AppEvent } from './bus';
+import type { CampaignData } from './slices/campaign';
 import type { Game } from './game';
 import type { PadSnapshot } from './pad/types';
 import { setVirtualPad } from './pad/virtual';
@@ -54,10 +55,28 @@ export interface DebugWriteHook {
   bossAt(): { type: string; x: number; z: number } | null;
   /** ST-0: set the virtual pad's raw input (null = disconnect). Read once per frame by ST-B's pad feature. */
   pad(state: PadSnapshot | null): void;
+  /**
+   * CAMPAIGN §5.3: read the `campaign` slice, or merge `patch` into it first (sanitized). Installed by
+   * features/campaign.ts through addDebugMethods.
+   */
+  campaign(patch?: Partial<CampaignData>): CampaignData;
 }
 
 /** Declared with the write half for e2e convenience; at runtime the write half exists only when gated in. */
 export type DebugHook = DebugReadHook & DebugWriteHook;
+
+/** Write methods installed later by features (gated like the rest of the write half). */
+let lateWrites: Partial<DebugWriteHook> = {};
+let installed: { hook: DebugReadHook; writable: boolean } | null = null;
+
+/**
+ * CAMPAIGN P0: a feature adds write methods (e.g. `campaign`) to `window.__game`. Installed only with `?test` /
+ * `?debug`, like every write method; a call before installDebugHook is remembered and applied when it runs.
+ */
+export function addDebugMethods(methods: Partial<DebugWriteHook>): void {
+  lateWrites = { ...lateWrites, ...methods };
+  if (installed?.writable) Object.assign(installed.hook, methods);
+}
 
 export interface DebugExtras {
   device: { touch: boolean; tier: string };
@@ -146,9 +165,11 @@ export function installDebugHook(
         return count;
       },
       pad: (state) => setVirtualPad(state),
+      campaign: () => { throw new Error('campaign(): features/campaign.ts not installed'); },
     };
-    Object.assign(read, write);
+    Object.assign(read, write, lateWrites);
   }
+  installed = { hook: read, writable: extras.writable };
   window.__game = read as DebugHook;
   return read;
 }

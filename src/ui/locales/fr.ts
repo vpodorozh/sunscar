@@ -648,4 +648,66 @@ export const fr: Catalog = {
   'io.cancel': 'ANNULER', // review
   'io.hold': 'MAINTENIR POUR EFFACER', // review
   // ── end review #1 ──
+  // ── CAMPAIGN P0 ── (shared keys of docs/tech/CAMPAIGN.md §2.5; packages add keys only in their own block below)
+  'camp.title': 'CAMPAGNE', // review
+  'camp.stars': '★ {n}/{m}', // review
+  'camp.next': 'SUIVANT', // review
+  'camp.start': 'JOUER', // review
+  'camp.locked': 'VERROUILLÉ', // review
+  'camp.unlocked': 'DÉBLOQUÉ', // review
+  'camp.waves': '{n} VAGUES', // review
+  'camp.side': 'ANNEXE', // review
+  'mission.m01': 'PREMIÈRE LUEUR', // review
+  'mission.m02': 'RÉACTION EN CHAÎNE', // review
+  'mission.m03': 'CIEL DÉGAGÉ', // review
+  'mission.m04': 'HAUTEURS', // review
+  'mission.m05': 'SÉISME PROFOND', // review
+  'mission.s01': 'SIX CANONS', // review
+  'mission.m06': 'TRIAGE', // review
+  'mission.m07': 'LIGNE MORTE', // review
+  'mission.m08': 'PAS DE GÉANT', // review
+  'mission.m09': 'DERNIER REMPART', // review
+  'goal.leaks': 'FUITES ≤ {n}', // review
+  'goal.core': 'NOYAU ≥ {n}', // review
+  'goal.turrets': 'TOURELLES ≤ {n}', // review
+  'goal.boss': 'BOSS ≤ {t}', // review
+  'goal.time': 'TEMPS ≤ {t}', // review
+  'goal.combo': 'CHAÎNE ≥ {n}', // review
+  'camp.rule.pads': '{n} TOURELLES MAX', // review
+  'camp.rule.fort': 'FORTERESSE SEULE', // review
+  'map.mirror': 'PLAINE MIROIR', // review
+  'map.mirror.short': 'MIROIR', // review
+  'map.terraces': 'TERRASSES ÉMERAUDE', // review
+  'map.terraces.short': 'TERRASSE', // review
+  'map.veinfall': 'CHUTE DES FILONS', // review
+  'map.veinfall.short': 'FILONS', // review
+  'palette.verdant': 'VERDANT', // review
+  'palette.solstice': 'SOLSTICE', // review
+  'mech.beam': 'RAYON', // review
+  'mech.beam.title': 'Déplacer le rayon solaire ({key})', // review
+  'mech.beam.row': 'ÉBLOUI −{pct}% DÉGÂTS', // review
+  'mech.vent.row': 'ÉVENT {n}/{m}', // review
+  'mech.vein.row': 'FILON {n} ◆', // review
+  'mech.vein.dry': 'FILON ÉPUISÉ', // review
+  'feat.campaign.name': 'CAMPAGNE', // review
+  'feat.campaign.desc': 'Gagnez la dernière mission de la campagne', // review
+  'feat.campside.name': 'DÉTOUR', // review
+  'feat.campside.desc': 'Gagnez la mission annexe', // review
+  'feat.campstars15.name': 'QUINZE ÉTOILES', // review
+  'feat.campstars15.desc': 'Obtenez 15 étoiles de campagne', // review
+  'feat.campstars30.name': 'TRENTE ÉTOILES', // review
+  'feat.campstars30.desc': 'Obtenez les 30 étoiles de campagne', // review
+  'feat.lastwall3.name': 'REMPART INTACT', // review
+  'feat.lastwall3.desc': 'Trois étoiles sur DERNIER REMPART', // review
+  'feat.newground.name': 'TERRE NOUVELLE', // review
+  'feat.newground.desc': 'Une médaille sur chacune des trois cartes de récompense', // review
+  // ── end CAMPAIGN P0 ──
+  // ── CAMPAIGN A ──
+  // ── end CAMPAIGN A ──
+  // ── CAMPAIGN B ──
+  // ── end CAMPAIGN B ──
+  // ── CAMPAIGN C ──
+  // ── end CAMPAIGN C ──
+  // ── CAMPAIGN D ──
+  // ── end CAMPAIGN D ──
 };

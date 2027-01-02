@@ -8,7 +8,8 @@ const launchOptions = { args: ['--use-angle=swiftshader', '--enable-unsafe-swift
 const phone = (name: string, device: string) => ({
   name,
   // mobile.spec + the Fortress Works sheet (mobile-fortress) + the MAPS2 maps (maps2.spec runs on phones too, 1.1.0)
-  testMatch: /(?:^|\/)(?:mobile(?:-fortress)?|maps2|toasts)\.spec\.ts$/,
+  // + CAMPAIGN: mobile-campaign (package B) and the reward maps (maps3-c / maps3-d, packages C / D)
+  testMatch: /(?:^|\/)(?:mobile(?:-fortress|-campaign)?|maps2|maps3-[cd]|toasts)\.spec\.ts$/,
   use: { ...devices[device], browserName: 'chromium' as const, defaultBrowserType: 'chromium' as const, launchOptions },
 });
 
