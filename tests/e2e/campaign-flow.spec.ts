@@ -4,6 +4,7 @@
 // a resumed mission stays a mission through RETRY; a mission replay link verifies and shows its stars.
 import { expect, test, type Page } from '@playwright/test';
 import { boot, bootUrl, waitReady } from './helpers';
+import { missionBotLog, playMissionLog } from './missionBot';
 import { encodeReplay } from '../../src/app/replayCode';
 import { botTick, createBot } from '../../src/sim/bot';
 import { missionConfig, missionStars } from '../../src/sim/mission';
@@ -79,26 +80,11 @@ test('m09 finished: three maps and VERDANT granted exactly once, 50 Cores, kept 
   await page.evaluate((b) => window.__game.campaign({ best: { m01: b, m02: b, m03: b, m04: b, m05: b, m06: b, m07: b, m08: b }, paid: { m01: 1, m02: 1, m03: 1, m04: 1, m05: 1, m06: 1, m07: 1, m08: 1 } }), one);
   expect((await ledger(page))?.unlocked ?? []).not.toContain('mirror');
 
-  // the fortress alone: forge and fortify, cannon and Orbital at the gate. A few firing cadences, RETRY between them,
-  // so a later retune of mission 9 (package D) does not make this a one-seed coin toss.
-  let won = false;
-  for (const every of [15, 30, 60, 10, 20]) {
-    const phase = await page.evaluate((dt) => {
-      const g = window.__game;
-      g.pause(true);
-      if (g.getState().phase === 'menu') g.start();
-      for (let i = 0; i < 40_000; i++) {
-        const s = g.getState();
-        if (s.phase === 'won' || s.phase === 'lost') return s.phase;
-        g.forge(); g.fortify('battery'); g.fortify('plating'); g.upgradeCannon();
-        g.fireCannon(40, 0); g.castOrbital(36, 0); g.castOvercharge(); g.fireFlash();
-        g.advance(dt / 60);
-      }
-      return g.getState().phase;
-    }, every);
-    if (phase === 'won') { won = true; break; }
-    await page.getByTestId('retry-button').click();
-  }
+  // the fortress alone: the bot's recorded commands on mission 9 (fixed seed), replayed in the page tick for tick
+  await page.evaluate(() => window.__game.pause(true));
+  const end = await playMissionLog(page, missionBotLog('m09'));
+  expect(end.failed).toBe(0);
+  const won = end.phase === 'won';
   expect(won).toBe(true);
   const stars = (await page.evaluate(() => window.__game.getState().mission))!.stars;
   const l = await ledger(page);

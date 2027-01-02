@@ -2,7 +2,8 @@
 // START (pointer and keyboard), the goal chips, the result stars, NEXT, MENU back to the layer, the teaser chip, the
 // MAP row, no page scroll, and no sentence on any campaign surface. SHOT_DIR=<dir> also writes screenshots.
 import { expect, test, type Page } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, waitReady } from './helpers';
+import { MISSIONS } from '../../src/sim/data/missions';
 
 const shot = async (page: Page, name: string) => { if (process.env.SHOT_DIR) await page.screenshot({ path: `${process.env.SHOT_DIR}/${name}.png` }); };
 
@@ -87,7 +88,10 @@ test('keyboard only: arrows move along the path, Enter starts; chips, result sta
 
   await expect(page.getByTestId('goal-chip-0')).toBeVisible();
   await expect(page.getByTestId('goal-chip-0')).toHaveAttribute('aria-label', 'LEAKS ≤ 0');
-  await expect(page.getByTestId('goal-chip-1')).toContainText('≤3:30');
+  const t1 = MISSIONS.m01.goals[1];
+  expect(t1.k).toBe('time');
+  const max = 'max' in t1 ? t1.max : 0;
+  await expect(page.getByTestId('goal-chip-1')).toContainText(`≤${Math.floor(max / 60)}:${String(max % 60).padStart(2, '0')}`);
   await expect(page.getByTestId('build-arc')).toBeHidden();
   expect(await longTexts(page, '.mission-chips')).toEqual([]);
   await page.evaluate(() => { window.__game.start(); window.__game.advance(5); });
@@ -144,18 +148,23 @@ test('MAP row with ten entries stays on one line; unlocked cards pick nothing br
   await expect(page.getByTestId('palette-verdant')).toHaveClass(/locked/);
   await expect(page.getByTestId('palette-verdant')).toContainText('LOCKED');
   await page.getByTestId('arsenal-close').click();
-  // the three reward maps are registered by packages C / D: stand-ins give the row its final length
-  await page.evaluate(() => {
-    const seg = document.querySelector('.sel-map .sel-seg')!;
-    for (const b of seg.querySelectorAll<HTMLElement>('button')) b.hidden = false;
-    for (const name of ['MIRROR', 'TERRACE', 'VEINS']) {
-      const b = seg.lastElementChild!.cloneNode(true) as HTMLElement;
-      b.querySelector('.sel-opt')!.textContent = name;
-      seg.append(b);
-    }
-    document.querySelector('.sel')!.classList.add('wide');
-  });
-  const tops = await page.locator('.sel-map .sel-seg button').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
+  // campaign finished and the four Arsenal maps bought: the three reward maps join the row (ten entries with Uncharted)
+  await page.evaluate(() => window.__game.campaign({ best: { m09: { stars: 1, mask: 0 } }, done: true }));
+  type Doc = { slices: Record<string, { v: number; d: { unlocked: string[] } }> };
+  const doc = (await page.evaluate(() => window.__game.profile())) as Doc;
+  doc.slices.arsenal ??= { v: 1, d: { cores: 0, earned: 0, perks: [], equipped: [], slots: 1, unlocked: [], palette: 'default' } as never };
+  doc.slices.arsenal.d.unlocked.push('glasspan', 'twinmaw', 'wadi', 'nightbloom');
+  // written before the page's scripts run on the reload (the live page would flush its own copy over an earlier write)
+  await page.addInitScript((d) => {
+    if (sessionStorage.getItem('seeded')) return;
+    sessionStorage.setItem('seeded', '1');
+    localStorage.setItem('sunscar.profile.v1', d);
+  }, JSON.stringify(doc));
+  await page.reload();
+  await waitReady(page);
+  await expect(page.locator('.sel-map .sel-seg button:not([hidden])')).toHaveCount(10);
+  await expect(page.getByTestId('map-teaser')).toBeHidden();
+  const tops = await page.locator('.sel-map .sel-seg button:not([hidden])').evaluateAll((els) => [...new Set(els.map((e) => Math.round(e.getBoundingClientRect().top)))]);
   expect(tops).toHaveLength(1);
   const clipped = await page.locator('.sel-map .sel-opt').evaluateAll((els) => els.filter((e) => e.scrollWidth > e.clientWidth + 1).map((e) => e.textContent));
   expect(clipped).toEqual([]);
