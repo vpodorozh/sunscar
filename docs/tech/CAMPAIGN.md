@@ -869,3 +869,69 @@ Done directly on `main` (not `camp/p0`). Golden fixture, `SIM_VERSION`, `SERIAL_
   phone pattern already includes `mobile-campaign`.
 - **Size.** Initial download 379.7 KB gzip web (372.9 before P0, +6.8 KB, mostly the 52 English strings and the
   mission data), 381.1 KB Steam; the campaign screen chunk is 1.2 KB.
+
+### Integration (1.3.0)
+
+Merged in the planned order A → B → C → D, plus the player guide (`public/guide.html` from `scripts/build-guide.ts`).
+Golden fixture, `SIM_VERSION` and `SERIAL_VERSION` unchanged.
+
+**Shipped decisions.**
+
+- **Mission 9 rule: `padLimit 0`** (fortress only). The `padLimit 4` fallback was not needed (docs/BALANCE.md §11).
+- **Operations epoch: `from: '2027-W04'`** (four weeks after the deploy week 2026-W53) with the twelve-entry map list
+  of §3.5. 2026-W53 to 2027-W03 are asserted unchanged; only the pinned 2032-W53 row was re-recorded.
+- `DAILY_EPOCHS` untouched.
+
+**Measured mission bands** (greedy bot, shipped seed + 9, `tests/balance/missions.test.ts`):
+
+| Mission | Wins | 3★ | Goal A met | Goal B met | Shipped-seed stars |
+|---|---|---|---|---|---|
+| m01 | 10 | 10 | 10 | 10 | 3 |
+| m02 | 10 | 10 | 10 | 10 | 3 |
+| m03 | 10 | 1 | 5 | 5 | 2 |
+| m04 | 10 | 3 | 5 | 4 | 2 |
+| m05 | 10 | 2 | 3 | 4 | 2 |
+| s01 | 9 | 2 | 2 | 4 | 2 |
+| m06 | 10 | 3 | 3 | 4 | 3 |
+| m07 | 10 | 1 | 2 | 5 | 1 |
+| m08 | 10 | 1 | 3 | 5 | 2 |
+| m09 | 6 | 2 | 2 | 4 | 2 |
+
+The walk below plays the bot's *commands* in the live app (the same run as the bot's), and earns
+m01 3 · m02 3 · m03 2 · m04 2 · m05 3 · m06 3 · m07 1 · m08 2 · m09 3 = 22 stars on the main line on every device.
+
+**Integration fixes and deviations.**
+
+- **Mirror Flats × fortress (C × D).** C and D were built side by side, so `fortress.test.ts` first ran the `rush`
+  guard on Mirror Flats at integration: seed 5 won Siege · Veteran at Core 20 (band ≤ 16). `MIRROR_KNOBS.l10` 1.0 →
+  1.1 (the wave-10 Leviathan, Veinfall's lever). Full `npm run balance` green afterwards (docs/BALANCE.md §13).
+- **Music.** `audio-loudness.spec.ts` still listed the 1.2.1 maps only. With the three new themes in it, Mirror Flats
+  (−20.3 LUFS calm) and Emerald Terraces (−19.5) were louder than the rest (−21.0); `trim` −3.5 → −4.2 and −3 → −4.5.
+- **e2e written against start values or stand-ins.** `campaign-flow` won mission 9 with a scripted fortress loop that
+  no longer beats D's tuned finale: it now replays the bot's recorded commands (`tests/e2e/missionBot.ts`).
+  `campaign-ui` read the m01 time goal as the start value 3:30 (D shipped 2:00; now read from `MISSIONS`) and built
+  the ten-entry MAP row from cloned stand-ins on top of the now-registered maps (13 entries, clipped); it now unlocks
+  the real maps (ten entries, one line at 1280 px, nothing clipped).
+- **Phone HUD.** In portrait the combo counter sat behind the goal chips (same row); with chips showing it moves to
+  the row's right end. In landscape it drops below them.
+- **Player guide.** The Veinfall entry (`TODO(guide)`) was checked against `mechanics/veins.ts`; all three reward-map
+  entries and the mission twists now read their numbers from the map and mission data. **Settings → GUIDE ↗** opens
+  it: a new tab on the web, the public web copy in the system browser on Steam (`portal.openLink`), no button on the
+  portals (`externalLinks: false`). `settings.guide` in all nine locales. `guide.html` is precached and part of the
+  worker's version hash, so a changed guide ships as an update like any asset (asserted in `p4-b-offline.spec.ts`).
+- **Steam achievements**: 41 rows (`steam/achievements.json`). Owner action: enter the six new rows in Steamworks and
+  listen to the three new themes.
+- Trailer, store art, `public/og.png` and `docs/media/**` untouched.
+
+**Size** (initial download gzip, warning at 400 KB): web 395.0 KB, Steam 396.5 KB, CrazyGames 395.2 KB, Poki
+395.1 KB; on demand 47.7 KB (the campaign screen chunk 2.5 KB JS + 2.0 KB CSS). No budget change needed.
+
+**Walk and screenshots.** `tests/e2e/campaign-shots.spec.ts` (`SHOTS=1`) plays a fresh profile through the real UI:
+start screen → CAMPAIGN → m01 … m09 with NEXT → the unlock → the map cards → each reward map from the strip, on
+desktop 1280×720, iPhone 15 portrait and the Deck (1280×800, `?deck`). Output: `docs/screenshots/campaign/walk-*.png`.
+
+**Test totals at integration.** `npx vitest run` 1178 tests; `npm run balance` 118 passed, 1 skipped (the opt-in
+GEN_SEEDS scanner); Playwright, all projects in one run: 303 passed (chromium 146, portal-sizes 8, webkit 7, deck
+22, desktop 10, iphone-15 29, iphone-15-landscape 27, pixel-7 27, pixel-7-landscape 27), 0 failed, 0 flaky; 201
+skipped, all by design (`@shots` without `SHOTS=1`, clipboard tests on WebKit, the opt-in visible-window Electron
+test, size variants that run on one project only). `npm run package:steam -- mac` and `steam:checklist`: ok.
