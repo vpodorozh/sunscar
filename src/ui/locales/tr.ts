@@ -617,6 +617,7 @@ export const tr: Catalog = {
   // ── Release review #1: settings pages, key bindings, profile reset, first run ──
   'settings.controls': 'KONTROLLER', // review
   'settings.profile': 'PROFİL', // review
+  'settings.guide': 'REHBER', // review
   'settings.back': 'GERİ', // review
   'settings.machine': 'makine çevirisi', // review
   'start.more': 'DİĞER SEÇENEKLER', // review

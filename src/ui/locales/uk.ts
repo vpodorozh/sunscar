@@ -617,6 +617,7 @@ export const uk: Catalog = {
   // ── Release review #1: settings pages, key bindings, profile reset, first run ──
   'settings.controls': 'КЕРУВАННЯ', // review
   'settings.profile': 'ПРОФІЛЬ', // review
+  'settings.guide': 'ДОВІДНИК', // review
   'settings.back': 'НАЗАД', // review
   'settings.machine': 'машинний переклад', // review
   'start.more': 'БІЛЬШЕ ОПЦІЙ', // review

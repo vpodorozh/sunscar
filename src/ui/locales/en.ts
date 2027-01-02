@@ -615,6 +615,7 @@ export const en = {
   // ── Release review #1: settings pages, key bindings, profile reset, first run ──
   'settings.controls': 'CONTROLS',
   'settings.profile': 'PROFILE',
+  'settings.guide': 'GUIDE',
   'settings.back': 'BACK',
   'settings.machine': 'machine translated',
   'start.more': 'MORE OPTIONS',

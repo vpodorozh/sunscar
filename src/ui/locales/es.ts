@@ -617,6 +617,7 @@ export const es: Catalog = {
   // ── Release review #1: settings pages, key bindings, profile reset, first run ──
   'settings.controls': 'CONTROLES', // review
   'settings.profile': 'PERFIL', // review
+  'settings.guide': 'GUÍA', // review
   'settings.back': 'VOLVER', // review
   'settings.machine': 'traducción automática', // review
   'start.more': 'MÁS OPCIONES', // review

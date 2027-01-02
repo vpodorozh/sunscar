@@ -1,5 +1,6 @@
 // The generated player guide (scripts/build-guide.ts → public/guide.html).
 import { expect, test } from '@playwright/test';
+import { boot } from './helpers';
 
 test('player guide renders its sections and icons without horizontal scroll', async ({ page }) => {
   const external: string[] = [];
@@ -16,4 +17,18 @@ test('player guide renders its sections and icons without horizontal scroll', as
   await expect(page.locator('#fortress li .i svg').first()).toBeVisible();
   expect(await page.evaluate(() => document.documentElement.scrollWidth - document.documentElement.clientWidth)).toBeLessThanOrEqual(0);
   expect(external).toEqual([]);
+});
+
+test('SETTINGS → GUIDE opens the guide in a new tab', async ({ page }) => {
+  const errs = await boot(page);
+  await page.getByTestId('settings-open-start').click();
+  const guide = page.getByTestId('settings-guide');
+  await expect(guide).toBeVisible();
+  const [tab] = await Promise.all([page.context().waitForEvent('page'), guide.click()]);
+  await tab.waitForLoadState();
+  expect(new URL(tab.url()).pathname).toMatch(/\/guide\.html$/);
+  await expect(tab.getByRole('heading', { level: 1 })).toHaveText('SUNSCAR player guide');
+  // the game tab keeps its settings panel open
+  await expect(page.getByTestId('settings-panel')).toBeVisible();
+  expect(errs).toEqual([]);
 });

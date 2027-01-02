@@ -617,6 +617,7 @@ export const ja: Catalog = {
   // ── Release review #1: settings pages, key bindings, profile reset, first run ──
   'settings.controls': '操作設定', // review
   'settings.profile': 'プロフィール', // review
+  'settings.guide': 'ガイド', // review
   'settings.back': '戻る', // review
   'settings.machine': '機械翻訳', // review
   'start.more': 'その他の項目', // review

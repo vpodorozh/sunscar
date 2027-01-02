@@ -39,8 +39,13 @@ const RANGES: Partial<Record<SliderKey, [min: number, max: number, step: number]
   renderScale: [50, 100, 10], padDeadzone: [5, 40, 1], padCursorSpeed: [50, 200, 10],
 };
 
+/**
+ * `openGuide`: opens the player guide (public/guide.html) outside the game; the GUIDE button is left out without it
+ * (portal builds may not link out).
+ */
 export function createSettingsPanel(
   store: SettingsStore, onClose: () => void, lang: LanguageControl, keys: Slice<{ bind: KeyOverrides }>,
+  openGuide?: () => void,
 ): SettingsPanel {
   const syncs: ((s: Readonly<Settings>) => void)[] = [];
 
@@ -140,6 +145,12 @@ export function createSettingsPanel(
   const openKeys = el('button', { type: 'button', class: 'ghost set-open-keys', 'data-testid': 'settings-controls' }, t('settings.controls'));
   const openProfile = el('button', { type: 'button', class: 'ghost', 'data-testid': 'settings-profile' }, t('settings.profile'));
   nav.append(openKeys, openProfile);
+  if (openGuide) {
+    const guide = el('button', { type: 'button', class: 'ghost', 'data-testid': 'settings-guide' }, t('settings.guide'));
+    guide.append(el('span', { 'aria-hidden': 'true' }, ' ↗'));
+    guide.addEventListener('click', openGuide);
+    nav.append(guide);
+  }
   const back = el('button', { type: 'button', class: 'big alt hidden', 'data-testid': 'settings-back' }, t('settings.back'));
 
   let page: 'main' | 'controls' | 'profile' = 'main';

@@ -5,6 +5,8 @@ import { localeSlice } from '../slices/locale';
 import { el } from '../../ui/dom';
 import { createSettingsPanel } from '../../ui/settings';
 import { defineKeys } from '../keys';
+import { portal } from '../portal';
+import { WEB_URL } from '../share';
 import type { AppContext, Feature } from '../features';
 import type { Settings } from '../settings';
 
@@ -28,6 +30,16 @@ export function applySettings(t: ApplyTargets, s: Readonly<Settings>, nofx: bool
   t.juice.numbers.enabled = s.damageNumbers;
   t.juice.setFlashScale(s.flash === 'reduced' ? REDUCED_FLASH_SCALE : 1);
   t.audio.setVolumes({ master: s.master, music: s.music, sfx: s.sfx });
+}
+
+/**
+ * The player guide (public/guide.html) in a new tab; in the desktop app (served from app://) the public web copy in the
+ * system browser. Portal builds may not link out: no GUIDE button there.
+ */
+function guideOpener(): (() => void) | undefined {
+  if (!portal.capabilities.externalLinks) return undefined;
+  if (portal.name === 'steam') return WEB_URL ? () => portal.openLink(`${WEB_URL}guide.html`) : undefined;
+  return () => { window.open(new URL('guide.html', location.href).href, '_blank', 'noopener'); };
 }
 
 function init(ctx: AppContext): void {
@@ -75,7 +87,7 @@ function init(ctx: AppContext): void {
   const panel = createSettingsPanel(settings, () => close(), {
     value: locale.get().pref,
     onChange: (pref) => locale.update((d) => { d.pref = pref; }),
-  }, defineKeys(ctx.profile));
+  }, defineKeys(ctx.profile), guideOpener());
   ctx.overlay.append(panel.root);
   let open: { host: HTMLElement; trigger: HTMLElement; inerted: HTMLElement[] } | null = null;
 
