@@ -2,6 +2,53 @@
 
 All notable changes to SUNSCAR. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.1.0 — 2027-01-03
+
+Two content updates merged into one release: three new maps with their own mechanics (Maps 2) and Fortress Works, a
+late-game sink that turns surplus Solite into fortress upgrades.
+
+### New maps
+
+- **Mirage Hollow** (free): an oasis with grove pads; turrets on them grow stronger as the grove grows each wave.
+- **Drowned Wadi** (Arsenal): a flash flood runs down the riverbed on marked waves, sweeps enemies back and knocks the
+  low pads offline until the bed drains. A FLOOD chip counts it down; the wave preview tags flood waves.
+- **Nightbloom** (Arsenal): a night garden with a two-way sand gate. Switch it with the GATE button, G, a click or tap
+  on the doors, or LT + A on a controller; turrets on the open branch get a bonus.
+- Turret panel: a text-only row for the pad's map bonus (grove stage, bloom bonus, low ground).
+- Daily Strike from 2027-01-05 and weekly Operations from 2027-W03 include the new maps. Earlier days and weeks are
+  unchanged.
+
+### Fortress Works
+
+- FORGE turns Solite into Oasite crystals (each one costs more). Oasite buys five fortress cards: ARRAY (turret
+  damage), BATTERY (up to four wall guns), BASTION (cannon damage), PLATING (absorbs leaks) and the GREEN FLASH, a
+  one-shot shockwave that hits every enemy on the map.
+- Open it with the FORT chip, B, a click on the fortress, or LT + Y on a controller. LT + X or R fires a held flash.
+  On phones it opens as a docked sheet.
+- The fortress model grows with each purchase: wall guns, a mast, barrel sleeves, armour plates, crystals.
+- Runs that never forge play exactly as before. Existing replays and run codes still verify.
+
+### Controller and Steam Deck
+
+- The Nightbloom gate moved from LT + Y to LT + A, so LT + Y and LT + X can open Fortress Works and fire the flash.
+  A on the doors also switches the gate.
+- Chord legends in ability buttons (LT + A, LT + X, LT + Y) are stacked and no longer cover the icon. The LT / RT
+  glyph is wider, so its label reads clearly on the Deck.
+- When the ability row is wide (Nightbloom plus Fortress Works), the build bar anchors left and scrolls instead of
+  running under it. This applies to desktop, Deck and phone landscape.
+
+### Technical
+
+- Replay link opcodes appended: `mapAction` 14, `forge` 15, `fortify` 16, `fireFlash` 17. Older builds reject links
+  that use them, and older links decode unchanged. A committed Nightbloom replay that uses both families is pinned by
+  a unit test.
+- Only the active language loads at startup; the other eight catalogues are separate chunks. Initial download drops
+  from 436 KB to 396 KB gzip.
+- Fortress Works draws in 5 calls (the barrel parts are one merged mesh), down from 7.
+- Balance: the Drowned Wadi's final-wave young Leviathan has 25% more HP. With Fortress Works, the reference bots
+  (surplus and rush) otherwise finished some Veteran runs with a full Core. Results with the fortress off are
+  unchanged. The fortress bands now cover all six hand-made maps.
+
 ## 1.0.0 — 2027-01-01
 
 First complete release: the free web game (GitHub Pages, CrazyGames and Poki builds) and the Steam desktop build
