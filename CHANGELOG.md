@@ -2,7 +2,11 @@
 
 All notable changes to SUNSCAR. Versions follow [Semantic Versioning](https://semver.org/).
 
-## Unreleased
+## 1.2.2 — 2027-01-02
+
+- Fortress panel: tapping a card without enough Oasite no longer moves the FORGE button behind the cards.
+
+## 1.2.1 — 2027-01-02
 
 - Soundtrack: all themes play at the same loudness, and combat is about 3 LU louder than the build phase on every map.
 - Feat toasts wait until no menu, result screen or draft is open; several arrive as one summary.
