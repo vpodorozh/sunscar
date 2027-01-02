@@ -45,6 +45,10 @@ export class Particles {
   /** homing target for motes */
   readonly home = new THREE.Vector3(56, 12, 0);
   onHomeArrive: (() => void) | null = null;
+  /** Brightness budget (additive pools): Juice lowers it as the live additive count climbs (release review #1 S2). */
+  private readonly uGain = { value: 1 };
+  get gain(): number { return this.uGain.value; }
+  set gain(k: number) { this.uGain.value = k; }
 
   constructor(readonly cap: number, additive: boolean) {
     this.limit = cap;
@@ -69,6 +73,7 @@ export class Particles {
       transparent: true,
       depthWrite: false,
       blending: additive ? THREE.AdditiveBlending : THREE.NormalBlending,
+      uniforms: { uGain: this.uGain },
       vertexShader: /* glsl */ `
         attribute vec4 iPosSize; attribute vec4 iCol; attribute vec4 iVelSt;
         varying vec2 vUv; varying vec4 vCol;
@@ -90,11 +95,12 @@ export class Particles {
         }`,
       fragmentShader: additive
         ? /* glsl */ `
+        uniform float uGain;
         varying vec2 vUv; varying vec4 vCol;
         void main() {
           float r = length(vUv * 2.0 - 1.0);
           float a = pow(max(0.0, 1.0 - r), 1.6) + pow(max(0.0, 1.0 - r * 2.2), 3.0) * 1.5;
-          gl_FragColor = vec4(vCol.rgb * a * vCol.a, 1.0);
+          gl_FragColor = vec4(vCol.rgb * a * vCol.a * uGain, 1.0);
         }`
         : /* glsl */ `
         varying vec2 vUv; varying vec4 vCol;

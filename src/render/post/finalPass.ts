@@ -1,5 +1,8 @@
 // FinalPass (DESIGN §12): chromatic aberration, additive flash, vignette, red damage vignette,
 // desaturation, heat-haze UV wobble in the horizon band, film grain. Runs on linear HDR before OutputPass.
+// Release review #1 S2: a highlight shoulder (max channel above uKnee rolls off towards uKnee + uHeadroom, hue kept)
+// runs before the additive post flash, so stacked effects read as hot colour while Orbital / Green Flash still
+// white out.
 import * as THREE from 'three';
 
 export const FinalShader = {
@@ -15,13 +18,16 @@ export const FinalShader = {
     uHaze: { value: 0.0012 },
     uGrain: { value: 0.03 },
     uEdgeGlow: { value: new THREE.Color(0, 0, 0) },
+    uLoad: { value: 0 },
+    uKnee: { value: 1.4 },
+    uHeadroom: { value: 2.6 },
   },
   vertexShader: /* glsl */ `
     varying vec2 vUv;
     void main() { vUv = uv; gl_Position = projectionMatrix * modelViewMatrix * vec4(position, 1.0); }`,
   fragmentShader: /* glsl */ `
     uniform sampler2D tDiffuse;
-    uniform float uTime, uChroma, uVignette, uDamage, uDesat, uHaze, uGrain;
+    uniform float uTime, uChroma, uVignette, uDamage, uDesat, uHaze, uGrain, uKnee, uHeadroom;
     uniform vec3 uFlash, uEdgeGlow;
     varying vec2 vUv;
     float hash(vec2 p) { return fract(sin(dot(p, vec2(12.9898, 78.233))) * 43758.5453); }
@@ -40,6 +46,12 @@ export const FinalShader = {
         col.b = texture2D(tDiffuse, uv - off).b;
       } else {
         col = texture2D(tDiffuse, uv).rgb;
+      }
+      // highlight shoulder: compress the max channel above the knee, scale rgb together so the hue survives
+      float m = max(col.r, max(col.g, col.b));
+      if (m > uKnee) {
+        float over = m - uKnee;
+        col *= (uKnee + over / (1.0 + over / uHeadroom)) / m;
       }
       float l = dot(col, vec3(0.299, 0.587, 0.114));
       col = mix(col, vec3(l), clamp(uDesat, 0.0, 1.0));

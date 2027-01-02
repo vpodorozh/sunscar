@@ -1,6 +1,7 @@
 // Per-map visual variants (PHASE3 §P3-A), keyed by MapDef.look: terrain colours and shape, sky, fog, light, weather
 // tint and prop set. Render-only data; the sim never reads it. `scar` holds The Scar's phase-1/2 values verbatim.
 import type { MapDef } from '../../sim/types';
+import type { PostLook } from '../post/readability';
 import { GEN_LOOK } from './gen';
 import { BLOOM } from './bloom';
 import { GLASS } from './glass';
@@ -70,6 +71,8 @@ export interface Look {
   bossTint?: [number, number, number];
   /** MAPS2: linear RGB multiplier on every enemy instance colour (night readability, Nightbloom). */
   unitLift?: [number, number, number];
+  /** Release review #1 S2: bloom, exposure, highlight shoulder and storm-fog readability (render/post/readability.ts). */
+  post?: PostLook;
   props: {
     rocks: number; rockColor: number; rockBig: number;
     /** Brutalist ruin slabs (The Scar's set). */

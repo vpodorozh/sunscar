@@ -160,7 +160,7 @@ export interface FortressWorks {
 }
 
 export function buildFortressWorks(f: Fortress): FortressWorks {
-  const mat = glowMaterial({ glowIntensity: 2.4, roughness: 0.6, metalness: 0.35 });
+  const mat = glowMaterial({ glowIntensity: 2.4, roughness: 0.6, metalness: 0.35, gameplay: true });
   const group = new THREE.Group();
   group.name = 'fortress-works';
   f.model.add(group);

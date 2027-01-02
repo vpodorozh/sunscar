@@ -6,7 +6,7 @@ import { directionAt, pointAt, type Path } from '../sim/path';
 import type { MapDef } from '../sim/types';
 import { Geo, P } from './geometry/builders';
 import { lookOf, type Look } from './looks';
-import { glowMaterial } from './materials';
+import { glowMaterial, liftFromFog } from './materials';
 import { C } from './palette';
 import { groundHeight, laneDistance, vnoise } from './terrain';
 import { wetDistance } from './waterShape';
@@ -37,9 +37,12 @@ export function buildPads(map: MapDef): Pads {
   const padGeo = pg.build();
   const rimGeo = padRimGeometry();
   const n = map.pads.length;
-  const padMat = new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0.55 });
+  const padMat = liftFromFog(new THREE.MeshStandardMaterial({ color: 0xffffff, vertexColors: true, roughness: 0.55, metalness: 0.55 }));
   const pads = new THREE.InstancedMesh(padGeo, padMat, n);
-  const rims = new THREE.InstancedMesh(rimGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false }), n);
+  // rims are state markers (offline, armed, selected): unfogged, and drawn after the flood water (renderOrder 2) so a
+  // submerged pad still shows its state through the water (release review #1 S2)
+  const rims = new THREE.InstancedMesh(rimGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true }), n);
+  rims.renderOrder = 3;
   const m = new THREE.Matrix4();
   const idle = new THREE.Color(C.padIdle);
   const rimCol = new THREE.Color(C.soliteOrange);
@@ -173,7 +176,10 @@ export function buildProps(map: MapDef): THREE.Object3D[] {
       g.box(2, 0.6, 2, { x, y: 6.8, z, ry, color: P.metal });
     }
   }
-  // lane direction chevrons (dim, readable flow toward the gate)
+  // lane direction chevrons (dim, readable flow toward the gate). Their own mesh: a gameplay object for storm fog, and
+  // drawn after the flood water (renderOrder 3) so the bed lane still reads under a flood (release review #1 S2)
+  const lg = new Geo();
+  let chevN = 0;
   const dir = { x: 0, z: 0 };
   const pt = { x: 0, z: 0 };
   map.groundLanes.forEach((id, index) => {
@@ -188,7 +194,8 @@ export function buildProps(map: MapDef): THREE.Object3D[] {
       directionAt(lane, d, dir);
       const yaw = Math.atan2(dir.x, dir.z);
       for (const side of [-1, 1]) {
-        g.box(0.22, 0.04, 1.5, { x: pt.x - dir.x * 0.35 + Math.cos(yaw) * side * 0.5, y: 0.02, z: pt.z - dir.z * 0.35 - Math.sin(yaw) * side * 0.5, ry: yaw + side * 0.75, color: 0xff5a2a, glow: 0.35 });
+        chevN++;
+        lg.box(0.22, 0.04, 1.5, { x: pt.x - dir.x * 0.35 + Math.cos(yaw) * side * 0.5, y: 0.02, z: pt.z - dir.z * 0.35 - Math.sin(yaw) * side * 0.5, ry: yaw + side * 0.75, color: 0xff5a2a, glow: 0.35 });
       }
     }
   });
@@ -200,6 +207,13 @@ export function buildProps(map: MapDef): THREE.Object3D[] {
   ruins.castShadow = true;
   ruins.receiveShadow = true;
   out.push(ruins);
+  if (chevN > 0) {
+    const chevrons = new THREE.Mesh(lg.build(), glowMaterial({ glowColor: 0xffffff, glowIntensity: 2, roughness: 0.9, metalness: 0.05, gameplay: true, transparent: true }));
+    chevrons.renderOrder = 3;
+    chevrons.receiveShadow = true;
+    chevrons.name = 'lane-chevrons';
+    out.push(chevrons);
+  }
   if (LP.shards) out.push(shards(map, LP.shards, r));
   return out;
 }

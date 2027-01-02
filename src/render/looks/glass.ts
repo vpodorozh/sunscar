@@ -15,6 +15,8 @@ export const GLASS: Look = {
   sun: { color: 0xfff1dc, elevation: 54, azimuth: -18 },
   hemi: { sky: 0xa9c8ff, ground: 0xdab27c, intensity: 0.62 },
   weather: { color: 0xfce6c4, storm: 0xf4d8ae },
+  // S2: bright sand and glossy glass plates sit near the bloom threshold: raise it, soften bloom and exposure
+  post: { bloomThreshold: 2.1, bloomStrength: 0.7, bloomCap: 2.6, exposure: 0.96, knee: 1.2, headroom: 2.2 },
   props: {
     rocks: 60, rockColor: 0x9a7a62, rockBig: 0.7, ruins: false,
     shards: { count: 120, colors: [0x4f8d94, 0x2f5c63, 0xb27a3e, 0x6fa7a8], glow: 0x9ff3ff },

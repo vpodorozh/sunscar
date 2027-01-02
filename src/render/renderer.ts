@@ -1,5 +1,7 @@
 // WebGLRenderer + post chain: RenderPass → UnrealBloomPass (half res) → FinalPass → OutputPass.
-// `nofx` renders directly without post-processing.
+// `nofx` renders directly without post-processing. Bloom, exposure and the final-pass highlight shoulder follow the
+// map's Look.post (world.ts puts it on scene.userData.post) eased by the effects load Juice writes to uLoad
+// (post/readability.ts, release review #1 S2).
 import * as THREE from 'three';
 import { EffectComposer } from 'three/addons/postprocessing/EffectComposer.js';
 import { OutputPass } from 'three/addons/postprocessing/OutputPass.js';
@@ -7,6 +9,7 @@ import { RenderPass } from 'three/addons/postprocessing/RenderPass.js';
 import { ShaderPass } from 'three/addons/postprocessing/ShaderPass.js';
 import { UnrealBloomPass } from 'three/addons/postprocessing/UnrealBloomPass.js';
 import { FinalShader } from './post/finalPass';
+import { CAPPED_HIGH_PASS, DEFAULT_POST, adaptPost, postOf, type PostLook } from './post/readability';
 
 class HalfBloomPass extends UnrealBloomPass {
   override setSize(width: number, height: number): void {
@@ -24,6 +27,11 @@ export interface PostUniforms {
   uHaze: { value: number };
   uGrain: { value: number };
   uEdgeGlow: { value: THREE.Color };
+  /** Effects load 0..1 (Juice): eases bloom, exposure and the highlight shoulder. */
+  uLoad: { value: number };
+  /** Highlight shoulder (post/readability.ts): knee and headroom, linear HDR. */
+  uKnee: { value: number };
+  uHeadroom: { value: number };
 }
 
 export interface RendererBundle {
@@ -59,7 +67,13 @@ export function createRenderer(canvas: HTMLCanvasElement, opts: { nofx: boolean 
     composer = new EffectComposer(renderer);
     renderPass = new RenderPass(new THREE.Scene(), new THREE.PerspectiveCamera());
     composer.addPass(renderPass);
-    bloom = new HalfBloomPass(new THREE.Vector2(256, 256), 0.9, 0.6, 1.6);
+    bloom = new HalfBloomPass(new THREE.Vector2(256, 256), DEFAULT_POST.bloomStrength, DEFAULT_POST.bloomRadius, DEFAULT_POST.bloomThreshold);
+    // capped high-pass: one pixel feeds at most `luminosityCap` into the bloom (no white discs from stacked sparks)
+    const hp = bloom.highPassUniforms as Record<string, { value: unknown }>;
+    hp['luminosityCap'] = { value: DEFAULT_POST.bloomCap };
+    hp['smoothWidth']!.value = 0.35;
+    bloom.materialHighPassFilter.fragmentShader = CAPPED_HIGH_PASS;
+    bloom.materialHighPassFilter.needsUpdate = true;
     composer.addPass(bloom);
     const final = new ShaderPass(FinalShader);
     composer.addPass(final);
@@ -85,6 +99,19 @@ export function createRenderer(canvas: HTMLCanvasElement, opts: { nofx: boolean 
     resize,
     render(scene, camera) {
       if (composer && renderPass) {
+        if (post) {
+          const look = postOf(scene.userData.post as PostLook | undefined);
+          const a = adaptPost(look, post.uLoad.value);
+          if (bloom) {
+            bloom.strength = a.strength;
+            bloom.radius = a.radius;
+            bloom.threshold = a.threshold;
+            (bloom.highPassUniforms as Record<string, { value: unknown }>)['luminosityCap']!.value = a.cap;
+          }
+          renderer.toneMappingExposure = a.exposure;
+          post.uKnee.value = look.knee;
+          post.uHeadroom.value = a.headroom;
+        }
         renderPass.scene = scene;
         renderPass.camera = camera;
         composer.render();

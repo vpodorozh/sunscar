@@ -53,7 +53,7 @@ export class TurretViews {
   onLand: ((x: number, z: number) => void) | null = null;
 
   constructor(private readonly scene: THREE.Scene) {
-    const baseMat = glowMaterial({ roughness: 0.6, metalness: 0.5 });
+    const baseMat = glowMaterial({ roughness: 0.6, metalness: 0.5, gameplay: true });
     this.bases = new THREE.InstancedMesh(turretBaseGeometry(), baseMat, 32);
     this.bases.count = 0;
     this.bases.castShadow = true;
@@ -77,7 +77,7 @@ export class TurretViews {
     const parts = this.parts(t.type, t.level, t.branch);
     const group = new THREE.Group();
     group.position.set(t.x, 0, t.z);
-    const mat = glowMaterial({ roughness: 0.55, metalness: 0.45, glowIntensity: 2.2 });
+    const mat = glowMaterial({ roughness: 0.55, metalness: 0.45, glowIntensity: 2.2, gameplay: true });
     const head = new THREE.Mesh(parts.head, mat);
     head.castShadow = true;
     head.position.y = parts.headY;

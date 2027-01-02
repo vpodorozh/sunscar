@@ -23,9 +23,12 @@ export function buildFloodView(map: MapDef, ctx: MapFxContext): MapFxView {
   const level = water ? water.userData.level : 0.6;
   const half = 9;
 
-  const ringGeo = new THREE.TorusGeometry(2.3, 0.1, 3, 24);
+  const ringGeo = new THREE.TorusGeometry(2.3, 0.14, 3, 24);
   ringGeo.rotateX(Math.PI / 2);
-  const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false }), def.lowPads.length);
+  // the submerged / warning rings are the pad's offline state: unfogged and drawn after the water (renderOrder 2), so
+  // they read through storm fog and silted water (release review #1 S2)
+  const rings = new THREE.InstancedMesh(ringGeo, new THREE.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.9, depthWrite: false, toneMapped: false, fog: false }), def.lowPads.length);
+  rings.renderOrder = 4;
   const blobGeo = new THREE.IcosahedronGeometry(1, 0);
   const foamMat = new THREE.MeshStandardMaterial({ color: 0xeef4ec, roughness: 0.6, flatShading: true, transparent: true, opacity: 0.92 });
   const blobs = new THREE.InstancedMesh(blobGeo, foamMat, CREST + SPRAY);
@@ -76,7 +79,7 @@ export function buildFloodView(map: MapDef, ctx: MapFxContext): MapFxView {
           col.copy(amber).multiplyScalar(k);
         } else if (st.under[i] === 1) {
           k = 0.8;
-          col.copy(blue).multiplyScalar(0.6 + 0.2 * Math.sin(time * 2 + i));
+          col.copy(blue).multiplyScalar(0.95 + 0.2 * Math.sin(time * 2 + i));
         } else col.copy(off);
         const r = k > 0 ? 1 + (st.phase === 1 || ctx.reducedMotion ? 0 : 0.06 * Math.sin(time * 3 + i)) : 0.0001;
         m.compose(v.set(pad.x, level + 0.06, pad.z), q.identity(), sc.setScalar(r));

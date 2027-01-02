@@ -39,9 +39,11 @@ export class PadStates {
   private readonly outer: THREE.InstancedMesh;
 
   constructor(private readonly world: World, private readonly game: Game) {
-    const mat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false });
+    // unfogged and drawn after the flood water, like the pad rims (render/props.ts buildPads)
+    const mat = () => new THREE.MeshBasicMaterial({ color: 0xffffff, toneMapped: false, fog: false, transparent: true });
     this.ticks = new THREE.InstancedMesh(tickGeometry(), mat(), game.state.pads.length);
     this.outer = new THREE.InstancedMesh(world.padRims.geometry, mat(), 1);
+    this.ticks.renderOrder = this.outer.renderOrder = 3;
     this.outer.setColorAt(0, this.col.setHex(HINT).multiplyScalar(1.6));
     this.outer.visible = false;
     this.ticks.frustumCulled = this.outer.frustumCulled = false;
@@ -56,6 +58,7 @@ export class PadStates {
     if (this.ticks.count !== n) {
       const next = new THREE.InstancedMesh(this.ticks.geometry, this.ticks.material, n);
       next.frustumCulled = false;
+      next.renderOrder = 3;
       this.world.scene.remove(this.ticks);
       this.ticks.dispose();
       this.ticks = next;

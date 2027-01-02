@@ -12,6 +12,10 @@ export class Beams {
   private aB: THREE.InstancedBufferAttribute;
   private aC: THREE.InstancedBufferAttribute;
   private n = 0;
+  /** Brightness budget shared with the additive particles (fx/juice.ts, release review #1 S2). */
+  private readonly uGain = { value: 1 };
+  get gain(): number { return this.uGain.value; }
+  set gain(k: number) { this.uGain.value = k; }
 
   constructor(readonly cap = 2048) {
     const quad = new THREE.PlaneGeometry(1, 2).translate(0.5, 0, 0); // x: 0..1 along, y: -1..1 across
@@ -34,6 +38,7 @@ export class Beams {
       transparent: true,
       depthWrite: false,
       blending: THREE.AdditiveBlending,
+      uniforms: { uGain: this.uGain },
       vertexShader: /* glsl */ `
         attribute vec4 iA; attribute vec4 iB; attribute vec4 iC;
         varying vec2 vUv; varying vec4 vC; varying float vSoft;
@@ -53,13 +58,14 @@ export class Beams {
           vC = iC; vSoft = iB.w;
         }`,
       fragmentShader: /* glsl */ `
+        uniform float uGain;
         varying vec2 vUv; varying vec4 vC; varying float vSoft;
         void main() {
           float d = abs(vUv.y);
           float core = exp(-d * d * 30.0);
           float halo = exp(-d * d * 4.0) * vSoft;
           float ends = smoothstep(0.0, 0.04, vUv.x) * smoothstep(1.0, 0.96, vUv.x);
-          gl_FragColor = vec4(vC.rgb * (core + halo) * vC.a * ends, 1.0);
+          gl_FragColor = vec4(vC.rgb * (core + halo) * vC.a * ends * uGain, 1.0);
         }`,
     });
     this.mesh = new THREE.Mesh(geo, mat);
