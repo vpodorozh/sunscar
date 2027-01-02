@@ -78,7 +78,7 @@ class WebAudioSystem implements AudioSystem {
         if (session) { try { session.type = 'playback'; } catch { /* ignore */ } }
         const ctx = new Ctor({ latencyHint: 'interactive' });
         const eng = new Engine(ctx, this._muted, this.vol);
-        this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: new Music(eng) };
+        this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: new Music(eng, { lite: liteDevice() }) };
         ctx.onstatechange = () => { if (ctx.state === 'running') this._unlocked = true; };
       }
       const ctx = this.live.eng.ctx;
@@ -138,6 +138,7 @@ class WebAudioSystem implements AudioSystem {
     if (!l || events.length === 0) return;
     try {
       l.sfx.handle(events, view);
+      l.music.handle(events);
       for (const ev of events) { // boss stingers (P3-E)
         if (ev.t === 'spawn' && ev.type === 'colossus') l.music.stinger('arrive');
         else if (ev.t === 'death' && ev.type === 'colossus') l.music.stinger('fall');
@@ -181,6 +182,15 @@ class WebAudioSystem implements AudioSystem {
       this.live.sfx.reset();
     } catch (err) { reportOnce(err); }
   }
+}
+
+/** Weak / mobile devices get the lighter music arrangement (fewer oscillators, no vibrato LFOs). */
+function liteDevice(): boolean {
+  try {
+    const cores = typeof navigator !== 'undefined' ? navigator.hardwareConcurrency ?? 8 : 8;
+    const coarse = typeof matchMedia === 'function' && matchMedia('(pointer: coarse)').matches;
+    return cores <= 4 || coarse;
+  } catch { return false; }
 }
 
 let reported = false;

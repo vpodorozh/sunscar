@@ -515,7 +515,7 @@ Pitch jitter: weapons ±5%, impacts/deaths ±12%. Stereo pan from screen-space x
 | Wave start horn | 2 saws 73 Hz (detune ±8 cents) lowpass 400→1200 Hz swell, 1.8 s; boss wave: octave lower, 2.5 s | 1 / – |
 | Combo callout | noise whoosh (bandpass sweep 400→4 kHz, 200 ms) + power chord (saws root+fifth), root rises per tier | 1 / – |
 | Wind ambience | looped brown noise → bandpass 400 Hz (Q 0.8) with 0.07 Hz LFO on frequency (250–700 Hz) and gain; storm: gain ×2.5, add highpassed hiss | loop |
-| Music | drone: two saws at D2 (73.4 Hz, ±6 cents) → lowpass 300 Hz; cutoff and a war-drum pulse (sine 60→40 Hz hits at 100 BPM, pattern density) scale with `intensity` = enemies alive / 60, clamped 0..1 | loop |
+| Music | adaptive soundtrack (`src/audio/music*`): a theme per map plus the menu, each with its own root / mode, tempo / meter, instruments and motif (Scar D hijaz 104 4/4 · Glasspan E dorian 112 · Twin Maw A aeolian 126 7/8 · Uncharted F phrygian 98, seed-varied · Mirage Hollow E♭ lydian 90 · Drowned Wadi C dorian 116 6/8 · Nightbloom F♯ harmonic minor 80 · menu D aeolian 76); four-chord progressions; layers pad / bass / kick / low / high / arp / lead / boss fade with mode (menu, calm build phase, combat, boss, end) and pressure (enemies alive, recent leaks, run progress); Colossus: tom march + ♭2 brass and groan, Leviathan: sub pulses + tritone; victory / defeat cues in the map key 2 s after the sfx stinger; bar-aligned 2.5 s crossfades; 250 ms lookahead scheduler on the audio clock; voice budget 32 (18 on weak / touch devices); limiter before the music bus | loop |
 
 ---
 
