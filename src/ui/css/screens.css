@@ -16,3 +16,26 @@
 .profile-io textarea:focus-visible { outline: 1px solid var(--orange); }
 .profile-io-status:empty { display: none; }
 .profile-io-warn { color: var(--orange); }
+
+/* review S6: the first-run start screen (features/firstrun.ts) */
+.screen.start.first-run .slot[data-slot='modes'], .screen.start.first-run .slot[data-slot='daily'],
+.screen.start.first-run .ars-open, .screen.start.first-run .rv-open { display: none; }
+.screen .start-more { padding: 7px 14px; font-size: 10.5px; color: var(--dim); background: transparent; border-style: dashed; }
+
+/* review S5: profile page of the settings panel */
+.profile-confirm { display: flex; flex-direction: column; align-items: center; gap: 8px; padding: 10px; border: 1px solid var(--danger); max-width: min(420px, 86vw); }
+.profile-confirm p { margin: 0; text-align: center; color: var(--text); }
+.screen .hold-erase { position: relative; overflow: hidden; border-color: var(--danger); color: var(--danger); touch-action: none; }
+.hold-erase::before { content: ''; position: absolute; inset: 0; background: rgba(255, 59, 48, 0.35); transform-origin: 0 50%; transform: scaleX(0); }
+.hold-erase.holding::before { transform: scaleX(1); transition: transform var(--hold) linear; }
+.hold-erase span { position: relative; }
+
+/* review S3: the desktop start screen (with CONTINUE and QUIT) fits 720–820 px tall windows without scrolling */
+@media (pointer: fine) and (min-width: 900px) and (min-height: 641px) and (max-height: 820px) {
+  html:not([data-ui-zoom]) .screen.start { gap: 8px; }
+  html:not([data-ui-zoom]) .screen.start h1 { font-size: clamp(56px, 12vh, 104px); }
+  html:not([data-ui-zoom]) .screen.start > .big { padding: 9px 36px; }
+  html:not([data-ui-zoom]) .screen.start .slot { gap: 6px; }
+  html:not([data-ui-zoom]) .screen.start .slot[data-slot="meta"] .ghost,
+  html:not([data-ui-zoom]) .screen.start .desk-quit .ghost { padding: 7px 16px; }
+}

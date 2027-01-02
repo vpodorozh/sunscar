@@ -60,6 +60,10 @@ html[data-deck] .set-name small, html[data-deck] .toast-reward small, html[data-
 html[data-deck] .sel-note, html[data-deck] .sel-name, html[data-deck] .ars-bar, html[data-deck] .rewards-cores .rc-total small,
 html[data-deck] .statgrid.with-score dt { font-size: 9.5px; }
 
+/* review S8: the N / S letters of the GATE meters were 6 CSS px */
+html[data-deck] #hud .ab.gate .gm { width: 10px; }
+html[data-deck] #hud .ab.gate .gm b { font-size: 9.5px; }
+
 /* ---------- Deck pad glyphs (ST-I audit after ST-B): glyph labels ≥ 12 screen px (Valve's recommended size) ---------- */
 html[data-deck][data-input="pad"] kbd.glyph svg.pg { width: 24px; height: 24px; }
 html[data-deck][data-input="pad"] .sq kbd.glyph svg.pg { width: 20px; height: 20px; }
@@ -67,3 +71,12 @@ html[data-deck][data-input="pad"] .call kbd.glyph svg.pg { width: 22px; height: 
 /* chord pairs in ability chips (stacked, pad.css): 20 px keeps the LT label at 12.5 screen px under the 150 % zoom */
 html[data-deck][data-input="pad"] #hud .ab kbd.glyph:has(svg.pg + svg.pg) svg.pg { width: 20px; height: 20px; }
 html[data-deck][data-input="pad"] .build > .bar-cap svg.pg { width: 30px; height: 30px; }
+
+/* review S8: LB / RB never cover a card. Six cards shrink to fit beside the ability block; more make two rows. */
+html[data-ui-zoom='150'] #hud > .build.fit-left .card { width: 56px; }
+html[data-ui-zoom='150'][data-input='pad'] #hud > .build.many.fit-left { display: grid; grid-template-columns: auto repeat(4, 56px) auto;
+  max-width: none !important; overflow: visible; }
+html[data-ui-zoom='150'][data-input='pad'] #hud > .build.many.fit-left .card { height: 58px; }
+html[data-ui-zoom='150'][data-input='pad'] #hud > .build.many.fit-left > .bar-cap { grid-row: 1 / span 2; position: static; background: none; }
+html[data-ui-zoom='150'][data-input='pad'] #hud > .build.many.fit-left > .bar-cap:first-child { grid-column: 1; }
+html[data-ui-zoom='150'][data-input='pad'] #hud > .build.many.fit-left > .bar-cap:last-child { grid-column: 6; }

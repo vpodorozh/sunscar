@@ -74,8 +74,9 @@ describe('locale choice', () => {
     expect(resolveLocale('auto', null, ['zh-CN'])).toBe('en');
   });
 
-  it('a damaged stored slice falls back to auto', () => {
-    expect(sanitizeLocale({ pref: '<x>', portal: 7 })).toEqual({ pref: 'auto', portal: null });
+  it('a damaged stored slice falls back to English; AUTO is kept when chosen', () => {
+    expect(sanitizeLocale({ pref: '<x>', portal: 7 })).toEqual({ pref: 'en', portal: null });
+    expect(sanitizeLocale({ pref: 'auto' })).toEqual({ pref: 'auto', portal: null });
     expect(sanitizeLocale({ pref: 'pl', portal: 'tr' })).toEqual({ pref: 'pl', portal: 'tr' });
   });
 });

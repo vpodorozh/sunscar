@@ -55,6 +55,9 @@ test('export → reset → import restores rotateHintSeen', async ({ page, conte
 
   await page.getByTestId('start-button').click();
   await page.evaluate(() => window.__game.pause(true));
+  await expect(page.getByTestId('profile-export')).toBeHidden(); // not on the pause screen
+  await page.getByTestId('settings-open').click();
+  await page.getByTestId('settings-profile').click();
   await expect(page.getByTestId('profile-export')).toBeVisible();
 
   await page.getByTestId('profile-export').click();
@@ -62,8 +65,13 @@ test('export → reset → import restores rotateHintSeen', async ({ page, conte
   expect(code).toMatch(/^SSC1\.[A-Za-z0-9_-]+\.[0-9a-f]{8}$/);
 
   await page.getByTestId('profile-reset').click();
-  expect(flagsOf(await page.evaluate(() => window.__game.profile())).rotateHintSeen).toBe(true); // first tap only arms
-  await page.getByTestId('profile-reset').click();
+  await expect(page.getByTestId('profile-reset-cancel')).toBeFocused();
+  await page.getByTestId('profile-reset-confirm').click(); // a short press does nothing
+  expect(flagsOf(await page.evaluate(() => window.__game.profile())).rotateHintSeen).toBe(true);
+  await page.getByTestId('profile-reset-confirm').focus();
+  await page.keyboard.down('Enter');
+  await expect(page.getByTestId('profile-status')).toHaveText('Profile reset');
+  await page.keyboard.up('Enter');
   expect(flagsOf(await page.evaluate(() => window.__game.profile())).rotateHintSeen).toBe(false);
 
   await page.getByTestId('profile-import').click();

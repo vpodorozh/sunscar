@@ -80,6 +80,8 @@ test('stored and cloud-synced feats reach Steam with their API names; COPY CODE 
   await expect.poll(() => unlocks(userData).filter((n) => n === 'FEAT_CANNON3')).toHaveLength(1);
   await again.page.evaluate(() => window.__game.start());
   await again.page.evaluate(() => window.__game.pause(true));
+  await again.page.getByTestId('settings-open').click();
+  await again.page.getByTestId('settings-profile').click();
   await expect(again.page.getByTestId('profile-code')).toHaveCount(0); // no textarea in the steam build
   await expect(again.page.getByTestId('profile-export')).toHaveText(/COPY CODE/);
   await expect(again.page.getByTestId('profile-import')).toHaveText(/PASTE FROM CLIPBOARD/);
@@ -214,5 +216,29 @@ test('visible window: boots covering the display, windowed and back (SUNSCAR_E2E
   await expect.poll(async () => (await win()).fs).toBe(false);
   await page.evaluate(() => (window as unknown as D).sunscarDesktop.display.set({ mode: 'fullscreen' }));
   await expect.poll(win).toEqual({ fs: true, covers: true });
+  await app.close();
+});
+
+// release review #1 S3: the start screen, QUIT included, and no page scroll at every desktop window size
+test('start screen fits 1280×720, 1280×800, 1366×768 and 1920×1080 without scrolling', async () => {
+  const { app, page } = await open(tmp());
+  for (const [w, h] of [[1280, 720], [1280, 800], [1366, 768], [1920, 1080]] as const) {
+    await page.setViewportSize({ width: w, height: h });
+    await page.waitForTimeout(300);
+    const m = await page.evaluate(() => {
+      const s = document.querySelector<HTMLElement>('.screen.start')!;
+      const out = [...s.querySelectorAll<HTMLElement>('button, .kicker')].filter((n) => {
+        const r = n.getBoundingClientRect();
+        return r.width > 0 && (r.top < 0 || r.bottom > innerHeight || r.left < 0 || r.right > innerWidth);
+      });
+      return { over: s.scrollHeight - s.clientHeight, out: out.map((n) => n.dataset.testid ?? n.className) };
+    });
+    expect(m, `${w}×${h}`).toEqual({ over: 0, out: [] });
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/steam-start-${w}x${h}.png` });
+    await page.getByTestId('settings-open-start').click();
+    expect(await page.locator('.settings-layer').evaluate((n) => n.scrollHeight - n.clientHeight), `settings ${w}×${h}`).toBeLessThanOrEqual(0);
+    if (process.env.SHOTS) await page.screenshot({ path: `${process.env.SHOTS}/steam-settings-${w}x${h}.png` });
+    await page.getByTestId('settings-close').click();
+  }
   await app.close();
 });

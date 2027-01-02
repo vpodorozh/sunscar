@@ -258,7 +258,6 @@ export const fr: Catalog = {
   'io.export': 'EXPORTER', // review
   'io.import': 'IMPORTER', // review
   'io.reset': 'EFFACER', // review
-  'io.resetConfirm': 'TOUCHEZ ENCORE', // review
   'io.apply': 'APPLIQUER', // review
   'io.codeLabel': 'Code de profil', // review
   'io.copied': 'Code copié', // review
@@ -343,7 +342,7 @@ export const fr: Catalog = {
   'mech.flood.low': 'ZONE BASSE · inondable', // review
   'mech.flood.hint': 'Le lit de l\'oued est inondé : les plateformes basses sombrent, la colonne prend la berge', // review
   'mech.gate': 'VANNE', // review
-  'mech.gate.title': 'Basculer la vanne de sable (G)', // review
+  'mech.gate.title': 'Basculer la vanne de sable ({key})', // review
   'mech.gate.north': 'NORD', // review
   'mech.gate.south': 'SUD', // review
   'mech.bloom.row': 'FLORAISON +{pct}% DÉG.', // review
@@ -604,4 +603,38 @@ export const fr: Catalog = {
   'fort.close': 'Fermer', // review
   'callout.flash': 'ÉCLAIR VERT', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'COMMANDES', // review
+  'settings.profile': 'PROFIL', // review
+  'settings.back': 'RETOUR', // review
+  'settings.machine': 'traduction automatique', // review
+  'start.more': 'PLUS D’OPTIONS', // review
+  'keys.press': 'APPUYEZ SUR UNE TOUCHE', // review
+  'keys.moved': '{key} servait à {action} : touches échangées', // review
+  'keys.reset': 'PAR DÉFAUT', // review
+  'keys.fixed': 'Échap annule. Flèches et pavé numérique fonctionnent aussi.', // review
+  'keys.forward': 'CAMÉRA HAUT', // review
+  'keys.back': 'CAMÉRA BAS', // review
+  'keys.left': 'CAMÉRA GAUCHE', // review
+  'keys.right': 'CAMÉRA DROITE', // review
+  'keys.build': 'CONSTRUIRE {n}', // review
+  'keys.upgrade': 'AMÉLIORER', // review
+  'keys.branchA': 'BRANCHE A', // review
+  'keys.branchB': 'BRANCHE B', // review
+  'keys.sell': 'VENDRE', // review
+  'keys.target': 'MODE DE CIBLAGE', // review
+  'keys.orbital': 'ORBITAL', // review
+  'keys.overcharge': 'SURCHARGE', // review
+  'keys.next': 'VAGUE SUIVANTE', // review
+  'keys.speed': 'VITESSE', // review
+  'keys.pause': 'PAUSE', // review
+  'keys.mute': 'MUET', // review
+  'keys.home': 'RECENTRER', // review
+  'keys.gate': 'VANNE DE SABLE', // review
+  'keys.fort': 'FORTERESSE', // review
+  'keys.flash': 'ÉCLAIR VERT', // review
+  'io.confirm': 'Effacer tous les déblocages, médailles et records ? Action irréversible.', // review
+  'io.cancel': 'ANNULER', // review
+  'io.hold': 'MAINTENIR POUR EFFACER', // review
+  // ── end review #1 ──
 };

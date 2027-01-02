@@ -446,3 +446,7 @@ body.in-screen #hud .holo-layer { visibility: hidden; }
 }
 @keyframes sheetup { from { transform: translateY(100%); } to { transform: translateY(0); } }
 @media (prefers-reduced-motion: reduce) { #hud > .tpanel.pop { animation: none; } }
+
+/* ---------- scrollbars (review S3): thin, HUD colours, never the operating system's bright default ---------- */
+:root { color-scheme: dark; }
+* { scrollbar-width: thin; scrollbar-color: rgba(255, 138, 31, 0.55) rgba(16, 11, 8, 0.6); }

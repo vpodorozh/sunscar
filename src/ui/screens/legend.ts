@@ -3,14 +3,18 @@
 // ST-B adds the pad legends (glyphs pinned to pad mode); CSS (css/pad.css) shows exactly one legend per input mode.
 import { t, type MsgId } from '../i18n';
 import { elHtml } from '../dom';
-import { glyphHtml, type GlyphAction } from '../glyphs';
+import { glyphHtml, keysText, type GlyphAction } from '../glyphs';
 import '../css/coach.css';
 import '../css/pad.css';
 
+/** [cap, label]: a cap in `{…}` follows the key bindings (glyphs.ts `keysText`), anything else is literal. */
 export const CONTROLS: [string, MsgId][] = [
-  ['LMB', 'legend.padFire'], ['1–6', 'legend.build'], ['U', 'legend.upgrade'], ['X', 'legend.sell'], ['T', 'legend.target'],
-  ['Q', 'legend.orbital'], ['E', 'legend.overcharge'], ['SPACE', 'legend.nextWave'], ['WASD', 'legend.pan'], ['RMB', 'legend.rotate'], ['F', 'legend.speed'], ['P · ESC', 'legend.pause'],
+  ['LMB', 'legend.padFire'], ['{build}', 'legend.build'], ['{upgrade}', 'legend.upgrade'], ['{sell}', 'legend.sell'], ['{target}', 'legend.target'],
+  ['{orbital}', 'legend.orbital'], ['{overcharge}', 'legend.overcharge'], ['{next}', 'legend.nextWave'], ['{pan}', 'legend.pan'], ['RMB', 'legend.rotate'],
+  ['{speed}', 'legend.speed'], ['{pauseEsc}', 'legend.pause'],
 ];
+
+const cap = (k: string) => (k.startsWith('{') ? `<kbd data-keys="${k.slice(1, -1)}">${keysText(k.slice(1, -1))}</kbd>` : `<kbd>${k}</kbd>`);
 
 export const TOUCH_LEGEND: MsgId[] = ['legend.tapBuild', 'legend.holdFire', 'legend.camera'];
 
@@ -23,7 +27,7 @@ export const PAD_CONTROLS: [GlyphAction, MsgId][] = [
 ];
 
 function controlRow(): string {
-  return CONTROLS.map(([k, v]) => `<span><kbd>${k}</kbd>${t(v)}</span>`).join('');
+  return CONTROLS.map(([k, v]) => `<span>${cap(k)}${t(v)}</span>`).join('');
 }
 
 const padRow = (rows: [GlyphAction, MsgId][]) => rows.map(([g, v]) => `<span>${glyphHtml(g, { pin: 'pad' })}${t(v)}</span>`).join('');
@@ -38,14 +42,14 @@ export function legends(): HTMLElement[] {
 }
 
 // Start screen: one line only (P1-B). The full legend stays on the pause screen; the rest is learned by playing.
-const START_KEYS: [string, MsgId][] = [['LMB', 'legend.fire'], ['1–6', 'legend.build'], ['SPACE', 'legend.nextWave'], ['P', 'legend.pause']];
+const START_KEYS: [string, MsgId][] = [['LMB', 'legend.fire'], ['{build}', 'legend.build'], ['{next}', 'legend.nextWave'], ['{pause}', 'legend.pause']];
 const START_TOUCH: MsgId[] = ['legend.holdFire', 'legend.tapBuild'];
 const START_PAD: [GlyphAction, MsgId][] = [['fire', 'legend.fire'], ['cards', 'legend.build'], ['confirm', 'pad.legend.select'], ['pause', 'legend.pause']];
 
 /** Single-line keyboard, touch and pad legends (CSS shows the one for the current input mode), in that order. */
 export function legendLine(): HTMLElement[] {
   return [
-    elHtml('div', { class: 'glyphs keys line', 'data-testid': 'legend-line' }, START_KEYS.map(([k, v]) => `<span><kbd>${k}</kbd>${t(v)}</span>`).join('')),
+    elHtml('div', { class: 'glyphs keys line', 'data-testid': 'legend-line' }, START_KEYS.map(([k, v]) => `<span>${cap(k)}${t(v)}</span>`).join('')),
     elHtml('div', { class: 'glyphs touch line', 'data-testid': 'legend-line-touch' }, START_TOUCH.map((id) => `<span>${t(id)}</span>`).join('')),
     elHtml('div', { class: 'pad-legend line', 'data-testid': 'legend-line-pad' }, padRow(START_PAD)),
   ];

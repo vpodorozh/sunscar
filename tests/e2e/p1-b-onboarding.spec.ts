@@ -161,6 +161,7 @@ test('first run survives select-strip changes: opening, default Skirmish, once o
   const errs = await boot(page, 'coach=1');
   await expect(page.getByTestId('start-kicker')).toHaveText('FORTRESS DEFENSE · 10 WAVES');
   // a mode change rebuilds the menu state: the one-shot opening must survive it
+  await page.getByTestId('start-more').click(); // first run: the options sit behind the toggle
   await page.getByTestId('select-length-siege').click();
   await expect(page.getByTestId('start-kicker')).toHaveText('FORTRESS DEFENSE · 20 WAVES');
   await page.getByTestId('select-difficulty-recruit').click();

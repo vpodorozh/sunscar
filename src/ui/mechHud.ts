@@ -4,6 +4,7 @@
 // Hollow has no permanent widget (turret panel row + first-visit hint, features/mech.ts).
 import type { GameState, MapDef, MechState } from '../sim/types';
 import { el, elHtml, Flag, retrigger, Text } from './dom';
+import { actionLabel } from '../app/keys';
 import { glyph } from './glyphs';
 import { t } from './i18n';
 import './css/mech.css';
@@ -69,7 +70,7 @@ export class GateButton {
   private lastOpen = -1;
   private readonly m: [number, number] = [-1, -1];
   constructor(host: HTMLElement, before: Element | null, private readonly def: GatesDef, onClick: () => void) {
-    this.btn = el('button', { class: 'ab gate', 'data-testid': 'ability-gate', title: t('mech.gate.title'), 'aria-label': t('mech.gate.title') });
+    this.btn = el('button', { class: 'ab gate', 'data-testid': 'ability-gate', title: t('mech.gate.title', { key: actionLabel('gate') }), 'aria-label': t('mech.gate.title', { key: actionLabel('gate') }) });
     this.sweep = el('span', { class: 'sweep' });
     const cdt = el('span', { class: 'cdt num' });
     const meters = el('span', { class: 'gmeters', 'aria-hidden': 'true' });

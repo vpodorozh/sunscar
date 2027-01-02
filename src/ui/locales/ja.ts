@@ -258,7 +258,6 @@ export const ja: Catalog = {
   'io.export': '書き出し', // review
   'io.import': '読み込み', // review
   'io.reset': 'リセット', // review
-  'io.resetConfirm': 'もう一度タップ', // review
   'io.apply': '適用', // review
   'io.codeLabel': 'プロフィールコード', // review
   'io.copied': 'コードをコピーしました', // review
@@ -343,7 +342,7 @@ export const ja: Catalog = {
   'mech.flood.low': '低地 · 冠水する', // review
   'mech.flood.hint': '川床が冠水：低いパッドは水没し、敵は岸の道を進む', // review
   'mech.gate': '水門', // review
-  'mech.gate.title': '砂の水門を切り替え (G)', // review
+  'mech.gate.title': '砂の水門を切り替え ({key})', // review
   'mech.gate.north': '北', // review
   'mech.gate.south': '南', // review
   'mech.bloom.row': '開花 ダメージ+{pct}%', // review
@@ -604,4 +603,38 @@ export const ja: Catalog = {
   'fort.close': '閉じる', // review
   'callout.flash': 'グリーンフラッシュ', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': '操作設定', // review
+  'settings.profile': 'プロフィール', // review
+  'settings.back': '戻る', // review
+  'settings.machine': '機械翻訳', // review
+  'start.more': 'その他の項目', // review
+  'keys.press': 'キーを押してください', // review
+  'keys.moved': '{key}は「{action}」でした:入れ替えました', // review
+  'keys.reset': '初期設定に戻す', // review
+  'keys.fixed': 'ESCで取消。矢印キーとテンキーも使えます。', // review
+  'keys.forward': 'カメラ上', // review
+  'keys.back': 'カメラ下', // review
+  'keys.left': 'カメラ左', // review
+  'keys.right': 'カメラ右', // review
+  'keys.build': '建設スロット{n}', // review
+  'keys.upgrade': '強化', // review
+  'keys.branchA': '分岐A', // review
+  'keys.branchB': '分岐B', // review
+  'keys.sell': '売却', // review
+  'keys.target': '照準モード', // review
+  'keys.orbital': '軌道砲', // review
+  'keys.overcharge': 'オーバーチャージ', // review
+  'keys.next': '次のウェーブ', // review
+  'keys.speed': '速度', // review
+  'keys.pause': '一時停止', // review
+  'keys.mute': 'ミュート', // review
+  'keys.home': '中央に戻す', // review
+  'keys.gate': '砂の水門', // review
+  'keys.fort': '要塞', // review
+  'keys.flash': 'グリーンフラッシュ', // review
+  'io.confirm': '解放状況、メダル、記録をすべて消去しますか?元に戻せません。', // review
+  'io.cancel': 'キャンセル', // review
+  'io.hold': '長押しで消去', // review
+  // ── end review #1 ──
 };

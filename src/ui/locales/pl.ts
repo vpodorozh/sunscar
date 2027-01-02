@@ -258,7 +258,6 @@ export const pl: Catalog = {
   'io.export': 'EKSPORT', // review
   'io.import': 'IMPORT', // review
   'io.reset': 'RESET', // review
-  'io.resetConfirm': 'DOTKNIJ PONOWNIE', // review
   'io.apply': 'ZASTOSUJ', // review
   'io.codeLabel': 'Kod profilu', // review
   'io.copied': 'Skopiowano kod', // review
@@ -343,7 +342,7 @@ export const pl: Catalog = {
   'mech.flood.low': 'NIZINA · zalewana', // review
   'mech.flood.hint': 'Koryto zalewa: niskie platformy idą pod wodę, kolumna idzie brzegiem', // review
   'mech.gate': 'ŚLUZA', // review
-  'mech.gate.title': 'Przełącz piaskową śluzę (G)', // review
+  'mech.gate.title': 'Przełącz piaskową śluzę ({key})', // review
   'mech.gate.north': 'PÓŁNOC', // review
   'mech.gate.south': 'POŁUDNIE', // review
   'mech.bloom.row': 'ROZKWIT +{pct}% OBR.', // review
@@ -604,4 +603,38 @@ export const pl: Catalog = {
   'fort.close': 'Zamknij', // review
   'callout.flash': 'ZIELONY BŁYSK', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'STEROWANIE', // review
+  'settings.profile': 'PROFIL', // review
+  'settings.back': 'WSTECZ', // review
+  'settings.machine': 'tłumaczenie maszynowe', // review
+  'start.more': 'WIĘCEJ OPCJI', // review
+  'keys.press': 'NACIŚNIJ KLAWISZ', // review
+  'keys.moved': '{key} to był {action}: klawisze zamienione', // review
+  'keys.reset': 'DOMYŚLNE', // review
+  'keys.fixed': 'ESC anuluje. Działają też strzałki i klawiatura numeryczna.', // review
+  'keys.forward': 'KAMERA W GÓRĘ', // review
+  'keys.back': 'KAMERA W DÓŁ', // review
+  'keys.left': 'KAMERA W LEWO', // review
+  'keys.right': 'KAMERA W PRAWO', // review
+  'keys.build': 'BUDOWA {n}', // review
+  'keys.upgrade': 'ULEPSZ', // review
+  'keys.branchA': 'GAŁĄŹ A', // review
+  'keys.branchB': 'GAŁĄŹ B', // review
+  'keys.sell': 'SPRZEDAJ', // review
+  'keys.target': 'TRYB CELOWANIA', // review
+  'keys.orbital': 'ORBITAL', // review
+  'keys.overcharge': 'PRZECIĄŻENIE', // review
+  'keys.next': 'NASTĘPNA FALA', // review
+  'keys.speed': 'PRĘDKOŚĆ', // review
+  'keys.pause': 'PAUZA', // review
+  'keys.mute': 'WYCISZ', // review
+  'keys.home': 'WYŚRODKUJ', // review
+  'keys.gate': 'BRAMA PIASKOWA', // review
+  'keys.fort': 'TWIERDZA', // review
+  'keys.flash': 'ZIELONY BŁYSK', // review
+  'io.confirm': 'Usunąć wszystkie odblokowania, medale i rekordy? Tego nie da się cofnąć.', // review
+  'io.cancel': 'ANULUJ', // review
+  'io.hold': 'PRZYTRZYMAJ, BY USUNĄĆ', // review
+  // ── end review #1 ──
 };

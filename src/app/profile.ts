@@ -38,7 +38,8 @@ export type SliceKey =
   | 'rotation' // [P4-D]
   | 'pwa' // [P4-B]
   | 'locale' // [P4-E]
-  | 'mech'; // [MAPS2: seen mechanic hints]
+  | 'mech' // [MAPS2: seen mechanic hints]
+  | 'keys'; // [keyboard bindings]
 
 export interface SliceDef<T> {
   key: SliceKey;

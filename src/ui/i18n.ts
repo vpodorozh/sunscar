@@ -10,6 +10,8 @@ export type { MsgId, Catalog } from './locales/en';
 
 export const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'uk', 'pl', 'tr', 'ja'] as const;
 export type Locale = (typeof LOCALES)[number];
+/** Catalogues a native speaker has reviewed; the others are marked as machine translated in Settings. */
+export const REVIEWED_LOCALES: readonly Locale[] = ['en'];
 
 const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Catalog>> = {
   es: () => import('./locales/es').then((m) => m.es),

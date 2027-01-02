@@ -6,6 +6,7 @@
 // overflow check from p4-e-i18n.spec.ts (soft), so long strings and CJK are checked, not only eyeballed.
 import { devices, expect, test, type Page } from '@playwright/test';
 import { readFileSync } from 'node:fs';
+import { chooseAutoLanguage } from './helpers';
 import { GEN_SEEDS } from '../../src/sim/data/maps/genSeeds';
 
 const OUT = 'docs/screenshots/phase4';
@@ -93,6 +94,7 @@ for (const [dev, use] of Object.entries(DEVICES)) {
         test.use({ locale });
         test(`start and settings in ${locale} @shots`, async ({ page }) => {
           const lang = locale.slice(0, 2);
+          await chooseAutoLanguage(page);
           const errs = await open(page, 'seed=3');
           await expect(page.locator('html')).toHaveAttribute('lang', lang);
           await shot(page, `${dev}-${lang}-start`);
