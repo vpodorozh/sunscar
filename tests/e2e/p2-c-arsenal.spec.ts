@@ -84,9 +84,7 @@ test('a scripted run ends with a feat toast and the Cores line; RETRY stays firs
   await page.getByTestId('start-button').click();
   const end = await page.evaluate(() => window.__game.advance(900));
   expect(end.phase).toBe('lost');
-  const toast = page.getByTestId('toast');
-  await expect(toast).toBeVisible();
-  await expect(toast).toContainText('FIRST STAND');
+  await expect(page.getByTestId('toast')).toHaveCount(0); // held while the result screen is up
   await expect(page.getByTestId('rewards-cores')).toBeVisible();
   const d = (await page.evaluate(() => window.__game.profile())) as Doc;
   expect(Object.keys((d.slices.feats!.d as { unlocked: Record<string, number> }).unlocked)).toContain('firstrun');
@@ -104,6 +102,7 @@ test('a scripted run ends with a feat toast and the Cores line; RETRY stays firs
   // RETRY in one input clears the rewards line
   await page.getByTestId('retry-button').click();
   await expect(page.getByTestId('rewards-cores')).toBeHidden();
+  await expect(page.getByTestId('toast')).toContainText('FIRST STAND');
   expect(errs).toEqual([]);
 });
 

@@ -21,6 +21,10 @@ interface ThemeSrc {
   pad: PadTone; bassTone: BassTone; arpTone: ArpTone; lead: LeadTone; kit: Kit;
   /** octave offsets from the defaults (arp root+36, lead root+36) */
   arpOct?: number; leadOct?: number;
+  /** level trim in dB: matches the calm loudness of the themes (tests/e2e/audio-loudness.spec.ts) */
+  trim: number;
+  /** extra gain in dB at full combat pressure, so a wave is audibly louder than the build phase */
+  lift: number;
 }
 
 export interface MotifNote { step: number; deg: number; len: number }
@@ -35,6 +39,7 @@ export interface Theme {
   motif: readonly MotifNote[]; motifB: readonly MotifNote[] | null;
   pad: PadTone; bassTone: BassTone; arpTone: ArpTone; lead: LeadTone; kit: Kit;
   arpOct: number; leadOct: number;
+  trim: number; lift: number;
 }
 
 const SRC: Record<ThemeId, ThemeSrc> = {
@@ -44,7 +49,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.....6.9..6..5.', low: '....8.......8.6.', high: '..4...4...4.3.45',
     bass: '0..0..0.0..4.0..', arp: '0.1.2.1.3.2.1.2.',
     motif: '4---3-2-1-------2-1-0---a-0-----', motifB: '7---6-4-5---4-3-2-1-2-3-4-------',
-    pad: 'saw', bassTone: 'saw', arpTone: 'kanun', lead: 'reed', kit: 'war',
+    pad: 'saw', bassTone: 'saw', arpTone: 'kanun', lead: 'reed', trim: 2.1, lift: 0.8, kit: 'war',
   },
   // Glasspan: E dorian, bright running glass arpeggio, whistle
   glasspan: {
@@ -52,7 +57,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.......9.....5.', low: '....7.......7...', high: '4242424242424252',
     bass: '0...0.4.0...0.7.', arp: '0123432101234321',
     motif: '7-9-8-7-4-------5-7-6-5-2-------',
-    pad: 'tri', bassTone: 'square', arpTone: 'glass', lead: 'whistle', kit: 'frame',
+    pad: 'tri', bassTone: 'square', arpTone: 'glass', lead: 'whistle', trim: -4.5, lift: 3.5, kit: 'frame',
   },
   // Twin Maw: A aeolian in 7/8, metal percussion, call-and-answer brass
   twinmaw: {
@@ -60,7 +65,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9..6..9..6.9..', low: '...7......7...', high: '5.3.5.35.3.5.4',
     bass: '0.00.0.0.00.4.', arp: '02.13.24.13.0.',
     motif: '0-2-3-4---3-2-0-----........', motifB: '4-5-7-9---7-5-4-----........',
-    pad: 'square', bassTone: 'square', arpTone: 'pluck', lead: 'brass', kit: 'metal',
+    pad: 'square', bassTone: 'square', arpTone: 'pluck', lead: 'brass', trim: -1.6, lift: 2.8, kit: 'metal',
   },
   // Uncharted (generated maps): F phrygian, sparse and wandering; the map seed rotates the arp and shifts the motif
   gen: {
@@ -68,7 +73,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.....9...6.....', low: '...6...6...6.6..', high: '2.2.4.2.2.2.4.25',
     bass: '0.....1.0.....a.', arp: '0..2..1..3..2.1.',
     motif: '0-1-0-a-0---3-1-0---------------',
-    pad: 'square', bassTone: 'saw', arpTone: 'pluck', lead: 'oud', kit: 'frame', leadOct: 0,
+    pad: 'square', bassTone: 'saw', arpTone: 'pluck', lead: 'oud', trim: -1.8, lift: 4, kit: 'frame', leadOct: 0,
   },
   // Mirage Hollow: Eb lydian, floating dotted bell arpeggio
   mirage: {
@@ -76,7 +81,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.......5.......', low: '......6.......6.', high: '..3..3..3..3..33',
     bass: '0.......4...2...', arp: '0..1..2..3..4..5',
     motif: '4-------3-5-----6---5---4-------',
-    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'whistle', kit: 'frame',
+    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'whistle', trim: -4.4, lift: 3.8, kit: 'frame',
   },
   // Drowned Wadi: C dorian in 6/8, rolling water plucks, flute
   wadi: {
@@ -84,7 +89,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.....7.....', low: '...6.....6..', high: '3.33.33.33.3',
     bass: '0..0.24..4..', arp: '012321012343',
     motif: '4--3-24--5-42-----0-----',
-    pad: 'saw', bassTone: 'sine', arpTone: 'pluck', lead: 'flute', kit: 'frame',
+    pad: 'saw', bassTone: 'sine', arpTone: 'pluck', lead: 'flute', trim: 2, lift: 1.2, kit: 'frame',
   },
   // Nightbloom: F# harmonic minor, slow swung night, ney
   nightbloom: {
@@ -92,7 +97,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '9.......6.......', low: '....5.....5..5..', high: '......3.......43',
     bass: '0.......0...4...', arp: '0...2...1...3.2.',
     motif: '4---6-7---6-4-3-2-------3-2-1-0-',
-    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'ney', kit: 'frame', leadOct: 0,
+    pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'ney', trim: -4.7, lift: 3.7, kit: 'frame', leadOct: 0,
   },
   // Menu: D aeolian main theme, slow, no kick
   menu: {
@@ -100,7 +105,7 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     kick: '................', low: '9.......5...5...', high: '................',
     bass: '0.......4.......', arp: '0...1...2...1...',
     motif: '0---2---4-3-2---1---2---a---0---', motifB: '4---5---7-6-4---3---2---1---0---',
-    pad: 'saw', bassTone: 'sine', arpTone: 'kanun', lead: 'reed', kit: 'war',
+    pad: 'saw', bassTone: 'sine', arpTone: 'kanun', lead: 'reed', trim: 0.5, lift: 0, kit: 'war',
   },
 };
 
@@ -126,7 +131,7 @@ function build(id: ThemeId, s: ThemeSrc): Theme {
     kick: vel(s.kick), low: vel(s.low), high: vel(s.high), bass: degs(s.bass), arp: degs(s.arp),
     motif: parseMotif(s.motif), motifB: s.motifB ? parseMotif(s.motifB) : null,
     pad: s.pad, bassTone: s.bassTone, arpTone: s.arpTone, lead: s.lead, kit: s.kit,
-    arpOct: s.arpOct ?? 0, leadOct: s.leadOct ?? 0,
+    arpOct: s.arpOct ?? 0, leadOct: s.leadOct ?? 0, trim: s.trim, lift: s.lift,
   };
 }
 

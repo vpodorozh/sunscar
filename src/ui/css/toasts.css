@@ -1,6 +1,8 @@
 /* Unlock toasts (ui/toasts.ts): callout type in a ticked block, top centre, above every screen. */
 #overlay > .toasts { position: fixed; top: calc(12px + var(--sa-t)); left: 50%; transform: translateX(-50%); z-index: 40;
   pointer-events: none; display: flex; flex-direction: column; align-items: center; width: max-content; max-width: calc(100vw - 24px); }
+/* held by toasts.ts; this covers the frame before it notices a screen */
+#overlay:has(> .screen:not(.hidden), > .draft:not(.hidden)) > .toasts { visibility: hidden; }
 .toast { position: relative; display: flex; align-items: center; gap: 12px; padding: 10px 16px 10px 12px; overflow: hidden;
   background: rgba(16, 11, 8, 0.94); border: 1px solid rgba(255, 138, 31, 0.55);
   box-shadow: 0 0 0 1px rgba(0, 0, 0, 0.4), 0 10px 40px rgba(255, 138, 31, 0.22);
@@ -16,7 +18,7 @@
 .toast-kicker { color: var(--orange); letter-spacing: 0.26em; }
 .toast-title { font-size: 26px; font-weight: 900; letter-spacing: -0.035em; line-height: 0.95; color: var(--text); white-space: nowrap;
   text-shadow: 0 0 18px rgba(255, 138, 31, 0.45); }
-.toast-detail { font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--dim); }
+.toast-detail { max-width: 46ch; font-family: var(--mono); font-size: 10.5px; letter-spacing: 0.06em; color: var(--dim); }
 .toast-reward { margin-left: 6px; padding-left: 12px; border-left: 1px solid var(--faint); font-size: 26px; font-weight: 900;
   letter-spacing: -0.04em; color: var(--blue); text-shadow: 0 0 14px rgba(58, 209, 255, 0.55); display: flex; flex-direction: column; align-items: center; line-height: 0.95; }
 .toast-reward small { font-family: var(--mono); font-size: 8.5px; font-weight: 400; letter-spacing: 0.18em; color: var(--dim); text-shadow: none; }

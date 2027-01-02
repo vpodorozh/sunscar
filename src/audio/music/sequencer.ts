@@ -53,6 +53,13 @@ export function layerTargets(mode: MusicMode, intensity: number): LayerMix {
   }
 }
 
+/** Deck gain in dB: the theme's trim, plus its combat lift growing with pressure (half of it as the wave starts). */
+export function levelDb(th: Theme, mode: MusicMode, intensity: number): number {
+  if (mode !== 'combat' && mode !== 'boss') return th.trim;
+  const j = mode === 'boss' ? Math.max(intensity, 0.7) : clamp01(intensity);
+  return th.trim + th.lift * (0.5 + 0.5 * j);
+}
+
 /** Drum-density cut: hits softer than this are skipped, so patterns fill in as pressure rises. */
 export function densityCut(mode: MusicMode, intensity: number): number {
   if (mode === 'menu' || mode === 'end') return 0;

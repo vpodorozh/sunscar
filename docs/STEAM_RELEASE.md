@@ -38,7 +38,7 @@ waits on Valve or Apple: start them first.
 - [ ] In the Apple developer account create a **Developer ID Application** certificate and add it to the login keychain.
 - [ ] Store notarization credentials: `xcrun notarytool store-credentials sunscar-notary`.
 - [ ] `npm ci` (if `node_modules/electron/dist` is missing: `node node_modules/electron/install.js`).
-- [ ] Check the version in `package.json` (`1.0.0` at ST-I; bump it for every uploaded build) and add a
+- [ ] Check the version in `package.json` (`1.2.0` now; bump it for every uploaded build, then repackage: the checklist fails a stale package) and add a
       [CHANGELOG.md](../CHANGELOG.md) entry.
 
 ## 4. Build

@@ -21,6 +21,7 @@ const TARGETS = {
   linux: { dir: 'release/linux-unpacked', res: 'resources', exe: ['sunscar', 'sunscar.sh'], koffi: ['linux-x64'], lib: 'linux64/libsteam_api.so' },
 };
 
+const VERSION = JSON.parse(readFileSync(join(ROOT, 'package.json'), 'utf8')).version;
 const args = process.argv.slice(2);
 const release = args.includes('--release');
 const wanted = args.filter((a) => !a.startsWith('--'));
@@ -73,6 +74,10 @@ for (const name of names) {
   must(!all.some((p) => /\.(js|cjs|mjs|css|ts)\.map$/.test(p)), 'source maps are in the package');
   must(packed.includes('/dist-steam/index.html'), 'dist-steam/index.html is missing from app.asar');
   must(packed.includes('/desktop/out/preload.cjs'), 'desktop/out/preload.cjs is missing from app.asar');
+  if (packed.includes('/package.json')) {
+    const version = JSON.parse(asar.extractFile(archive, 'package.json').toString('utf8')).version;
+    must(version === VERSION, `stale package: version ${version}, package.json says ${VERSION} (run npm run package:steam)`);
+  } else errors.push('package.json is missing from app.asar');
   if (packed.includes('/desktop/out/main.cjs')) {
     const main = asar.extractFile(archive, join('desktop', 'out', 'main.cjs')).toString('utf8');
     must(!/SUNSCAR_DEV\s*(\?\?=|\|\|=|=(?!=))/.test(main), 'main.cjs sets SUNSCAR_DEV by default');

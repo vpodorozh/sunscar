@@ -9,7 +9,7 @@ import type { GameState } from '../sim/types';
 import type { Engine } from './engine';
 import { playNote, type InstRes } from './music/instruments';
 import {
-  type BossKind, composeStep, LAYERS, type Layer, type LayerMix, layerTargets, type MusicMode,
+  type BossKind, composeStep, LAYERS, type Layer, type LayerMix, layerTargets, levelDb, type MusicMode,
   type NoteEvent, Pressure, priorityOf, StepClock, VoicePool,
 } from './music/sequencer';
 import { degree, rng, triad } from './music/theory';
@@ -21,6 +21,8 @@ const CUE_DELAY = 2.0; // victory / defeat cue starts after the sfx stinger
 const LAYER_TC = 0.6; // layer fade time constant
 const INPUT_GAIN = 0.85;
 const PAUSE_GAIN = 0.45; // the pause screen ducks the soundtrack and drops it to the calm layers
+
+const dbGain = (db: number): number => 10 ** (db / 20);
 
 /** The slice of GameState the music reads. */
 export type MusicState = Pick<GameState, 'phase' | 'enemies' | 'spawners' | 'wave'> & {
@@ -34,6 +36,8 @@ interface Deck {
   clock: StepClock;
   out: GainNode;
   tone: BiquadFilterNode;
+  /** theme loudness trim and combat lift */
+  level: GainNode;
   layers: Record<Layer, GainNode>;
   /** no notes start at or after this time (fading out) */
   stopAt: number;
@@ -198,21 +202,24 @@ export class Music {
     out.gain.setValueAtTime(0, start);
     out.gain.linearRampToValueAtTime(1, start + (old ? XFADE : 1.2));
     out.connect(this.input);
+    const level = ctx.createGain();
+    level.gain.value = dbGain(levelDb(theme, this.mode, this.intensity));
+    level.connect(out);
     const tone = ctx.createBiquadFilter();
     tone.type = 'lowpass';
     tone.frequency.value = 2400;
     tone.Q.value = 0.5;
-    tone.connect(out);
+    tone.connect(level);
     const layers = {} as Record<Layer, GainNode>;
     for (const l of LAYERS) {
       const g = ctx.createGain();
       g.gain.value = this.mix[l];
       // drums bypass the tone filter so they keep their attack at low intensity
-      g.connect(l === 'kick' || l === 'low' || l === 'high' || l === 'boss' ? out : tone);
+      g.connect(l === 'kick' || l === 'low' || l === 'high' || l === 'boss' ? level : tone);
       layers[l] = g;
     }
     this.decks.push({
-      theme, key, clock: new StepClock(theme.stepDur, theme.steps, start), out, tone, layers,
+      theme, key, clock: new StepClock(theme.stepDur, theme.steps, start), out, tone, level, layers,
       stopAt: Infinity, dieAt: Infinity,
     });
     this.applied = null;
@@ -224,6 +231,8 @@ export class Music {
     const prev = this.applied;
     for (const d of this.decks) {
       if (d.stopAt !== Infinity) continue;
+      const level = dbGain(levelDb(d.theme, this.mode, this.intensity));
+      if (Math.abs(d.level.gain.value - level) > 0.01) d.level.gain.setTargetAtTime(level, now, LAYER_TC);
       for (const l of LAYERS) {
         if (prev && Math.abs(prev[l] - this.mix[l]) < 0.01) continue;
         d.layers[l].gain.setTargetAtTime(this.mix[l], now, LAYER_TC);
@@ -298,7 +307,7 @@ export class Music {
   }
 
   private disconnect(d: Deck): void {
-    for (const n of [d.out, d.tone, ...Object.values(d.layers)]) {
+    for (const n of [d.out, d.level, d.tone, ...Object.values(d.layers)]) {
       try { n.disconnect(); } catch { /* ignore */ }
     }
   }

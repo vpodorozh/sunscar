@@ -2,6 +2,12 @@
 
 All notable changes to SUNSCAR. Versions follow [Semantic Versioning](https://semver.org/).
 
+## Unreleased
+
+- Soundtrack: all themes play at the same loudness, and combat is about 3 LU louder than the build phase on every map.
+- Feat toasts wait until no menu, result screen or draft is open; several arrive as one summary.
+- `steam:checklist` fails a package whose version differs from `package.json`.
+
 ## 1.2.0 — 2027-01-02
 
 Release review #1 fixes: a way back to the menu, replay codes that work in the desktop build, an adaptive soundtrack,

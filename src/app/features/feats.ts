@@ -5,7 +5,7 @@
 import { t, td } from '../../ui/i18n';
 import { hasWon } from '../../sim/score';
 import type { GameState } from '../../sim/types';
-import { Toasts } from '../../ui/toasts';
+import { Toasts, type ToastSpec } from '../../ui/toasts';
 import { addRunProgress, evaluateFeats, FEAT_BY_ID, featCores, FeatTracker } from '../feats';
 import type { AppContext, Feature } from '../features';
 import { grantCores } from '../slices/arsenal';
@@ -21,6 +21,12 @@ function init(ctx: AppContext): void {
   const tracker = new FeatTracker();
   const toasts = new Toasts(ctx.overlay);
   toasts.onShow = () => ctx.audio.ui('upgrade');
+  // feats earned on the result screen show as one block once a run is on screen again
+  toasts.summarize = (list) => {
+    const [top, ...rest] = [...list].sort((a, b) => (b.tier ?? 1) - (a.tier ?? 1)) as [ToastSpec, ...ToastSpec[]];
+    const reward = list.reduce((n, x) => n + Number(x.reward ?? 0), 0);
+    return { ...top, detail: rest.map((x) => x.title).join(' · '), reward: `+${reward}` };
+  };
   let ranked = false;
 
   bus.on('run_start', (e) => {
