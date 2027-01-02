@@ -262,6 +262,7 @@ function frame(now: number): void {
   hud.handle(events);
   audioView.state = s;
   audioView.speed = game.loop.speed;
+  audioView.paused = game.loop.paused;
   audio.handle(events, audioView);
   // ── features: onSimEvents ──
   features.runSimEvents(events, s);

@@ -2,7 +2,7 @@
 import type { GameEvent, GameState } from '../sim/types';
 import { Engine, type Volumes } from './engine';
 import { Ambience } from './ambience';
-import { Music } from './music';
+import type { Music } from './music';
 import { Sfx } from './sfx';
 import * as S from './synth';
 
@@ -10,6 +10,8 @@ export interface AudioView {
   state: GameState;
   /** screen-space pan for a world XZ point, already in -1..1 (you clamp to ±0.7 per spec) */
   panOf(x: number, z: number): number;
+  /** the run is on the pause screen (music ducks to its calm layers) */
+  paused?: boolean;
   speed: number; // game speed multiplier (1,2,...,16). At speed > 2 thin out / skip per-shot sounds heavily.
 }
 export type UiSound = 'build' | 'upgrade' | 'sell' | 'deny' | 'click';
@@ -52,7 +54,8 @@ class NullAudio implements AudioSystem {
   reset(): void {}
 }
 
-interface Live { eng: Engine; sfx: Sfx; amb: Ambience; music: Music }
+/** `music` is null until its lazy chunk (the sequencer and themes, fetched on the first unlock) has loaded. */
+interface Live { eng: Engine; sfx: Sfx; amb: Ambience; music: Music | null }
 
 class WebAudioSystem implements AudioSystem {
   private _muted = false;
@@ -78,7 +81,11 @@ class WebAudioSystem implements AudioSystem {
         if (session) { try { session.type = 'playback'; } catch { /* ignore */ } }
         const ctx = new Ctor({ latencyHint: 'interactive' });
         const eng = new Engine(ctx, this._muted, this.vol);
-        this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: new Music(eng, { lite: liteDevice() }) };
+        const live: Live = (this.live = { eng, sfx: new Sfx(eng), amb: new Ambience(eng), music: null });
+        // the soundtrack is not needed for the first frame: keep it out of the initial download
+        void import('./music').then((m) => {
+          if (this.live === live) live.music = new m.Music(eng, { lite: liteDevice() });
+        }, (err: unknown) => reportOnce(err));
         ctx.onstatechange = () => { if (ctx.state === 'running') this._unlocked = true; };
       }
       const ctx = this.live.eng.ctx;
@@ -138,10 +145,13 @@ class WebAudioSystem implements AudioSystem {
     if (!l || events.length === 0) return;
     try {
       l.sfx.handle(events, view);
-      l.music.handle(events);
-      for (const ev of events) { // boss stingers (P3-E)
-        if (ev.t === 'spawn' && ev.type === 'colossus') l.music.stinger('arrive');
-        else if (ev.t === 'death' && ev.type === 'colossus') l.music.stinger('fall');
+      const music = l.music;
+      if (music) {
+        music.handle(events);
+        for (const ev of events) { // boss stingers (P3-E)
+          if (ev.t === 'spawn' && ev.type === 'colossus') music.stinger('arrive');
+          else if (ev.t === 'death' && ev.type === 'colossus') music.stinger('fall');
+        }
       }
     } catch (err) { reportOnce(err); }
   }
@@ -151,7 +161,7 @@ class WebAudioSystem implements AudioSystem {
     if (!l) return;
     try {
       l.amb.update(view.state, view.panOf);
-      l.music.update(Math.max(0, Math.min(0.25, dt)), view.state);
+      l.music?.update(Math.max(0, Math.min(0.25, dt)), view.state, !!view.paused);
       this.sweepT += dt;
       if (this.sweepT > 1) { this.sweepT = 0; l.eng.sweep(); }
     } catch (err) { reportOnce(err); }

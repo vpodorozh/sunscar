@@ -234,3 +234,44 @@ test('boon draft: focus on the first card, d-pad walks the cards, A picks', asyn
   const boons = await page.evaluate(() => (window.__game.getState() as unknown as { mods?: { boons?: Record<string, number> } }).mods?.boons ?? null);
   if (boons) expect(Object.keys(boons)).toContain(want);
 });
+
+test('integration (1.2.0): first run by pad with a rebound pause key: MORE OPTIONS, START, pause → MENU', async ({ page }) => {
+  const errs = await boot(page, 'deck&coach=1&seed=3');
+  // keyboard: PAUSE moves to U (swapped with UPGRADE); the pad layout must not follow it
+  await page.getByTestId('settings-open-start').click();
+  await page.getByTestId('settings-controls').click();
+  await page.getByTestId('key-pause').click();
+  await page.keyboard.press('KeyU');
+  await expect(page.getByTestId('key-pause').locator('kbd')).toHaveText('U');
+  await page.keyboard.press('Escape');
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('settings-panel')).toBeHidden();
+
+  // first-run screen: START, SETTINGS and MORE OPTIONS, all reachable by d-pad
+  await expect(page.getByTestId('select-strip')).toBeHidden();
+  await walkAll(page, 'start');
+  await focusByPad(page, 'start-more');
+  await tap(page, 'a');
+  await expect(page.getByTestId('select-strip')).toBeVisible();
+  await expect.poll(async () => (await info(page)).focused ?? '').toMatch(/^select-/);
+  await walkAll(page, 'start'); // no hole where MORE OPTIONS was
+
+  await focusByPad(page, 'start-button');
+  await tap(page, 'a');
+  await expect.poll(() => page.evaluate(() => window.__game.getState().phase)).not.toBe('menu');
+  await tap(page, 'menu'); // the pad's Menu button still pauses
+  await expect.poll(async () => (await info(page)).focused).toBe('resume-button');
+  await focusByPad(page, 'pause-menu-button');
+  await tap(page, 'a');
+  if (await page.getByTestId('menu-confirm').isVisible()) {
+    await focusByPad(page, 'menu-confirm-leave');
+    await tap(page, 'a');
+  }
+  await expect.poll(() => page.evaluate(() => window.__game.getState().phase)).toBe('menu');
+  // MORE OPTIONS was opened in this session: the full screen stays (no second toggle), and the pad is on it
+  await expect(page.getByTestId('select-strip')).toBeVisible();
+  await expect(page.getByTestId('start-more')).toBeHidden();
+  await tap(page, 'down');
+  await expect.poll(async () => (await info(page)).scope).toBe('start');
+  expect(errs).toEqual([]);
+});

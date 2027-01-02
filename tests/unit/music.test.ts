@@ -285,6 +285,25 @@ describe('Music (fake AudioContext)', () => {
     expect(m.snapshot().decks).toBe(1);
   });
 
+  it('ducks to the calm layers on the pause screen, holds the pressure, and returns to the menu theme on MENU', () => {
+    const { eng, ctx } = fakeEngine();
+    const m = new Music(eng);
+    const st = gameState({ map: 'mirage', enemies: 40 });
+    run(m, ctx, st, 6);
+    const before = m.snapshot();
+    expect(before).toMatchObject({ mode: 'combat', paused: false });
+    for (let t = 0; t < 4; t += 1 / 60) { m.update(1 / 60, st, true); ctx.advance(1 / 60); }
+    expect(m.snapshot()).toMatchObject({ mode: 'calm', paused: true, theme: 'mirage' });
+    expect(m.snapshot().intensity).toBeCloseTo(before.intensity, 5);
+    run(m, ctx, st, 0.5);
+    expect(m.snapshot()).toMatchObject({ mode: 'combat', paused: false });
+    run(m, ctx, gameState({ phase: 'menu' }), 0.5);
+    expect(m.snapshot()).toMatchObject({ mode: 'menu', theme: 'menu' });
+    // a pause flag on the menu (no run) changes nothing
+    for (let t = 0; t < 1; t += 1 / 60) { m.update(1 / 60, gameState({ phase: 'menu' }), true); ctx.advance(1 / 60); }
+    expect(m.snapshot()).toMatchObject({ mode: 'menu', paused: false });
+  });
+
   it('schedules only inside the lookahead and never in the past', () => {
     const { eng, ctx } = fakeEngine();
     const m = new Music(eng);

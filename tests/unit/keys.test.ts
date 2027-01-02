@@ -37,4 +37,15 @@ describe('key bindings', () => {
     expect(sanitizeKeys({ sell: 'KeyI' })).toEqual({ sell: 'KeyI' });
     expect(keyLabel('Numpad3')).toBe('NUM3');
   });
+
+  it('the hidden T target shortcut follows a rebind and survives a swap (never left unbound)', () => {
+    applyKeys(rebind({}, 'target', 'KeyY').keys);
+    expect(keyAction('KeyY', 'y')).toBe('target');
+    expect(keyAction('KeyT', 't')).toBeNull();
+    const r = rebind({}, 'orbital', 'KeyT');
+    expect(r.moved).toBe('target');
+    applyKeys(r.keys);
+    expect(keyAction('KeyT', 't')).toBe('orbital');
+    expect(keyAction('KeyQ', 'q')).toBe('target');
+  });
 });

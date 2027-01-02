@@ -159,8 +159,9 @@ All e2e boot URLs carry `&test`.
    `src/ui/styles.css` is edited only in the sections a phase file assigns to a package.
 5. **Strings.** Every new UI module keeps its user-facing strings in a top-of-file `const S = { … } as const`. 4.6
    later moves these into locale tables mechanically.
-6. **Bundle budget.** `scripts/size-report.mjs` (P1-D) runs after `vite build`; fails above 600 KB gzip (JS+CSS),
-   warns above 400 KB. Current: ~218 KB.
+6. **Bundle budget.** `scripts/size-report.mjs` (P1-D) runs after `vite build`; the target is the initial download
+   (index.html assets + static imports + one locale); on-demand chunks (music, replay worker) are listed apart. Fails above 600 KB gzip (JS+CSS),
+   warns above 400 KB. Current (1.2.0): ~373 KB initial, ~39 KB on demand.
 7. **Balance runs outside `npm test` from phase 3.** `npm test` keeps a fast subset (seeds 1–3, Veteran, every map);
    `npm run balance` runs the full matrix (PHASE3.md).
 8. **Golden run fixture.** P1-0 records `tests/unit/fixtures/golden-scar.json` (greedy bot, seeds 1–30: phase, wave,

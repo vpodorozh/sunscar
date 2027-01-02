@@ -19,6 +19,8 @@ const LOOKAHEAD = 0.25; // seconds scheduled ahead of the audio clock
 const XFADE = 2.5; // theme crossfade length
 const CUE_DELAY = 2.0; // victory / defeat cue starts after the sfx stinger
 const LAYER_TC = 0.6; // layer fade time constant
+const INPUT_GAIN = 0.85;
+const PAUSE_GAIN = 0.45; // the pause screen ducks the soundtrack and drops it to the calm layers
 
 /** The slice of GameState the music reads. */
 export type MusicState = Pick<GameState, 'phase' | 'enemies' | 'spawners' | 'wave'> & {
@@ -40,7 +42,7 @@ interface Deck {
 }
 
 export interface MusicSnapshot {
-  theme: string; mode: MusicMode; intensity: number; /** limiter gain reduction, dB (<= 0) */ limiter: number; boss: BossKind; decks: number; voices: number; dropped: number;
+  theme: string; mode: MusicMode; paused: boolean; intensity: number; /** limiter gain reduction, dB (<= 0) */ limiter: number; boss: BossKind; decks: number; voices: number; dropped: number;
 }
 
 export class Music {
@@ -60,6 +62,7 @@ export class Music {
   private mix: LayerMix = layerTargets('menu', 0);
   private applied: LayerMix | null = null;
   private cue: { won: boolean; at: number } | null = null;
+  private paused = false;
 
   constructor(private readonly e: Engine, opts: { lite?: boolean } = {}) {
     const ctx = e.ctx;
@@ -75,7 +78,7 @@ export class Music {
     lim.release.value = 0.15;
     lim.connect(e.buses.music);
     this.input = ctx.createGain();
-    this.input.gain.value = 0.85;
+    this.input.gain.value = INPUT_GAIN;
     this.input.connect(lim);
     this.cueBus = ctx.createGain();
     this.cueBus.gain.value = 1;
@@ -90,11 +93,17 @@ export class Music {
     }
   }
 
-  update(dt: number, state: MusicState): void {
+  /** `paused`: the run is on the pause screen (the sim is frozen): the calm layers only, ducked, pressure held. */
+  update(dt: number, state: MusicState, paused = false): void {
     const ctx = this.e.ctx;
     const now = ctx.currentTime;
     const ph = state.phase;
     const active = ph === 'playing' || ph === 'countdown';
+    const hold = paused && active;
+    if (hold !== this.paused) {
+      this.paused = hold;
+      this.input.gain.setTargetAtTime(hold ? PAUSE_GAIN : INPUT_GAIN, now, 0.15);
+    }
 
     let boss: BossKind = null;
     if (active) {
@@ -106,14 +115,16 @@ export class Music {
     }
     this.boss = boss;
     const calm = state.enemies.length === 0 && state.spawners.length === 0;
-    this.mode = ph === 'menu' ? 'menu' : ph === 'won' || ph === 'lost' ? 'end' : boss ? 'boss' : calm ? 'calm' : 'combat';
+    this.mode = ph === 'menu' ? 'menu' : ph === 'won' || ph === 'lost' ? 'end' : hold || calm ? 'calm' : boss ? 'boss' : 'combat';
     const fighting = this.mode === 'combat' || this.mode === 'boss';
     if (this.mode === 'menu') this.cue = null;
-    this.intensity = this.pressure.update(dt, {
-      enemies: state.enemies.length,
-      progress: state.mods.finalWave > 0 ? state.wave / state.mods.finalWave : 0,
-      active: fighting,
-    });
+    if (!hold) {
+      this.intensity = this.pressure.update(dt, {
+        enemies: state.enemies.length,
+        progress: state.mods.finalWave > 0 ? state.wave / state.mods.finalWave : 0,
+        active: fighting,
+      });
+    }
 
     // theme for this screen
     const key = ph === 'menu' ? 'menu' : `${state.config.map ?? 'scar'}:${state.config.map === 'gen' ? state.config.mapSeed ?? 0 : 0}`;
@@ -159,7 +170,7 @@ export class Music {
   snapshot(): MusicSnapshot {
     const cur = this.decks[this.decks.length - 1];
     return {
-      theme: cur ? cur.theme.id : '', mode: this.mode, intensity: this.intensity, limiter: this.lim.reduction, boss: this.boss,
+      theme: cur ? cur.theme.id : '', mode: this.mode, paused: this.paused, intensity: this.intensity, limiter: this.lim.reduction, boss: this.boss,
       decks: this.decks.length, voices: this.pool.active(this.e.ctx.currentTime), dropped: this.pool.dropped,
     };
   }

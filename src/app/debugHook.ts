@@ -50,6 +50,8 @@ export interface DebugWriteHook {
   forge(): Result; fortify(track: FortTrack): Result; fireFlash(): Result; openFortress(on: boolean): void;
   /** P3-F perf sweep: spawn `count` enemies of `type` into the current wave on `lane` (default: every ground lane in turn). */
   spawn(type: EnemyType, count: number, lane?: LaneId): number;
+  /** Store capture (scripts/capture-steam.ts): where the live boss stands (a Colossus first, then a Leviathan). */
+  bossAt(): { type: string; x: number; z: number } | null;
   /** ST-0: set the virtual pad's raw input (null = disconnect). Read once per frame by ST-B's pad feature. */
   pad(state: PadSnapshot | null): void;
 }
@@ -130,6 +132,11 @@ export function installDebugHook(
       fortify: (t) => game.fortify(t),
       fireFlash: () => game.fireFlash(),
       openFortress: (on) => { game.ui.fortOpen = on; if (on) { game.ui.selectedPad = null; game.ui.armed = null; game.ui.targeting = null; } },
+      bossAt: () => {
+        const en = game.state.enemies;
+        const b = en.find((e) => e.type === 'colossus' && e.hp > 0) ?? en.find((e) => e.type === 'leviathan' && e.hp > 0);
+        return b ? { type: b.type, x: b.x, z: b.z } : null;
+      },
       spawn: (type, count, lane) => {
         const s = game.state;
         if (!Object.hasOwn(ENEMIES, type)) return 0;

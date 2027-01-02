@@ -17,8 +17,14 @@ export function waveGrid(log: readonly number[]): string {
   return rows.join('\n');
 }
 
-/** Public web build: links from builds that are not served over http(s) (the desktop app's app://) point here. */
-export const WEB_URL = 'https://vpodorozh.github.io/sunscar/';
+/**
+ * Public web build: links from builds that are not served over http(s) (the desktop app's app://) point here. Portal
+ * builds (CrazyGames, Poki) are always served over https, hide SHARE and may not carry outside URLs
+ * (scripts/portal-checklist.mjs), so the constant is empty there and the string is dropped at build time.
+ */
+export const WEB_URL = import.meta.env.VITE_PORTAL === 'crazygames' || import.meta.env.VITE_PORTAL === 'poki'
+  ? ''
+  : 'https://vpodorozh.github.io/sunscar/';
 
 /**
  * Base for share links: the page itself when it is served over http(s), otherwise the public web build, so a link
