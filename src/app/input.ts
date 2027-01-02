@@ -7,6 +7,7 @@ import type { CameraRig } from '../render/camera';
 import type { Game } from './game';
 import { GestureRecognizer, type GestureHandler } from './gestures';
 import { onMapAction } from './mechPick';
+import { actionForCode } from './keys';
 
 export type KeyAction =
   | 'forward' | 'back' | 'left' | 'right'
@@ -16,23 +17,11 @@ export type KeyAction =
   | 'gate' // MAPS2 map action
   | 'fort' | 'flash'; // fort: Fortress Works panel / Green Flash (FORTRESS §4.6)
 
-/** Physical keys (KeyboardEvent.code), so AZERTY / Dvorak keep the same positions. */
-const KEYMAP: Record<string, KeyAction> = {
-  KeyW: 'forward', KeyS: 'back', KeyA: 'left', KeyD: 'right',
-  ArrowUp: 'forward', ArrowDown: 'back', ArrowLeft: 'left', ArrowRight: 'right',
-  Digit1: 'build1', Digit2: 'build2', Digit3: 'build3', Digit4: 'build4', Digit5: 'build5', Digit6: 'build6', Digit7: 'build7', Digit8: 'build8',
-  Numpad1: 'build1', Numpad2: 'build2', Numpad3: 'build3', Numpad4: 'build4', Numpad5: 'build5', Numpad6: 'build6', Numpad7: 'build7', Numpad8: 'build8',
-  KeyU: 'upgrade', KeyZ: 'branchA', KeyC: 'branchB', KeyX: 'sell', KeyT: 'target', KeyQ: 'orbital', KeyE: 'overcharge',
-  Space: 'next', KeyF: 'speed', KeyP: 'pause', Escape: 'cancel', KeyM: 'mute', Home: 'home',
-  KeyG: 'gate',
-  KeyB: 'fort', KeyR: 'flash', // fort:
-};
-
 const PAN_ACTIONS: ReadonlySet<KeyAction> = new Set<KeyAction>(['forward', 'back', 'left', 'right']);
 
 /** Action for a key event. `key` is only used for digits when `code` is empty (some mobile keyboards). */
 export function keyAction(code: string, key: string): KeyAction | null {
-  if (code) return Object.hasOwn(KEYMAP, code) ? KEYMAP[code]! : null;
+  if (code) return actionForCode(code);
   return /^[1-8]$/.test(key) ? (`build${key}` as KeyAction) : null;
 }
 
@@ -446,12 +435,10 @@ function installGestureSuppression(canvas: HTMLCanvasElement, lastTouch: () => b
 /** Per-frame continuous input: WASD pan and hold-to-fire. */
 export function updateInput(st: InputState, game: Game, rig: CameraRig, dt: number): void {
   const speed = 60 * dt * (rig.distance / 100);
-  let r = 0;
-  let f = 0;
-  if (st.keys.has('KeyA') || st.keys.has('ArrowLeft')) r -= 1;
-  if (st.keys.has('KeyD') || st.keys.has('ArrowRight')) r += 1;
-  if (st.keys.has('KeyW') || st.keys.has('ArrowUp')) f += 1;
-  if (st.keys.has('KeyS') || st.keys.has('ArrowDown')) f -= 1;
+  const held = new Set<KeyAction | null>();
+  for (const code of st.keys) held.add(actionForCode(code));
+  const r = (held.has('right') ? 1 : 0) - (held.has('left') ? 1 : 0);
+  const f = (held.has('forward') ? 1 : 0) - (held.has('back') ? 1 : 0);
   if (r || f) {
     rig.pan(r * speed, f * speed);
   }

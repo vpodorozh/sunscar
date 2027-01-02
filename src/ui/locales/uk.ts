@@ -269,7 +269,6 @@ export const uk: Catalog = {
   'io.export': 'ЕКСПОРТ', // review
   'io.import': 'ІМПОРТ', // review
   'io.reset': 'СКИНУТИ', // review
-  'io.resetConfirm': 'ЩЕ РАЗ, ЩОБ СКИНУТИ', // review
   'io.apply': 'ЗАСТОСУВАТИ', // review
   'io.codeLabel': 'Код профілю', // review
   'io.copied': 'Код скопійовано', // review
@@ -354,7 +353,7 @@ export const uk: Catalog = {
   'mech.flood.low': 'НИЗИНА · затоплюється', // review
   'mech.flood.hint': 'Русло затоплює: низькі платформи йдуть під воду, колона йде берегом', // review
   'mech.gate': 'ШЛЮЗ', // review
-  'mech.gate.title': 'Перемкнути піщаний шлюз (G)', // review
+  'mech.gate.title': 'Перемкнути піщаний шлюз ({key})', // review
   'mech.gate.north': 'ПІВНІЧ', // review
   'mech.gate.south': 'ПІВДЕНЬ', // review
   'mech.bloom.row': 'ЦВІТІННЯ +{pct}% ШКОДИ', // review
@@ -615,4 +614,38 @@ export const uk: Catalog = {
   'fort.close': 'Закрити', // review
   'callout.flash': 'ЗЕЛЕНИЙ СПАЛАХ', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'КЕРУВАННЯ', // review
+  'settings.profile': 'ПРОФІЛЬ', // review
+  'settings.back': 'НАЗАД', // review
+  'settings.machine': 'машинний переклад', // review
+  'start.more': 'БІЛЬШЕ ОПЦІЙ', // review
+  'keys.press': 'НАТИСНІТЬ КЛАВІШУ', // review
+  'keys.moved': '{key} була для «{action}»: клавіші поміняно', // review
+  'keys.reset': 'ЗА ЗАМОВЧУВАННЯМ', // review
+  'keys.fixed': 'ESC скасовує. Стрілки й цифровий блок теж працюють.', // review
+  'keys.forward': 'КАМЕРА ВГОРУ', // review
+  'keys.back': 'КАМЕРА ВНИЗ', // review
+  'keys.left': 'КАМЕРА ВЛІВО', // review
+  'keys.right': 'КАМЕРА ВПРАВО', // review
+  'keys.build': 'БУДУВАТИ {n}', // review
+  'keys.upgrade': 'ПОКРАЩИТИ', // review
+  'keys.branchA': 'ГІЛКА A', // review
+  'keys.branchB': 'ГІЛКА B', // review
+  'keys.sell': 'ПРОДАТИ', // review
+  'keys.target': 'РЕЖИМ ЦІЛІ', // review
+  'keys.orbital': 'ОРБІТАЛЬНИЙ', // review
+  'keys.overcharge': 'ПЕРЕЗАРЯД', // review
+  'keys.next': 'НАСТУПНА ХВИЛЯ', // review
+  'keys.speed': 'ШВИДКІСТЬ', // review
+  'keys.pause': 'ПАУЗА', // review
+  'keys.mute': 'БЕЗ ЗВУКУ', // review
+  'keys.home': 'ЦЕНТРУВАТИ', // review
+  'keys.gate': 'ПІЩАНА БРАМА', // review
+  'keys.fort': 'ФОРТЕЦЯ', // review
+  'keys.flash': 'ЗЕЛЕНИЙ СПАЛАХ', // review
+  'io.confirm': 'Стерти всі відкриття, медалі та рекорди? Це незворотно.', // review
+  'io.cancel': 'СКАСУВАТИ', // review
+  'io.hold': 'УТРИМУЙТЕ, ЩОБ СТЕРТИ', // review
+  // ── end review #1 ──
 };

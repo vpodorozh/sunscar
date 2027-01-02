@@ -1,7 +1,7 @@
 // P4-E: localisation. Detection from the browser language, the settings override, and layout checks for the two
 // longest catalogues (German, Ukrainian) on phone portrait and short landscape.
 import { expect, test, type Browser, type Page } from '@playwright/test';
-import { boot } from './helpers';
+import { boot, chooseAutoLanguage } from './helpers';
 
 const SHOTS = process.env.I18N_SHOTS;
 
@@ -38,6 +38,7 @@ for (const [lang, tag, start] of [['de', 'de-DE', 'START'], ['uk', 'uk-UA', 'Ð¡Ð
   for (const [w, h] of [[360, 740], [640, 360]] as const) {
     test(`${lang} fits ${w}Ã—${h}`, async ({ browser }) => {
       const { context, page } = await phone(browser, tag, w, h);
+      await chooseAutoLanguage(page);
       const errs = await boot(page);
       const id = `${lang}-${w}x${h}`;
       await expect(page.locator('html')).toHaveAttribute('lang', lang);
@@ -78,6 +79,7 @@ for (const [lang, tag, start] of [['de', 'de-DE', 'START'], ['uk', 'uk-UA', 'Ð¡Ð
 
 test('Japanese over screen, and the settings override wins over the browser language', async ({ browser }) => {
   const { context, page } = await phone(browser, 'ja-JP', 360, 740);
+  await chooseAutoLanguage(page);
   const errs = await boot(page);
   await expect(page.locator('html')).toHaveAttribute('lang', 'ja');
   await check(page, 'ja-360x740-start');

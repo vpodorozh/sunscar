@@ -269,7 +269,6 @@ export const es: Catalog = {
   'io.export': 'EXPORTAR', // review
   'io.import': 'IMPORTAR', // review
   'io.reset': 'BORRAR', // review
-  'io.resetConfirm': 'TOCA OTRA VEZ', // review
   'io.apply': 'APLICAR', // review
   'io.codeLabel': 'Código de perfil', // review
   'io.copied': 'Código copiado', // review
@@ -354,7 +353,7 @@ export const es: Catalog = {
   'mech.flood.low': 'TERRENO BAJO · se inunda', // review
   'mech.flood.hint': 'El cauce se inunda: las plataformas bajas quedan bajo el agua y la columna toma la orilla', // review
   'mech.gate': 'COMPUERTA', // review
-  'mech.gate.title': 'Cambiar la compuerta de arena (G)', // review
+  'mech.gate.title': 'Cambiar la compuerta de arena ({key})', // review
   'mech.gate.north': 'NORTE', // review
   'mech.gate.south': 'SUR', // review
   'mech.bloom.row': 'FLORACIÓN +{pct}% DAÑO', // review
@@ -615,4 +614,38 @@ export const es: Catalog = {
   'fort.close': 'Cerrar', // review
   'callout.flash': 'DESTELLO VERDE', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'CONTROLES', // review
+  'settings.profile': 'PERFIL', // review
+  'settings.back': 'VOLVER', // review
+  'settings.machine': 'traducción automática', // review
+  'start.more': 'MÁS OPCIONES', // review
+  'keys.press': 'PULSA UNA TECLA', // review
+  'keys.moved': '{key} era {action}: teclas intercambiadas', // review
+  'keys.reset': 'RESTABLECER', // review
+  'keys.fixed': 'ESC cancela. Las flechas y el teclado numérico también sirven.', // review
+  'keys.forward': 'CÁMARA ARRIBA', // review
+  'keys.back': 'CÁMARA ABAJO', // review
+  'keys.left': 'CÁMARA IZQUIERDA', // review
+  'keys.right': 'CÁMARA DERECHA', // review
+  'keys.build': 'CONSTRUIR {n}', // review
+  'keys.upgrade': 'MEJORAR', // review
+  'keys.branchA': 'RAMA A', // review
+  'keys.branchB': 'RAMA B', // review
+  'keys.sell': 'VENDER', // review
+  'keys.target': 'MODO DE OBJETIVO', // review
+  'keys.orbital': 'ORBITAL', // review
+  'keys.overcharge': 'SOBRECARGA', // review
+  'keys.next': 'SIGUIENTE OLEADA', // review
+  'keys.speed': 'VELOCIDAD', // review
+  'keys.pause': 'PAUSA', // review
+  'keys.mute': 'SILENCIO', // review
+  'keys.home': 'CENTRAR', // review
+  'keys.gate': 'COMPUERTA', // review
+  'keys.fort': 'FORTALEZA', // review
+  'keys.flash': 'DESTELLO VERDE', // review
+  'io.confirm': '¿Borrar todos los desbloqueos, medallas y récords? No se puede deshacer.', // review
+  'io.cancel': 'CANCELAR', // review
+  'io.hold': 'MANTÉN PARA BORRAR', // review
+  // ── end review #1 ──
 };

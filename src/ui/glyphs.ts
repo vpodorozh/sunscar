@@ -5,6 +5,7 @@
 // a mode (the pad legend). Markup is static (constants only), safe for innerHTML.
 import type { InputMode } from '../app/inputMode';
 import type { PadFamily } from '../app/pad/types';
+import { actionLabel, BINDABLE, onKeys, type BindableAction } from '../app/keys';
 
 export type PadGlyph =
   | 'a' | 'b' | 'x' | 'y' | 'lb' | 'rb' | 'lt' | 'rt' | 'ls' | 'rs' | 'l3' | 'r3' | 'dpad' | 'view' | 'menu';
@@ -48,10 +49,29 @@ const FIXED: Record<string, GlyphDef> = {
   flash: { key: 'R', pad: ['lt', 'x'] }, // fort: Green Flash
 };
 
+/** Glyphs whose keyboard cap is a rebindable action of another name; the others share the action's name. */
+const KEY_OF: Partial<Record<GlyphAction, BindableAction>> = { start: 'next', resume: 'pause' };
+
+const panLabel = (): string => (['forward', 'left', 'back', 'right'] as const).map(actionLabel).join('');
+
 export function glyphDef(action: GlyphAction): GlyphDef {
-  const m = /^(build|pick)(\d)$/.exec(action);
-  if (m) return { key: m[2]!, pad: null };
-  return FIXED[action] ?? { key: null, pad: null };
+  const pick = /^pick(\d)$/.exec(action);
+  if (pick) return { key: pick[1]!, pad: null };
+  const d = FIXED[action] ?? { key: null, pad: null };
+  const bound = KEY_OF[action] ?? BINDABLE.find((b) => b === action);
+  if (bound) return { key: actionLabel(bound), pad: d.pad };
+  return action === 'pan' ? { key: panLabel(), pad: d.pad } : d;
+}
+
+/** Legend caps (`data-keys="upgrade"`, or the pan / build / pause groups) in the current bindings. */
+export function keysText(spec: string): string {
+  if (spec === 'pan') return panLabel();
+  if (spec === 'build') {
+    const six = [1, 2, 3, 4, 5, 6].map((n) => actionLabel(`build${n}` as BindableAction));
+    return six.join('') === '123456' ? '1–6' : `${six[0]}…${six[5]}`;
+  }
+  if (spec === 'pauseEsc') return `${actionLabel('pause')} · ESC`;
+  return actionLabel(spec as BindableAction);
 }
 
 let mode: InputMode = 'kbm';
@@ -159,7 +179,9 @@ function paint(n: HTMLElement): void {
 /** Re-render every tagged glyph under `root`. */
 export function refreshGlyphs(root: ParentNode = document): void {
   root.querySelectorAll<HTMLElement>('[data-glyph]').forEach(paint);
+  root.querySelectorAll<HTMLElement>('[data-keys]').forEach((n) => { n.textContent = keysText(n.dataset.keys!); });
 }
+onKeys(() => { if (typeof document !== 'undefined') refreshGlyphs(); });
 
 /** The effective input mode changed ('touch' renders like 'kbm'). Re-renders when it matters. */
 export function setGlyphMode(m: InputMode): void {

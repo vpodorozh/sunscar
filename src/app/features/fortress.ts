@@ -1,6 +1,7 @@
 // Fortress Works UI (FORTRESS §3): the FORT chip and Green Flash button in the ability block, the Oasite counter and
 // plating pips in the top-left block, and the fortress panel (ui/fortressPanel.ts). Syncs from game.state every
 // frame, runs hold-to-forge (pointer and pad), closes the panel on the rules of §3, and gives purchase feedback.
+import { actionLabel, onKeys } from '../keys';
 import { FORT, FORT_PERMANENT, FORT_TRACKS, type FortTrack } from '../../sim/data/fortress';
 import { forgePrice, platingCap, trackCost } from '../../sim/fortress';
 import type { GameState, Result } from '../../sim/types';
@@ -43,7 +44,7 @@ function init(ctx: AppContext): void {
 
   // ---- ability block: chip + flash button ----
   const abil = hudRoot.querySelector<HTMLElement>('.abil');
-  const chip = el('button', { class: 'ab fort-chip', 'data-testid': 'fort-chip', title: t('fort.chipTitle', { key: 'B' }), 'aria-label': t('fort.title') });
+  const chip = el('button', { class: 'ab fort-chip', 'data-testid': 'fort-chip', title: t('fort.chipTitle', { key: actionLabel('fort') }), 'aria-label': t('fort.title') });
   const chipN = el('span', { class: 'cdt num' });
   const chipNum = el('b');
   chipN.append(elHtml('i', {}, FORT_GLYPH.oasite), chipNum);
@@ -56,7 +57,11 @@ function init(ctx: AppContext): void {
   const chipPulseF = new Flag(chip, 'pulse');
   const chipOpenF = new Flag(chip, 'open');
 
-  const flashBtn = el('button', { class: 'ab flash-btn hidden', 'data-testid': 'flash-button', title: t('fort.flashTitle', { key: 'R' }), 'aria-label': t('fort.flash') });
+  const flashBtn = el('button', { class: 'ab flash-btn hidden', 'data-testid': 'flash-button', title: t('fort.flashTitle', { key: actionLabel('flash') }), 'aria-label': t('fort.flash') });
+  onKeys(() => {
+    chip.title = t('fort.chipTitle', { key: actionLabel('fort') });
+    flashBtn.title = t('fort.flashTitle', { key: actionLabel('flash') });
+  });
   const sweep = el('span', { class: 'sweep' });
   const flashCd = el('span', { class: 'cdt num' });
   flashBtn.append(elHtml('span', { class: 'ico' }, FORT_ICON.flash), sweep, flashCd, glyph('flash'), el('span', { class: 'nm' }, t('fort.flash')));

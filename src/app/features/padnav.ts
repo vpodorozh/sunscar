@@ -48,7 +48,7 @@ function init(ctx: AppContext): void {
   const scopes: FocusScope[] = [
     {
       id: 'settings', root: () => q('.settings-layer'), open: () => shown(q('.settings-layer')),
-      back: () => { click(q('.settings-layer'), '[data-testid="settings-close"]'); },
+      back: () => { q('.settings-layer')?.dispatchEvent(new CustomEvent('settings-back')); },
     },
     {
       id: 'arsenal', root: () => q('.arsenal-layer'), open: () => shown(q('.arsenal-layer')),
@@ -113,6 +113,8 @@ function init(ctx: AppContext): void {
   const fm = new FocusManager(scopes);
   padRuntime.scope = () => fm.active()?.id ?? null;
 
+  let holding: HTMLElement | null = null;
+
   // ---- pad driving, once per frame (after the pad feature polled) ----
   ctx.onFrame((dt) => {
     const padMode = inputMode.device() === 'pad';
@@ -126,10 +128,14 @@ function init(ctx: AppContext): void {
     // focus was just placed (first pad input, scope opened, control lost): a direction only shows where focus is
     const placed = !hadFocus && focused !== null;
 
+    // press-and-hold controls (`data-hold`): A down starts, release (or a lost focus) ends
+    if (holding && (!st.down.a || focused !== holding)) { holding.dispatchEvent(new CustomEvent('holdend')); holding = null; }
+
     // A: activate (nothing focused yet: focus the initial target and activate it — one input from START / RETRY)
     if (st.pressed.a) {
       const target = focused ?? fm.focusInitial();
-      if (target) activate(target);
+      if (target?.dataset.hold !== undefined) { holding = target; target.dispatchEvent(new CustomEvent('holdstart')); }
+      else if (target) activate(target);
       return;
     }
     if (st.pressed.b) { scope.back?.(); return; }

@@ -4,6 +4,7 @@ import { getLocale, resolveLocale, t } from '../../ui/i18n';
 import { localeSlice } from '../slices/locale';
 import { el } from '../../ui/dom';
 import { createSettingsPanel } from '../../ui/settings';
+import { defineKeys } from '../keys';
 import type { AppContext, Feature } from '../features';
 import type { Settings } from '../settings';
 
@@ -74,15 +75,20 @@ function init(ctx: AppContext): void {
   const panel = createSettingsPanel(settings, () => close(), {
     value: locale.get().pref,
     onChange: (pref) => locale.update((d) => { d.pref = pref; }),
-  });
+  }, defineKeys(ctx.profile));
   ctx.overlay.append(panel.root);
   let open: { host: HTMLElement; trigger: HTMLElement; inerted: HTMLElement[] } | null = null;
 
   // While open, keys stay in the panel (native Tab / Enter / Space / arrows still work) and never reach the game.
+  const back = () => { if (!panel.back()) close(); };
   const onKey = (e: KeyboardEvent) => {
-    e.stopPropagation();
-    if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); close(); }
+    if (panel.capture(e)) return;
+    if (e.code === 'Escape' || e.key === 'Escape') { e.preventDefault(); e.stopPropagation(); back(); return; }
+    // keys aimed at the panel reach their control (and stop at the panel); anything else stops here
+    if (!panel.root.contains(e.target as Node)) e.stopPropagation();
   };
+  panel.root.addEventListener('keydown', (e) => e.stopPropagation());
+  panel.root.addEventListener('settings-back', back);
 
   function close(): void {
     if (!open) return;
@@ -90,6 +96,7 @@ function init(ctx: AppContext): void {
     open = null;
     window.removeEventListener('keydown', onKey, true);
     for (const n of inerted) n.inert = false;
+    panel.reset();
     panel.root.classList.add('hidden');
     trigger.focus();
     // on the start screen nothing is lost by applying at once; mid-run the choice waits for the return to the menu

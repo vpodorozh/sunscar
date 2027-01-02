@@ -269,7 +269,6 @@ export const tr: Catalog = {
   'io.export': 'DIŞA AKTAR', // review
   'io.import': 'İÇE AKTAR', // review
   'io.reset': 'SIFIRLA', // review
-  'io.resetConfirm': 'TEKRAR DOKUN', // review
   'io.apply': 'UYGULA', // review
   'io.codeLabel': 'Profil kodu', // review
   'io.copied': 'Kod kopyalandı', // review
@@ -354,7 +353,7 @@ export const tr: Catalog = {
   'mech.flood.low': 'ALÇAK ZEMİN · su basar', // review
   'mech.flood.hint': 'Dere yatağını sel basar: alçak pedler su altında kalır, kol kıyı yolunu izler', // review
   'mech.gate': 'SAVAK', // review
-  'mech.gate.title': 'Kum savağını çevir (G)', // review
+  'mech.gate.title': 'Kum savağını çevir ({key})', // review
   'mech.gate.north': 'KUZEY', // review
   'mech.gate.south': 'GÜNEY', // review
   'mech.bloom.row': 'ÇİÇEK +%{pct} HASAR', // review
@@ -615,4 +614,38 @@ export const tr: Catalog = {
   'fort.close': 'Kapat', // review
   'callout.flash': 'YEŞİL ŞİMŞEK', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'KONTROLLER', // review
+  'settings.profile': 'PROFİL', // review
+  'settings.back': 'GERİ', // review
+  'settings.machine': 'makine çevirisi', // review
+  'start.more': 'DİĞER SEÇENEKLER', // review
+  'keys.press': 'BİR TUŞA BAS', // review
+  'keys.moved': '{key} şuydu: {action}. Tuşlar değiştirildi', // review
+  'keys.reset': 'VARSAYILANLAR', // review
+  'keys.fixed': 'ESC iptal eder. Ok tuşları ve sayısal tuşlar da çalışır.', // review
+  'keys.forward': 'KAMERA YUKARI', // review
+  'keys.back': 'KAMERA AŞAĞI', // review
+  'keys.left': 'KAMERA SOL', // review
+  'keys.right': 'KAMERA SAĞ', // review
+  'keys.build': 'İNŞA YUVASI {n}', // review
+  'keys.upgrade': 'YÜKSELT', // review
+  'keys.branchA': 'DAL A', // review
+  'keys.branchB': 'DAL B', // review
+  'keys.sell': 'SAT', // review
+  'keys.target': 'HEDEF MODU', // review
+  'keys.orbital': 'YÖRÜNGE', // review
+  'keys.overcharge': 'AŞIRI YÜK', // review
+  'keys.next': 'SONRAKİ DALGA', // review
+  'keys.speed': 'HIZ', // review
+  'keys.pause': 'DURAKLAT', // review
+  'keys.mute': 'SESSİZ', // review
+  'keys.home': 'ORTALA', // review
+  'keys.gate': 'KUM KAPISI', // review
+  'keys.fort': 'KALE', // review
+  'keys.flash': 'YEŞİL ŞİMŞEK', // review
+  'io.confirm': 'Tüm kilitler, madalyalar ve rekorlar silinsin mi? Geri alınamaz.', // review
+  'io.cancel': 'İPTAL', // review
+  'io.hold': 'SİLMEK İÇİN BASILI TUT', // review
+  // ── end review #1 ──
 };

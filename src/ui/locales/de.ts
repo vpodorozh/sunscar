@@ -269,7 +269,6 @@ export const de: Catalog = {
   'io.export': 'EXPORT', // review
   'io.import': 'IMPORT', // review
   'io.reset': 'LÖSCHEN', // review
-  'io.resetConfirm': 'NOCHMAL TIPPEN', // review
   'io.apply': 'ANWENDEN', // review
   'io.codeLabel': 'Profilcode', // review
   'io.copied': 'Code kopiert', // review
@@ -354,7 +353,7 @@ export const de: Catalog = {
   'mech.flood.low': 'TIEFLAGE · überflutet', // review
   'mech.flood.hint': 'Das Flussbett flutet: tiefe Plattformen gehen unter, die Kolonne nimmt das Ufer', // review
   'mech.gate': 'SCHLEUSE', // review
-  'mech.gate.title': 'Sandschleuse umlegen (G)', // review
+  'mech.gate.title': 'Sandschleuse umlegen ({key})', // review
   'mech.gate.north': 'NORD', // review
   'mech.gate.south': 'SÜD', // review
   'mech.bloom.row': 'BLÜTE +{pct}% SCHADEN', // review
@@ -615,4 +614,38 @@ export const de: Catalog = {
   'fort.close': 'Schließen', // review
   'callout.flash': 'GRÜNBLITZ', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'STEUERUNG', // review
+  'settings.profile': 'PROFIL', // review
+  'settings.back': 'ZURÜCK', // review
+  'settings.machine': 'maschinell übersetzt', // review
+  'start.more': 'MEHR OPTIONEN', // review
+  'keys.press': 'TASTE DRÜCKEN', // review
+  'keys.moved': '{key} war {action}: Tasten getauscht', // review
+  'keys.reset': 'STANDARD', // review
+  'keys.fixed': 'ESC bricht ab. Pfeile und Ziffernblock gehen auch.', // review
+  'keys.forward': 'KAMERA HOCH', // review
+  'keys.back': 'KAMERA RUNTER', // review
+  'keys.left': 'KAMERA LINKS', // review
+  'keys.right': 'KAMERA RECHTS', // review
+  'keys.build': 'BAUPLATZ {n}', // review
+  'keys.upgrade': 'AUSBAUEN', // review
+  'keys.branchA': 'ZWEIG A', // review
+  'keys.branchB': 'ZWEIG B', // review
+  'keys.sell': 'VERKAUFEN', // review
+  'keys.target': 'ZIELMODUS', // review
+  'keys.orbital': 'ORBITAL', // review
+  'keys.overcharge': 'ÜBERLADEN', // review
+  'keys.next': 'NÄCHSTE WELLE', // review
+  'keys.speed': 'TEMPO', // review
+  'keys.pause': 'PAUSE', // review
+  'keys.mute': 'STUMM', // review
+  'keys.home': 'ZENTRIEREN', // review
+  'keys.gate': 'SANDTOR', // review
+  'keys.fort': 'FESTUNG', // review
+  'keys.flash': 'GRÜNBLITZ', // review
+  'io.confirm': 'Alle Freischaltungen, Medaillen und Rekorde löschen? Nicht umkehrbar.', // review
+  'io.cancel': 'ABBRECHEN', // review
+  'io.hold': 'HALTEN ZUM LÖSCHEN', // review
+  // ── end review #1 ──
 };

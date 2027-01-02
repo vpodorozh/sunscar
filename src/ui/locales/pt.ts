@@ -269,7 +269,6 @@ export const pt: Catalog = {
   'io.export': 'EXPORTAR', // review
   'io.import': 'IMPORTAR', // review
   'io.reset': 'ZERAR', // review
-  'io.resetConfirm': 'TOQUE DE NOVO', // review
   'io.apply': 'APLICAR', // review
   'io.codeLabel': 'Código do perfil', // review
   'io.copied': 'Código copiado', // review
@@ -354,7 +353,7 @@ export const pt: Catalog = {
   'mech.flood.low': 'TERRENO BAIXO · alaga', // review
   'mech.flood.hint': 'O leito alaga: as plataformas baixas afundam e a coluna segue pela margem', // review
   'mech.gate': 'COMPORTA', // review
-  'mech.gate.title': 'Trocar a comporta de areia (G)', // review
+  'mech.gate.title': 'Trocar a comporta de areia ({key})', // review
   'mech.gate.north': 'NORTE', // review
   'mech.gate.south': 'SUL', // review
   'mech.bloom.row': 'FLORADA +{pct}% DANO', // review
@@ -615,4 +614,38 @@ export const pt: Catalog = {
   'fort.close': 'Fechar', // review
   'callout.flash': 'CLARÃO VERDE', // review
   // ── end FORTRESS ──
+  // ── Release review #1: settings pages, key bindings, profile reset, first run ──
+  'settings.controls': 'CONTROLES', // review
+  'settings.profile': 'PERFIL', // review
+  'settings.back': 'VOLTAR', // review
+  'settings.machine': 'tradução automática', // review
+  'start.more': 'MAIS OPÇÕES', // review
+  'keys.press': 'PRESSIONE UMA TECLA', // review
+  'keys.moved': '{key} era {action}: teclas trocadas', // review
+  'keys.reset': 'RESTAURAR PADRÃO', // review
+  'keys.fixed': 'ESC cancela. Setas e teclado numérico também funcionam.', // review
+  'keys.forward': 'CÂMERA PARA CIMA', // review
+  'keys.back': 'CÂMERA PARA BAIXO', // review
+  'keys.left': 'CÂMERA À ESQUERDA', // review
+  'keys.right': 'CÂMERA À DIREITA', // review
+  'keys.build': 'CONSTRUIR {n}', // review
+  'keys.upgrade': 'MELHORAR', // review
+  'keys.branchA': 'RAMO A', // review
+  'keys.branchB': 'RAMO B', // review
+  'keys.sell': 'VENDER', // review
+  'keys.target': 'MODO DE ALVO', // review
+  'keys.orbital': 'ORBITAL', // review
+  'keys.overcharge': 'SOBRECARGA', // review
+  'keys.next': 'PRÓXIMA ONDA', // review
+  'keys.speed': 'VELOCIDADE', // review
+  'keys.pause': 'PAUSA', // review
+  'keys.mute': 'MUDO', // review
+  'keys.home': 'CENTRALIZAR', // review
+  'keys.gate': 'COMPORTA', // review
+  'keys.fort': 'FORTALEZA', // review
+  'keys.flash': 'CLARÃO VERDE', // review
+  'io.confirm': 'Apagar todos os desbloqueios, medalhas e recordes? Não dá para desfazer.', // review
+  'io.cancel': 'CANCELAR', // review
+  'io.hold': 'SEGURE PARA APAGAR', // review
+  // ── end review #1 ──
 };

@@ -22,6 +22,14 @@ const shapeClass = (t: EnemyType): string => `${ENEMIES[t].boss ? 'boss' : ''} $
 
 interface Holo { lane: LaneId; node: HTMLElement; x: number; z: number; key: string }
 
+/** Move a tag anchored bottom-centre at `pt` (sized like `box`) below any panel it would overlap. */
+export function clearPanels(pt: { x: number; y: number }, box: { width: number; height: number }, panels: readonly { left: number; top: number; right: number; bottom: number }[]): void {
+  for (const p of panels) {
+    const left = pt.x - box.width / 2;
+    if (left < p.right && left + box.width > p.left && pt.y - box.height < p.bottom && pt.y > p.top) pt.y = p.bottom + box.height + 4;
+  }
+}
+
 export class WavePreview {
   readonly root: HTMLElement;
   readonly holoLayer: HTMLElement;
@@ -105,10 +113,13 @@ export class WavePreview {
       }
     }
     if (show) {
+      // review S8: a lane tag never sits under the top HUD panels
+      const panels = Array.from(document.querySelectorAll('#hud > .tl, #hud > .tc, #hud > .tr'), (n) => n.getBoundingClientRect());
       for (const h of this.holos) {
         if (h.node.classList.contains('hidden')) continue;
         const y = h.lane === 'N' || h.lane === 'S' ? 9 : 6;
         if (this.project(h.x, y, h.z, this.pt)) {
+          clearPanels(this.pt, h.node.getBoundingClientRect(), panels);
           h.node.style.transform = `translate3d(${Math.round(this.pt.x)}px, ${Math.round(this.pt.y)}px, 0) translate(-50%, -100%)`;
         }
       }
