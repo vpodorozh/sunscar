@@ -34,11 +34,16 @@ async function sheetCheck(page: Page): Promise<void> {
   }
   await page.getByTestId('fort-chip').tap();
   await expect(panel).toBeVisible();
+  const forged = () => page.evaluate(() => window.__game.getState().fort?.forged ?? 0);
   await page.getByTestId('fort-forge').tap();
+  await expect.poll(forged).toBe(1);
   await page.getByTestId('fort-forge').tap();
+  await expect.poll(forged).toBe(2); // owner report: a second forge must always go through
   await page.getByTestId('fort-card-array').tap();
   const s = await page.evaluate(() => window.__game.getState());
   expect(s.fort?.array).toBe(1);
+  await page.getByTestId('fort-forge').tap();
+  await expect.poll(forged).toBe(3); // and forging keeps working after buying a card
   await page.waitForTimeout(300); // sheet-in animation
 
   const vp = page.viewportSize()!;
