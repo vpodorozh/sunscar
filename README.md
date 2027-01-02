@@ -17,10 +17,13 @@ the first wave.
 
 ## Features
 
-- **Six hand-made maps plus generated ones**: The Scar, Glasspan and Twin Maw, and three with a mechanic of their own:
+- **Campaign**: ten fixed-seed missions (nine in a line plus a side mission) with two goals each and up to three stars,
+  described by icons and numbers only. Winning the last mission unlocks three reward maps.
+- **Nine hand-made maps plus generated ones**: The Scar, Glasspan and Twin Maw, and six with a mechanic of their own:
   **Mirage Hollow** (grove pads grow stronger as the oasis grows), **Drowned Wadi** (flash floods sweep enemies back
-  and knock low pads offline) and **Nightbloom** (a sand gate switches the route). **Uncharted** generates a map from a
-  seed.
+  and knock low pads offline), **Nightbloom** (a sand gate switches the route), and the campaign rewards **Mirror
+  Flats** (a sun beam you swing between lane zones), **Emerald Terraces** (hot springs erupt from nearby kills) and
+  **Veinfall** (vein pads pay double bounty until spent). **Uncharted** generates a map from a seed.
 - **Fortress Works**: forge surplus Solite into Oasite and upgrade the fortress itself: wall guns, turret damage, a
   stronger cannon, plating, and the Green Flash shockwave. The fortress model grows with each purchase.
 - **Hands-on defense**: eight turret types with upgrade branches and target modes, plus the Bastion Cannon you aim

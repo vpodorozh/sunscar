@@ -2,6 +2,46 @@
 
 All notable changes to SUNSCAR. Versions follow [Semantic Versioning](https://semver.org/).
 
+## 1.3.0 — 2027-01-02
+
+### Campaign
+
+- **CAMPAIGN** on the start screen (after your first run): ten missions on the six existing maps, nine in a line plus
+  an optional side mission that opens after mission 5. Each mission is a fixed run: its own waves, turret set, rule
+  and seed, no perks. Missions are shown with icons and numbers only.
+- **Stars**: one for the win and one for each of the mission's two goals (leaks, Core, turret count, boss time, clear
+  time or chain), 30 in all. The goals show as two chips under the wave counter during the run and turn green or red.
+  The result screen stamps the stars in; **NEXT** starts the next open mission.
+- Each new star pays 10 Cores (300 in all). Mission 9, LAST WALL, is the fortress alone: no turrets, wall guns and
+  plating from the start. Missions never award medals; replay them as often as you like, the best result is kept.
+- A mission run can be shared and verified like any other run; the link shows its stars. CONTINUE resumes an
+  unfinished mission.
+- Six new feats (Steam achievements): CAMPAIGN, DETOUR, FIFTEEN STARS, THIRTY STARS, UNBROKEN WALL, NEW GROUND.
+
+### Three reward maps
+
+Winning mission 9 unlocks three maps at once (never for sale), the **VERDANT** palette and 50 Cores; all 30 stars add
+the **SOLSTICE** palette.
+
+- **Mirror Flats**: a white salt pan at high noon. Swing a burning sun beam between four lane zones (G, LT + A, the
+  BEAM button or a tap); turrets beside the lit zone are dazzled.
+- **Emerald Terraces**: green hot-spring terraces. Kills near a spring build its pressure until it erupts, hurting,
+  stunning and throwing back the column.
+- **Veinfall**: a red canyon with two crossing lanes. Kills by a turret on one of the six vein pads pay double bounty
+  until that vein runs dry.
+
+Each has its own look, greenery and water, a theme, a Skirmish and Siege wave table and a wave-20 finale. From week
+2027-W04 the weekly Operations visit them too, for everyone (Operations ignore locks); the Daily Strike does not.
+
+### Player guide
+
+- A complete player guide with every icon, turret, enemy, map, mode, mission and feat: **Settings → GUIDE** opens it
+  in a new tab on the web and in your browser from the Steam build. It also works offline once the game is installed.
+
+### Also
+
+- The FORGE fix of 1.2.2 (below) is part of this release.
+
 ## 1.2.2 — 2027-01-02
 
 - Fortress panel: tapping a card without enough Oasite no longer moves the FORGE button behind the cards.
