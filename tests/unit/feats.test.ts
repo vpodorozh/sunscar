@@ -159,7 +159,7 @@ describe('predicates', () => {
 
   it('progress() reports capped [have, need] for counted feats', () => {
     const f = FEAT_BY_ID.kills1k as FeatDef;
-    const life = { runs: 0, wins: 0, days: 0, kills: 1500, typesEver: 0, branchesEver: 0, streak: 0 };
+    const life = { runs: 0, wins: 0, days: 0, kills: 1500, typesEver: 0, branchesEver: 0, streak: 0, campStars: 0, campDone: 0, campSide: 0, campLast3: 0, campMaps: 0 };
     expect(f.progress!(life)).toEqual([1000, 1000]);
     expect(FEAT_BY_ID.runs10!.progress!({ ...life, runs: 4 })).toEqual([4, 10]);
   });
@@ -181,7 +181,7 @@ describe('evaluator + progress', () => {
     tallyEvents(t, [build('pulse'), { t: 'upgrade', turretId: 1, padId: 1, type: 'pulse', level: 4, branch: 'B', amount: 1 }]);
     const p1 = addRunProgress({ kills: 5 }, s, t, 0);
     expect(p1).toMatchObject({ kills: 125, 'type:pulse': 1, 'type:mortar': 1, 'branch:pulse:B': 1, 'branch:mortar:A': 1 });
-    expect(lifetimeOf(p1)).toEqual({ kills: 125, typesEver: 2, branchesEver: 2 });
+    expect(lifetimeOf(p1)).toMatchObject({ kills: 125, typesEver: 2, branchesEver: 2 });
     s.stats.kills = 150; // endless continued: only the delta is added
     expect(addRunProgress(p1, s, t, 120).kills).toBe(155);
   });

@@ -38,6 +38,12 @@ export function shareBase(href: string): string {
   return WEB_URL;
 }
 
+/** Stars as a fixed-width strip for text (share text, replay card): '★★☆'. */
+export function starStrip(stars: number): string {
+  const n = Math.max(0, Math.min(3, Math.floor(stars)));
+  return '★'.repeat(n) + '☆'.repeat(3 - n);
+}
+
 export interface ShareData {
   /** Day index since 2027-01-01 for a daily run, else null. */
   daily: number | null;
@@ -48,11 +54,15 @@ export interface ShareData {
   grade: string;
   waveLog: readonly number[];
   streak?: number;
+  /** CAMPAIGN §1.5: a mission run heads the text with the mission's name and its stars. */
+  mission?: { name: string; stars: number };
 }
 
 /** The text block, without the link (Web Share takes the url separately). */
 export function shareText(d: ShareData): string {
-  const head = d.daily !== null
+  const head = d.mission
+    ? `SUNSCAR · ${d.mission.name} · ${starStrip(d.mission.stars)}`
+    : d.daily !== null
     ? `SUNSCAR · DAILY #${d.daily + 1}${d.practice ? ' · PRACTICE' : ''}`
     : `SUNSCAR · ${d.length.toUpperCase()} · ${d.difficulty.toUpperCase()}`;
   const score = Math.round(d.score).toLocaleString('en-US').replace(/,/g, '\u202F');

@@ -1,15 +1,16 @@
-// Campaign feature (docs/tech/CAMPAIGN.md §5.3). OWNER: package A (B reads it for the UI wiring). P0 skeleton with
-// working logic: starts a mission (campaign screen START, NEXT, `?mission=`), records its result on run_end (stars,
-// Cores once per star, grants, `mission_end` / `campaign_complete`), keeps the goal chips in sync, locks the build bar
-// to the mission's turrets, and installs `__game.campaign()` in test / debug sessions.
+// Campaign feature (docs/tech/CAMPAIGN.md §5.3). OWNER: package A (B reads it for the UI wiring). Starts a mission
+// (campaign screen START, NEXT, `?mission=`), records its result on run_end (stars, Cores once per star, the completion
+// reward, grants, `mission_end` / `campaign_complete`), repairs missing grants (boot, profile import, cloud merge),
+// keeps the goal chips in sync, keeps a resumed mission's RETRY a mission, returns MENU after a mission to the campaign
+// screen, and installs `__game.campaign()` in test / debug sessions. Build-bar locks for a mission's turret list live
+// in features/turret-unlocks.ts.
 // Order 108: after `operations` (107), before `feats` (110), so the feats evaluator sees the updated slice.
-import { FINAL_MISSION, MAIN_MISSIONS, MISSIONS, SIDE_MISSIONS } from '../../sim/data/missions';
-import { TURRET_TYPES } from '../../sim/data/turrets';
+import { MAIN_MISSIONS, MISSIONS, SIDE_MISSIONS } from '../../sim/data/missions';
 import { getMap } from '../../sim/map';
 import { goalMask, goalViews, missionConfig, missionStars } from '../../sim/mission';
 import { buildMods } from '../../sim/mods';
 import { isBossWave } from '../../sim/waves';
-import type { MapId, MissionId, TurretType } from '../../sim/types';
+import type { MapId, MissionId } from '../../sim/types';
 import type { CampaignScreen, MissionView } from '../../ui/campaign';
 import { el } from '../../ui/dom';
 import { t } from '../../ui/i18n';
@@ -17,10 +18,11 @@ import { MissionChips } from '../../ui/missionHud';
 import { MissionResult, NextButton } from '../../ui/missionResult';
 import { mapName } from '../../ui/names';
 import { CAMPAIGN_MAPS, grantUnlock } from '../arsenal';
-import { CAMPAIGN_CORES, MAX_STARS, campaignGrants, mergeResult, nextMission, totalStars } from '../campaign';
+import { MAX_STARS, campaignGrants, nextMission, settleMission, totalStars } from '../campaign';
 import { addDebugMethods } from '../debugHook';
+import { isRankedConfig } from './bests';
 import type { AppContext, Feature } from '../features';
-import { grantCores } from '../slices/arsenal';
+import { arsenalSlice, grantCores } from '../slices/arsenal';
 import { campaignSlice, sanitizeCampaign, type CampaignData } from '../slices/campaign';
 
 /** Static facts of every mission for the campaign screen (campaign order: main path, then side missions). */
@@ -40,6 +42,17 @@ function init(ctx: AppContext): void {
   const { game, profile, bus, params } = ctx;
   const slice = campaignSlice(profile);
 
+  /** A reward-map card: select that map in the strip (the strip's own radio, so lastRun and the layers follow). */
+  const pickMap = (id: MapId) => {
+    ctx.screens.start.root.querySelector<HTMLButtonElement>(`[data-testid="select-map-${id}"]`)?.click();
+  };
+
+  // ---- grants and boot repair (§3.5): the campaign slice is the truth; the Arsenal must hold what it earned ----
+  const repair = () => { for (const g of campaignGrants(slice.get())) grantUnlock(profile, bus, g); };
+  repair();
+  slice.subscribe(repair);
+  arsenalSlice(profile).subscribe(repair); // a profile import / cloud merge that replaces the ledger
+
   const startMission = (id: MissionId) => {
     ctx.audio.resume();
     slice.update((d) => { d.last = id; });
@@ -57,7 +70,7 @@ function init(ctx: AppContext): void {
       t,
       onStart: (id) => { s.close(); startMission(id); },
       onClose: () => s.close(),
-      onPickMap: (_id: MapId) => s.close(), // package A/B: select the map in the strip
+      onPickMap: (id: MapId) => { s.close(); pickMap(id); },
     });
     ctx.overlay.append(s.root);
     s.refresh(slice.get());
@@ -82,26 +95,10 @@ function init(ctx: AppContext): void {
   // ---- `?mission=` (links, tests): START plays it ----
   if (params.mission) game.setConfigLayer('challenge', { ...missionConfig(params.mission), perks: undefined });
 
-  // ---- HUD: goal chips, build bar locks ----
+  // ---- HUD: goal chips ----
   const tc = ctx.hudRoot.querySelector<HTMLElement>('.blk.tc');
   const chips = tc ? new MissionChips(tc) : null;
-  let savedLocks: ReadonlySet<TurretType> | null = null;
-  let lockedFor = '';
-  ctx.onFrame(() => {
-    const s = game.state;
-    chips?.set(s.mission ? goalViews(s) : null);
-    const allow = s.mission ? MISSIONS[s.mission.id].allow : null;
-    const key = s.mission && allow ? `${s.mission.id}:${s.seed}` : '';
-    if (key === lockedFor) return;
-    if (key) {
-      savedLocks ??= game.ui.lockedTurrets;
-      game.ui.lockedTurrets = new Set(TURRET_TYPES.filter((tt) => !allow!.includes(tt)));
-    } else if (savedLocks) {
-      game.ui.lockedTurrets = savedLocks;
-      savedLocks = null;
-    }
-    lockedFor = key;
-  });
+  ctx.onFrame(() => { const s = game.state; chips?.set(s.mission ? goalViews(s) : null); });
 
   // ---- result screen ----
   const result = new MissionResult();
@@ -110,31 +107,41 @@ function init(ctx: AppContext): void {
   const next = new NextButton(() => {
     const id = lastId ? nextMission(slice.get(), lastId) : null;
     if (id) startMission(id);
-    else { game.toMenu(); openScreen(lastId); }
+    else game.toMenu(); // the frame hook opens the campaign screen on that mission
   });
   ctx.screens.over.slot('next').append(next.root);
-  bus.on('run_start', () => { result.hide(); next.setVisible(false); });
+  /** The mission whose result screen is up: MENU from it opens the campaign screen on that mission (§2.4). */
+  let endedMission: MissionId | null = null;
+  bus.on('run_start', (e) => {
+    result.hide();
+    next.setVisible(false);
+    endedMission = null;
+    // a resumed run brings its own config: RETRY must replay a resumed mission as that mission, and must not turn a
+    // resumed ordinary run into the mission a stale challenge layer still holds
+    if (!e.resumed) return;
+    if (e.config.mission !== undefined) game.setConfigLayer('challenge', { ...missionConfig(e.config.mission), perks: undefined });
+    else if (game.configLayer('challenge')?.mission !== undefined) game.setConfigLayer('challenge', null);
+  });
+  ctx.onFrame(() => {
+    if (endedMission && game.state.phase === 'menu' && !game.replaying) { const id = endedMission; endedMission = null; openScreen(id); }
+  });
 
   bus.on('run_end', (e) => {
     const s = e.state;
-    if (!s.mission || params.autoplay || game.replaying) return;
+    // debug runs (?god, ?wave, ?money) never pay, as for bests and feats
+    if (!s.mission || params.autoplay || game.replaying || !isRankedConfig(s.config)) return;
     const id = s.mission.id;
     lastId = id;
     const stars = missionStars(s as typeof game.state);
     const mask = goalMask(s as typeof game.state);
-    const m = mergeResult(slice.get(), id, stars, mask);
-    let cores = m.cores;
-    const wasDone = slice.get().done;
-    const data = m.data;
-    if (id === FINAL_MISSION && stars > 0 && !data.done) { data.done = true; cores += CAMPAIGN_CORES.done; }
-    if (!data.all && totalStars(data) >= MAX_STARS) data.all = true;
-    slice.replace(data);
-    if (cores > 0) grantCores(profile, bus, cores, 'campaign');
-    for (const g of campaignGrants(data)) grantUnlock(profile, bus, g);
+    const m = settleMission(slice.get(), id, stars, mask);
+    slice.replace(m.data); // the subscription grants the Arsenal unlocks (repair)
+    if (m.cores > 0) grantCores(profile, bus, m.cores, 'campaign');
     bus.emit({ e: 'mission_end', id, stars, first: m.first });
-    if (data.done && !wasDone) bus.emit({ e: 'campaign_complete' });
+    if (m.completed) bus.emit({ e: 'campaign_complete' });
+    endedMission = id;
     const reduced = typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches;
-    result.show({ stars, goals: goalViews(s as typeof game.state), cores, unlocked: data.done && !wasDone ? [...CAMPAIGN_MAPS] : [] }, !reduced);
+    result.show({ stars, goals: goalViews(s as typeof game.state), cores: m.cores, unlocked: m.completed ? [...CAMPAIGN_MAPS] : [] }, !reduced);
     next.setVisible(stars > 0);
   });
 

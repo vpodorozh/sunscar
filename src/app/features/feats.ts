@@ -6,11 +6,14 @@ import { t, td } from '../../ui/i18n';
 import { hasWon } from '../../sim/score';
 import type { GameState } from '../../sim/types';
 import { Toasts, type ToastSpec } from '../../ui/toasts';
-import { addRunProgress, evaluateFeats, FEAT_BY_ID, featCores, FeatTracker } from '../feats';
+import { campaignProgress } from '../campaign';
+import { addRunProgress, evaluateFeats, FEAT_BY_ID, featCores, FeatTracker, withCampaignProgress } from '../feats';
 import type { AppContext, Feature } from '../features';
 import { grantCores } from '../slices/arsenal';
+import { campaignSlice } from '../slices/campaign';
 import { dailySlice } from '../slices/daily';
 import { featsSlice } from '../slices/feats';
+import { medalsSlice } from '../slices/medals';
 import { isRankedConfig } from './bests';
 
 interface CounterView { runs?: number; wins?: number; daysPlayed?: number }
@@ -38,7 +41,9 @@ function init(ctx: AppContext): void {
   const settle = (won: boolean, s: Readonly<GameState>) => {
     if (!ranked) return;
     const cur = slice.get();
-    const progress = addRunProgress(cur.progress, s, tracker.tally, tracker.killsCredited);
+    // CAMPAIGN: features/campaign.ts (order 108) and medals (per-event run_end) have already stored this run's result
+    const camp = campaignProgress(campaignSlice(profile).get(), medalsSlice(profile).get().cells);
+    const progress = withCampaignProgress(addRunProgress(cur.progress, s, tracker.tally, tracker.killsCredited), camp);
     tracker.killsCredited = s.stats.kills;
     // counters (telemetry, read only): this '*' listener runs after the telemetry sink counted the run_end
     const c = (profile.snapshot().slices.counters?.d ?? {}) as CounterView;

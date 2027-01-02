@@ -78,3 +78,36 @@ export function campaignGrants(d: Readonly<CampaignData>): string[] {
   if (d.all || totalStars(d) >= MAX_STARS) out.push('solstice');
   return out;
 }
+
+/** Feats progress keys fed from the campaign (and medals) slices (CAMPAIGN §5.4). */
+export type CampaignProgress = Record<'campStars' | 'campDone' | 'campSide' | 'campLast3' | 'campMaps', number>;
+
+/**
+ * The campaign numbers the six campaign feats read: stars, mission 9 won, a side mission won, three stars on mission 9,
+ * and how many reward maps hold a medal in any cell (`cells` = the medals slice cells, keys `${map}:${len}:${diff}`).
+ */
+export function campaignProgress(d: Readonly<CampaignData>, cells: Readonly<Record<string, unknown>>): CampaignProgress {
+  const medalled = new Set(Object.keys(cells).filter((k) => cells[k]).map((k) => k.split(':')[0]));
+  return {
+    campStars: totalStars(d),
+    campDone: d.done || starsOf(d, FINAL_MISSION) > 0 ? 1 : 0,
+    campSide: MISSION_IDS.some((id) => MISSIONS[id].side && starsOf(d, id) > 0) ? 1 : 0,
+    campLast3: starsOf(d, FINAL_MISSION) === 3 ? 1 : 0,
+    campMaps: CAMPAIGN_MAPS.filter((id) => medalled.has(id)).length,
+  };
+}
+
+/**
+ * Finish a mission run's bookkeeping on top of mergeResult (§1.4): the completion reward (mission 9 won: `done`, 50
+ * Cores) and the all-stars flag. Returns the data to store, the Cores owed in all and whether the campaign was
+ * completed by this run. Pure; paid once: a later win of mission 9 finds `done` already set.
+ */
+export function settleMission(d: Readonly<CampaignData>, id: MissionId, stars: number, mask: number): MergeOutcome & { completed: boolean } {
+  const m = mergeResult(d, id, stars, mask);
+  const data = m.data;
+  let cores = m.cores;
+  let completed = false;
+  if (id === FINAL_MISSION && stars > 0 && !data.done) { data.done = true; cores += CAMPAIGN_CORES.done; completed = true; }
+  if (!data.all && totalStars(data) >= MAX_STARS) data.all = true;
+  return { ...m, data, cores, completed };
+}

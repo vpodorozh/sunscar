@@ -2,7 +2,7 @@
 // per-run tracker the feature drives: sim events are folded into a RunTally; at run end the lifetime progress is
 // updated and every locked feat is tested. Unlocks are returned in FEATS order; the feature persists them, emits
 // `feat_unlocked`, pays Cores and shows the toast.
-import { emptyTally, FEATS, tallyEvents, type FeatContext, type FeatDef, type RunTally } from '../sim/data/feats';
+import { emptyTally, FEATS, MISSION_FEAT_GROUPS, tallyEvents, type FeatContext, type FeatDef, type RunTally } from '../sim/data/feats';
 import type { GameEvent, GameState } from '../sim/types';
 import { EARN } from './arsenal';
 
@@ -13,8 +13,17 @@ export const featCores = (id: string): number => {
   return f ? EARN.feat[f.tier] : 0;
 };
 
-/** Lifetime numbers kept in `featsSlice.progress`: 'kills', 'type:<turret>', 'branch:<turret>:<A|B>'. */
-export interface Lifetime { kills: number; typesEver: number; branchesEver: number }
+/**
+ * Lifetime numbers kept in `featsSlice.progress`: 'kills', 'type:<turret>', 'branch:<turret>:<A|B>', and the CAMPAIGN
+ * keys 'campStars', 'campDone', 'campSide', 'campLast3', 'campMaps' (copied from the campaign / medals slices).
+ */
+export interface Lifetime {
+  kills: number; typesEver: number; branchesEver: number;
+  campStars: number; campDone: number; campSide: number; campLast3: number; campMaps: number;
+}
+
+const CAMP_KEYS = ['campStars', 'campDone', 'campSide', 'campLast3', 'campMaps'] as const;
+const nonNeg = (v: unknown): number => (typeof v === 'number' && Number.isFinite(v) ? Math.max(0, v) : 0);
 
 export function lifetimeOf(progress: Readonly<Record<string, number>>): Lifetime {
   let typesEver = 0;
@@ -23,7 +32,21 @@ export function lifetimeOf(progress: Readonly<Record<string, number>>): Lifetime
     if (k.startsWith('type:')) typesEver++;
     else if (k.startsWith('branch:')) branchesEver++;
   }
-  return { kills: Math.max(0, progress.kills ?? 0), typesEver, branchesEver };
+  return {
+    kills: nonNeg(progress.kills), typesEver, branchesEver,
+    campStars: nonNeg(progress.campStars), campDone: nonNeg(progress.campDone), campSide: nonNeg(progress.campSide),
+    campLast3: nonNeg(progress.campLast3), campMaps: nonNeg(progress.campMaps),
+  };
+}
+
+/** Copy the campaign numbers into a progress record (new record; a number never goes down, so a reset cannot revoke progress). */
+export function withCampaignProgress(progress: Readonly<Record<string, number>>, camp: Readonly<Record<(typeof CAMP_KEYS)[number], number>>): Record<string, number> {
+  const out = { ...progress };
+  for (const k of CAMP_KEYS) {
+    const v = Math.max(nonNeg(out[k]), nonNeg(camp[k]));
+    if (v > 0) out[k] = v;
+  }
+  return out;
 }
 
 /**
@@ -59,15 +82,22 @@ export function featContext(i: EvalInput): FeatContext {
     won: i.won, s: i.s, tally: i.tally,
     runs: i.counters.runs, wins: i.counters.wins, days: i.counters.daysPlayed,
     kills: life.kills, typesEver: life.typesEver, branchesEver: life.branchesEver, streak: i.streak,
+    campStars: life.campStars, campDone: life.campDone, campSide: life.campSide, campLast3: life.campLast3, campMaps: life.campMaps,
   };
 }
 
-/** Newly unlocked feat ids (not yet in `unlocked`), in FEATS order. A throwing predicate counts as not met. */
+/**
+ * Newly unlocked feat ids (not yet in `unlocked`), in FEATS order. A throwing predicate counts as not met. After a
+ * campaign mission only volume and discovery feats are judged (CAMPAIGN §1.5: a one-turret mission must not hand out
+ * MONOCULTURE).
+ */
 export function evaluateFeats(i: EvalInput): string[] {
   const c = featContext(i);
+  const mission = i.s.config.mission !== undefined;
   const out: string[] = [];
   for (const f of FEATS) {
     if (f.id in i.unlocked) continue;
+    if (mission && !MISSION_FEAT_GROUPS.includes(f.group)) continue;
     let ok = false;
     try { ok = f.test(c); } catch { ok = false; }
     if (ok) out.push(f.id);

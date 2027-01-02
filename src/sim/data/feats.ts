@@ -96,7 +96,16 @@ export interface FeatContext {
   typesEver: number; branchesEver: number;
   /** Daily Strike streak (daily slice). */
   streak: number;
+  /**
+   * CAMPAIGN §1.4 progress (feats progress keys, filled by the app from the `campaign` and `medals` slices): campaign
+   * stars, mission 9 won (0/1), side mission won (0/1), three stars on mission 9 (0/1), reward maps with a medal (0–3).
+   */
+  campStars: number; campDone: number; campSide: number; campLast3: number; campMaps: number;
 }
+
+/** Lifetime numbers a progress bar may read. */
+export type ProgressKey = 'runs' | 'wins' | 'days' | 'kills' | 'typesEver' | 'branchesEver' | 'streak'
+  | 'campStars' | 'campDone' | 'campSide' | 'campLast3' | 'campMaps';
 
 export interface FeatDef {
   id: string;
@@ -108,7 +117,7 @@ export interface FeatDef {
   desc: string;
   test(c: FeatContext): boolean;
   /** Lifetime progress [have, need] for the Arsenal grid (volume / discovery feats). */
-  progress?(c: Pick<FeatContext, 'runs' | 'wins' | 'days' | 'kills' | 'typesEver' | 'branchesEver' | 'streak'>): [number, number];
+  progress?(c: Pick<FeatContext, ProgressKey>): [number, number];
 }
 
 /** Every branch of every turret type (discovery). */
@@ -120,7 +129,7 @@ const diff = (c: FeatContext) => c.s.config.difficulty ?? 'veteran';
 const len = (c: FeatContext) => c.s.config.length ?? 'siege';
 /** Turret types used this run: built (events) ∪ standing at the end (state). */
 const typesUsed = (c: FeatContext) => new Set<TurretType>([...c.tally.types, ...c.s.turrets.map((t) => t.type)]);
-const count = (key: 'runs' | 'wins' | 'days' | 'kills' | 'typesEver' | 'branchesEver' | 'streak', need: number) =>
+const count = (key: ProgressKey, need: number) =>
   ({ test: (c: FeatContext) => c[key] >= need, progress: (c: Record<typeof key, number>) => [Math.min(c[key], need), need] as [number, number] });
 
 export const FEATS: readonly FeatDef[] = [
@@ -163,7 +172,17 @@ export const FEATS: readonly FeatDef[] = [
   { id: 'allbranches', tier: 3, group: 'discovery', name: 'EVERY PATH', desc: 'Build every branch', ...count('branchesEver', ALL_BRANCHES) },
   { id: 'cannon3', tier: 1, group: 'discovery', name: 'BIG GUN', desc: 'Upgrade the cannon to level 3', test: (c) => c.s.abilities.cannon.level >= 3 },
   { id: 'daily', tier: 1, group: 'discovery', name: 'STRIKE', desc: 'Finish a Daily Strike', test: (c) => c.s.config.daily !== undefined },
+  // ── CAMPAIGN §1.4 (discovery: also evaluated after a mission run) ──
+  { id: 'campaign', tier: 2, group: 'discovery', name: 'CAMPAIGN', desc: 'Win the last campaign mission', ...count('campDone', 1) },
+  { id: 'campside', tier: 1, group: 'discovery', name: 'DETOUR', desc: 'Win the side mission', ...count('campSide', 1) },
+  { id: 'campstars15', tier: 2, group: 'discovery', name: 'FIFTEEN STARS', desc: 'Earn 15 campaign stars', ...count('campStars', 15) },
+  { id: 'campstars30', tier: 3, group: 'discovery', name: 'THIRTY STARS', desc: 'Earn all 30 campaign stars', ...count('campStars', 30) },
+  { id: 'lastwall3', tier: 3, group: 'discovery', name: 'UNBROKEN WALL', desc: 'Three stars on LAST WALL', ...count('campLast3', 1) },
+  { id: 'newground', tier: 2, group: 'discovery', name: 'NEW GROUND', desc: 'A medal on each of the three reward maps', ...count('campMaps', 3) },
 ];
+
+/** Groups judged on a campaign mission run (CAMPAIGN §1.5: skill and style feats are not evaluated there). */
+export const MISSION_FEAT_GROUPS: readonly FeatGroup[] = ['volume', 'discovery'];
 
 export const FEAT_GROUPS: readonly FeatGroup[] = ['skill', 'style', 'volume', 'discovery'];
 

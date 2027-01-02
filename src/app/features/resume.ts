@@ -7,6 +7,8 @@
 // live enemies, spawners and projectiles exactly (tests/unit/serialize.test.ts). A save taken mid-combat resumes
 // paused, so the player gets a beat to read the field; a clean-gap save resumes straight into the countdown.
 //
+// A campaign mission saves and resumes like any run (CAMPAIGN §1.5); the detail line names the mission.
+//
 // Saving is off for ?autoplay, and for ?test unless the URL also carries resume=1 (e2e opt-in).
 import { t } from '../../ui/i18n';
 import { deserialize, serialize } from '../../sim/serialize';
@@ -119,7 +121,10 @@ function init(ctx: AppContext): void {
     startRoot.classList.toggle('has-resume', show);
     if (show && s && save) {
       btn.textContent = t('resume.continue', { n: save.wave });
-      detail.textContent = t('resume.detail', { core: s.coreHp, money: formatScore(s.money) });
+      const d = t('resume.detail', { core: s.coreHp, money: formatScore(s.money) });
+      // CAMPAIGN §1.5: a mission save resumes as that mission (the state carries config.mission and s.mission;
+      // features/campaign.ts keeps its RETRY a mission)
+      detail.textContent = s.mission ? `${t(`mission.${s.mission.id}`)} · ${d}` : d;
     }
   };
 
