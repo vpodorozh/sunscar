@@ -35,6 +35,7 @@ const A = await load<typeof import('../src/app/arsenal')>('src/app/arsenal.ts');
 const { FX_PALETTES } = await load<typeof import('../src/render/palette')>('src/render/palette.ts');
 const { DEFAULT_KEYS, keyLabel } = await load<typeof import('../src/app/keys')>('src/app/keys.ts');
 const { CAMPAIGN_CORES, MAX_STARS } = await load<typeof import('../src/app/campaign')>('src/app/campaign.ts');
+const { MAPS } = await load<typeof import('../src/sim/data/maps')>('src/sim/data/maps/index.ts');
 
 type TurretType = keyof typeof TURRETS;
 type EnemyType = keyof typeof ENEMIES;
@@ -257,6 +258,15 @@ const fort: Section = {
 };
 
 // ---- maps ----
+type Mech = NonNullable<NonNullable<(typeof MAPS)[keyof typeof MAPS]>['mechanic']>;
+const mech = <K extends Mech['kind']>(id: keyof typeof MAPS, kind: K): Extract<Mech, { kind: K }> => {
+  const m = MAPS[id]?.mechanic;
+  if (!m || m.kind !== kind) throw new Error(`guide: map ${id} has no ${kind} mechanic`);
+  return m as Extract<Mech, { kind: K }>;
+};
+const BEAM = mech('mirror', 'beam');
+const VENTS = mech('terraces', 'vents');
+const VEINS = mech('veinfall', 'veins');
 const mapUnlock = (id: string): string => {
   const u = A.UNLOCKS[id];
   if (!u || u.free) return 'Free.';
@@ -274,10 +284,9 @@ const maps: Section = {
       mapItem('twinmaw', msg('map.twinmaw'), 'Two lanes that never merge, two gates on opposite sides. Split your budget; storms alternate sides.'),
       mapItem('wadi', msg('map.wadi'), 'Flash floods on some waves: the riverbed lane is swept back (35% max HP, stun), low pads go under water, the column takes the bank.', goalSvg('flood')),
       mapItem('nightbloom', msg('map.nightbloom'), 'A sand gate chooses the branch the column takes (6 s cooldown). A branch left empty blooms: its turrets deal up to +75% damage.', goalSvg('gates')),
-      mapItem('mirror', msg('map.mirror'), 'A sun beam you move between 4 lane zones (2.5 s turn). It burns walkers; turrets beside the lit zone do 25% less damage. Flyers are immune.', goalSvg('beam')),
-      mapItem('terraces', msg('map.terraces'), 'Five hot springs. Kills nearby build pressure (10 to fill); a full spring erupts, damages, stuns and throws the column back.', goalSvg('vents')),
-      // TODO(guide): CHECK AFTER MERGE. Veinfall is built on another branch; text follows CAMPAIGN.md §3.3.
-      mapItem('veinfall', msg('map.veinfall'), 'Lanes that cross. Six vein pads: kills by the turret there pay double until that vein is spent (500 bonus Solite each).', goalSvg('veins')),
+      mapItem('mirror', msg('map.mirror'), `A sun beam you move between ${BEAM.zones.length} lane zones (G; ${BEAM.travel} s turn, beam off meanwhile). It burns ground enemies in the lit zone (armour ignored, shields ${BEAM.shieldMult}x as fast, bosses take less); turrets beside the lit zone do ${pct(1 - BEAM.glare)} less damage. Flyers are immune.`, goalSvg('beam')),
+      mapItem('terraces', msg('map.terraces'), `${VENTS.vents.length} hot springs. Kills nearby build pressure (${VENTS.need} to fill; it fades when idle); a full spring erupts: ground enemies around it lose ${pct(VENTS.frac)} of max HP, are stunned and thrown back. Bosses only lose ${pct(VENTS.bossFrac)}.`, goalSvg('vents')),
+      mapItem('veinfall', msg('map.veinfall'), `Two lanes that cross once. ${VEINS.pads.length} vein pads near the entrances: kills by the turret standing there pay ${VEINS.bonus === 1 ? 'double' : `+${pct(VEINS.bonus)}`} bounty until that vein's ${VEINS.reserve} bonus Solite runs out. Selling the turret keeps what is left. The pads by the crossing cover both lanes.`, goalSvg('veins')),
       mapItem('gen', msg('map.gen'), 'A map generated from a seed (shown as a code). Winning rolls a new one.'),
     ]),
   ],
@@ -291,9 +300,12 @@ const missionRows = Object.values(MISSIONS).map((m) => {
   const twist = [
     ...m.mutators.map((x) => MUTATORS[x].name),
     m.allow === null ? '' : m.allow.length ? `only ${m.allow.map((t) => TURRETS[t].name).join(', ')}` : 'no turrets, fortress only',
-    m.side ? 'side mission, 6 turrets max' : '',
+    m.side ? 'side mission' : '',
+    ...m.ops.map((o) => o.k === 'padLimit' ? (o.v ? `${o.v} turrets max` : '')
+      : o.k === 'bossHpMult' ? `boss HP x${o.v}` : o.k === 'cannonCdMult' ? `cannon reload x${o.v}` : ''),
     m.money ? `${m.money} Solite` : '',
     m.fort ? 'Fortress Works on' : '',
+    m.fortSeed ? `starts with ${m.fortSeed.battery} wall guns and ${m.fortSeed.plating} plates` : '',
   ].filter(Boolean).join('; ').replace(/^[a-z]/, (c) => c.toUpperCase());
   return it(`${m.side ? 'S' : m.id.replace('m0', '')}. ${m.name}`, `${msg(`map.${m.map}`)}, ${m.waves.length} waves, ${m.difficulty}. ${twist}.`, undefined, undefined, [`Goals: ${goal(m.goals[0])}; ${goal(m.goals[1])}.`]);
 });
@@ -305,7 +317,7 @@ const modes: Section = {
       it('Daily Strike', 'One seeded Skirmish per UTC day, same for everyone: Veteran, two mutators, no perks. First try is the scored one and builds a streak (one grace day per week). Pays 20 Cores + 2 per streak day (up to 7).'),
       it('Operations', 'Weekly run with a special rule and a mutator, Veteran or Scorched. Pays 40 / 60 Cores on first clear (half for past weeks). Clear every week of a month on Scorched for its badge. Some weeks are on Uncharted maps.'),
       it('Uncharted', 'Generated map; see Maps.'),
-      it('Campaign', `Ten missions (nine in a line plus one side mission). Fixed seed, no perks, no medals. Stars: 1 for winning + 1 per goal met (${MAX_STARS} total). Each new star pays ${CAMPAIGN_CORES.star} Cores.`),
+      it('Campaign', `Ten missions (nine in a line plus one side mission). CAMPAIGN on the start screen (shown after your first run). A mission opens once the one before it is won; the side mission opens after mission 5 and blocks nothing. Fixed seed, no perks, no medals, replay any time (best result kept). Stars: 1 for winning + 1 per goal met (${MAX_STARS} total). Each new star pays ${CAMPAIGN_CORES.star} Cores.`),
     ]),
     h('Campaign goals'),
     items([
@@ -436,7 +448,6 @@ const html = `<!doctype html>
 <link rel="icon" href="data:,">
 <title>SUNSCAR player guide</title>
 <!-- GENERATED by scripts/build-guide.ts (npm run guide). Do not edit. -->
-<!-- TODO(guide): check the Veinfall entry once its branch is merged (written from CAMPAIGN.md §3.3). -->
 <style>
 ${STYLE}
 </style>
@@ -458,7 +469,6 @@ const blockMd = (b: Block) => ('p' in b ? b.p : 'h' in b ? `### ${b.h}` : `| Nam
 const md = `# SUNSCAR player guide
 
 <!-- GENERATED by scripts/build-guide.ts (npm run guide). Do not edit. -->
-<!-- TODO(guide): check the Veinfall entry once its branch is merged (written from CAMPAIGN.md §3.3). -->
 
 The same guide with the icons: <https://vpodorozh.github.io/sunscar/guide.html>
 
