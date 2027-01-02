@@ -1,0 +1,33 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 512 512">
+  <!-- SUNSCAR mark: a striped dusk sun sinking behind a dune ridge and the fortress. Game palette (DESIGN §12). -->
+  <defs>
+    <linearGradient id="sky" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#1b2a4a"/>
+      <stop offset="0.5" stop-color="#6b3442"/>
+      <stop offset="0.78" stop-color="#e0804a"/>
+    </linearGradient>
+    <linearGradient id="sun" x1="0" y1="0" x2="0" y2="1">
+      <stop offset="0" stop-color="#fff1c9"/>
+      <stop offset="0.45" stop-color="#ffb057"/>
+      <stop offset="1" stop-color="#ff6a00"/>
+    </linearGradient>
+    <mask id="cuts">
+      <rect width="512" height="512" fill="#fff"/>
+      <rect x="0" y="252" width="512" height="9" fill="#000"/>
+      <rect x="0" y="279" width="512" height="13" fill="#000"/>
+      <rect x="0" y="309" width="512" height="17" fill="#000"/>
+      <rect x="0" y="343" width="512" height="21" fill="#000"/>
+    </mask>
+    <clipPath id="tile"><rect width="512" height="512" rx="96"/></clipPath>
+  </defs>
+  <g clip-path="url(#tile)">
+    <rect width="512" height="512" fill="url(#sky)"/>
+    <g transform="translate(0.00 0.00) scale(1)">
+      <circle cx="256" cy="236" r="156" fill="url(#sun)" mask="url(#cuts)"/>
+      <path d="M0 372 C 90 330 160 334 232 352 S 400 336 512 304 V 512 H 0 Z" fill="#5a3222"/>
+      <path d="M0 404 C 70 390 120 392 168 398 L 168 356 L 184 356 L 184 344 L 200 344 L 200 356 L 212 356 L 212 310 L 228 310 L 228 296 L 244 296 L 244 310 L 268 310 L 268 296 L 284 296 L 284 310 L 300 310 L 300 356 L 312 356 L 312 344 L 328 344 L 328 356 L 344 356 L 344 398 C 400 392 450 384 512 372 V 512 H 0 Z" fill="#150f0b"/>
+      <rect x="290" y="318" width="74" height="12" rx="4" transform="rotate(-24 290 324)" fill="#150f0b"/>
+      <rect x="248" y="330" width="16" height="22" rx="2" fill="#ff8a1f"/>
+    </g>
+  </g>
+</svg>
