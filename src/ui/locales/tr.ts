@@ -53,6 +53,10 @@ export const tr: Catalog = {
   'pause.seed': 'TOHUM {n}', // review
   'over.retry': 'TEKRAR', // review
   'over.continue': 'DEVAM · SONSUZ', // review
+  'menu.button': 'MENÜ', // review
+  'menu.confirm': 'BU OYUNDAN ÇIKILSIN MI? KAYDEDİLMEDİ VE SÜRDÜRÜLEMEZ.', // review
+  'menu.leave': 'ÇIK', // review
+  'menu.stay': 'OYNAMAYA DEVAM ET', // review
   'over.victory': 'ZAFER', // review
   'over.fallen': 'KALE DÜŞTÜ', // review
   'over.cleared': 'DALGA {n} TEMİZLENDİ', // review
@@ -99,7 +103,8 @@ export const tr: Catalog = {
   'settings.high': 'YÜKSEK', // review
   'settings.medium': 'ORTA', // review
   'settings.low': 'DÜŞÜK', // review
-  'settings.reload': 'yeniden yüklenince', // review
+  'settings.reload': 'kapatınca', // review
+  'settings.afterRun': 'bu oyundan sonra', // review
   'settings.language': 'DİL', // review
   'settings.on': 'AÇIK', // review
   'settings.off': 'KAPALI', // review
@@ -213,8 +218,14 @@ export const tr: Catalog = {
   'op.nextHours': 'SONRAKİ {h}S {m}DK', // review
   'rivals.title': 'RAKİPLER', // review
   'rivals.sub': 'TEKRAR BAĞLANTILARINDAN DOĞRULANAN OYUNLAR', // review
-  'rivals.empty': 'HENÜZ RAKİP YOK. BİR ARKADAŞININ TEKRAR BAĞLANTISINI AÇ: DOĞRULANINCA BURADA GÖRÜNÜR.', // review
+  'rivals.empty': 'HENÜZ RAKİP YOK. BİR ARKADAŞININ TEKRAR BAĞLANTISINI YA DA KODUNU YUKARI YAPIŞTIR: DOĞRULANINCA BURADA GÖRÜNÜR.', // review
   'rivals.close': 'KAPAT', // review
+  'rivals.importLabel': 'TEKRAR YA DA MEYDAN OKUMA KODU', // review
+  'rivals.importHint': 'Bağlantı ya da kod yapıştır', // review
+  'rivals.import': 'İÇE AKTAR', // review
+  'rivals.paste': 'YAPIŞTIR', // review
+  'rivals.importBad': 'TEKRAR YA DA MEYDAN OKUMA KODU DEĞİL', // review
+  'rivals.pasteFail': 'PANO KULLANILAMIYOR: ALANA YAPIŞTIR', // review
   'replay.beat': 'GEÇ', // review
   'replay.beatScore': '{score} skorunu geç', // review
   'replay.daily': 'GÜNLÜK #{n}', // review

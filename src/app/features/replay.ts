@@ -3,6 +3,8 @@
 //   Worker, and the claim compared: VERIFIED, or UNVERIFIED (a cross-engine difference is never called "fake").
 // - The card on the start screen (`daily` slot) then offers WATCH (playback at ×4 with the real renderer; nothing
 //   reaches the bus or the profile) or BEAT IT (the same seed and options as a challenge run, perks off).
+// - RELEASE_REVIEW_1 B2: the board takes a pasted link or code (IMPORT / PASTE), so builds that cannot open links
+//   (Steam) load replays and challenges too. Parsing is strict (importCode.ts); the replay is validated as above.
 // - A verified result is stored in the `rivals` slice (per daily / per map, cap 50); the RIVALS button in the start
 //   `meta` slot opens the board.
 import { verifyReplay, SIM_VERSION, type Replay, type ReplayConfig, type VerifyResult } from '../../sim/replay';
@@ -11,6 +13,8 @@ import { Flag } from '../../ui/dom';
 import { RivalsBoard, rivalsButton } from '../../ui/rivals';
 import { ReplayPanel, WatchBar, type ReplayStatus } from '../../ui/watch';
 import type { AppContext, Feature } from '../features';
+import { importChallenge } from './challenge';
+import { parseImport } from '../importCode';
 import { checkDaily, checkOperation, decodeReplay, replayFromHash, replayId } from '../replayCode';
 import { weekOfIndex, weeklyOperation } from '../rotation';
 import { decode, encode } from '../runCode';
@@ -99,8 +103,14 @@ function init(ctx: AppContext): void {
   const openBtn = rivalsButton();
   ctx.screens.start.slot('meta').append(openBtn);
   let open: { inerted: HTMLElement[] } | null = null;
+  let importCode: (input: string) => boolean = () => false;
   const board = new RivalsBoard({
     onClose: () => close(),
+    onImport: (input) => {
+      if (!importCode(input)) return false;
+      close();
+      return true;
+    },
     onBeat: (e) => {
       if (e.key.startsWith('op:')) { close(); startRun(operationLayer(Number(e.key.slice(3)), e.difficulty)); return; }
       const spec = decode(e.code);
@@ -151,12 +161,12 @@ function init(ctx: AppContext): void {
     if (!on && restoreSpeed !== null) { game.setSpeed(restoreSpeed); restoreSpeed = null; }
   });
 
-  // ---- a replay link ----
-  const text = typeof location === 'undefined' ? null : replayFromHash(location.hash);
-  if (!text) return;
+  // ---- a replay: the `#r=` link the page opened with, or a code pasted into RIVALS (B2) ----
   let replay: Replay | null = null;
   let boundOp = false;
-  const panel = new ReplayPanel(
+  let panel: ReplayPanel | null = null;
+  let job = 0;
+  const makePanel = () => new ReplayPanel(
     () => {
       if (!replay || replay.simVersion !== SIM_VERSION) return;
       if (restoreSpeed === null) restoreSpeed = game.loop.speed;
@@ -166,50 +176,73 @@ function init(ctx: AppContext): void {
     },
     () => { if (replay) startRun(beatLayer(replay.config, boundOp)); },
   );
-  ctx.screens.start.slot('daily').append(panel.root);
 
-  void (async () => {
-    const r = await decodeReplay(text);
-    if (typeof r === 'string') { panel.setStatus(r === 'unsupported' ? 'unsupported' : 'unreadable'); return; }
-    replay = r;
-    const c = r.config;
-    const map = c.map ?? 'scar';
-    const length = c.length ?? 'siege';
-    const difficulty = c.difficulty ?? 'veteran';
-    const mutators = c.mutators ?? [];
-    const perks = c.perks ?? [];
-    // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
-    const daily = checkDaily(c, Date.now());
-    // likewise an "operation" replay must be exactly that week's operation (rule included), not from a future week
-    const op = checkOperation(c, Date.now());
-    boundOp = op === 'ok';
-    panel.setInfo({
-      map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined,
-      operation: boundOp ? weekOfIndex(c.operation!) : undefined,
-    });
-    panel.setButtons(false, true);
-    if (r.simVersion !== SIM_VERSION) { panel.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
-    if (daily === 'mismatch' || daily === 'future') { panel.setStatus('daily'); panel.setButtons(true, true); return; }
-    if (op === 'mismatch' || op === 'future') { panel.setStatus('operation'); panel.setButtons(true, true); return; }
-    panel.setStatus('verifying');
-    const v = await verifyAsync(r);
-    panel.setStatus(statusOf(v), v.wave);
-    panel.setButtons(true, true);
-    if (v.status !== 'verified') return;
-    rivals.update((d) => {
-      const next = addRival(d, {
-        id: replayId(text), key: rivalKey(map, c.daily, boundOp ? c.operation : undefined), map, length, difficulty, mutators: [...mutators],
-        perks: c.daily !== undefined || boundOp ? [] : [...perks],
-        score: r.claim.score, grade: v.grade ?? 'D', wave: v.wave ?? 0, won: v.won === true, at: Date.now(),
-        code: encode({ map, mapSeed: c.mapSeed, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
+  function load(text: string): void {
+    const mine = ++job;
+    replay = null;
+    boundOp = false;
+    const fresh = makePanel();
+    if (panel) panel.root.replaceWith(fresh.root);
+    else ctx.screens.start.slot('daily').append(fresh.root);
+    const p = panel = fresh;
+    const stale = () => mine !== job;
+    void (async () => {
+      const r = await decodeReplay(text);
+      if (stale()) return;
+      if (typeof r === 'string') { p.setStatus(r === 'unsupported' ? 'unsupported' : 'unreadable'); return; }
+      replay = r;
+      const c = r.config;
+      const map = c.map ?? 'scar';
+      const length = c.length ?? 'siege';
+      const difficulty = c.difficulty ?? 'veteran';
+      const mutators = c.mutators ?? [];
+      const perks = c.perks ?? [];
+      // a "daily" replay must be exactly that day's daily (and not from the future); else no daily label, UNVERIFIED
+      const daily = checkDaily(c, Date.now());
+      // likewise an "operation" replay must be exactly that week's operation (rule included), not from a future week
+      const op = checkOperation(c, Date.now());
+      boundOp = op === 'ok';
+      p.setInfo({
+        map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined,
+        operation: boundOp ? weekOfIndex(c.operation!) : undefined,
       });
-      d.entries = next.entries;
+      p.setButtons(false, true);
+      if (r.simVersion !== SIM_VERSION) { p.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
+      if (daily === 'mismatch' || daily === 'future') { p.setStatus('daily'); p.setButtons(true, true); return; }
+      if (op === 'mismatch' || op === 'future') { p.setStatus('operation'); p.setButtons(true, true); return; }
+      p.setStatus('verifying');
+      const v = await verifyAsync(r);
+      if (stale()) return;
+      p.setStatus(statusOf(v), v.wave);
+      p.setButtons(true, true);
+      if (v.status !== 'verified') return;
+      rivals.update((d) => {
+        const next = addRival(d, {
+          id: replayId(text), key: rivalKey(map, c.daily, boundOp ? c.operation : undefined), map, length, difficulty, mutators: [...mutators],
+          perks: c.daily !== undefined || boundOp ? [] : [...perks],
+          score: r.claim.score, grade: v.grade ?? 'D', wave: v.wave ?? 0, won: v.won === true, at: Date.now(),
+          code: encode({ map, mapSeed: c.mapSeed, length, difficulty, mutators: [...mutators], seed: c.seed, target: r.claim.score }),
+        });
+        d.entries = next.entries;
+      });
+      p.setAdded(true);
+    })().catch((err: unknown) => {
+      if (!stale()) p.setStatus('unreadable');
+      ctx.errors.push(`replay: ${err instanceof Error ? err.message : String(err)}`);
     });
-    panel.setAdded(true);
-  })().catch((err: unknown) => {
-    panel.setStatus('unreadable');
-    ctx.errors.push(`replay: ${err instanceof Error ? err.message : String(err)}`);
-  });
+  }
+
+  /** RIVALS import (B2): a replay loads into the start-screen card, a run code becomes the challenge. */
+  importCode = (input: string): boolean => {
+    const got = parseImport(input);
+    if (!got || game.state.phase !== 'menu' || game.replaying) return false;
+    if (got.kind === 'challenge') return importChallenge(ctx, got.code);
+    load(got.text);
+    return true;
+  };
+
+  const text = typeof location === 'undefined' ? null : replayFromHash(location.hash);
+  if (text) load(text);
 }
 
 export default { id: 'replay', order: 108, init } satisfies Feature;

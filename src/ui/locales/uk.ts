@@ -53,6 +53,10 @@ export const uk: Catalog = {
   'pause.seed': 'ЗЕРНО {n}', // review
   'over.retry': 'ЩЕ РАЗ', // review
   'over.continue': 'ДАЛІ · БЕЗМЕЖ', // review
+  'menu.button': 'МЕНЮ', // review
+  'menu.confirm': 'ПОКИНУТИ ЗАБІГ? ЙОГО НЕ ЗБЕРЕЖЕНО, ПРОДОВЖИТИ НЕ ВИЙДЕ.', // review
+  'menu.leave': 'ПОКИНУТИ', // review
+  'menu.stay': 'ГРАТИ ДАЛІ', // review
   'over.victory': 'ПЕРЕМОГА', // review
   'over.fallen': 'ФОРТЕЦЯ ВПАЛА', // review
   'over.cleared': 'ХВИЛЮ {n} ВІДБИТО', // review
@@ -99,7 +103,8 @@ export const uk: Catalog = {
   'settings.high': 'ВИСОКА', // review
   'settings.medium': 'СЕРЕДНЯ', // review
   'settings.low': 'НИЗЬКА', // review
-  'settings.reload': 'після перезавант.', // review
+  'settings.reload': 'після закриття', // review
+  'settings.afterRun': 'після цього забігу', // review
   'settings.language': 'МОВА', // review
   'settings.on': 'ТАК', // review
   'settings.off': 'НІ', // review
@@ -213,8 +218,14 @@ export const uk: Catalog = {
   'op.nextHours': 'ДАЛІ {h}Г {m}ХВ', // review
   'rivals.title': 'СУПЕРНИКИ', // review
   'rivals.sub': 'ПЕРЕВІРЕНІ ЗАБІГИ З ПОСИЛАНЬ', // review
-  'rivals.empty': 'СУПЕРНИКІВ ЩЕ НЕМАЄ. ВІДКРИЙТЕ ПОСИЛАННЯ ДРУГА: ПІСЛЯ ПЕРЕВІРКИ ЗАБІГ З’ЯВИТЬСЯ ТУТ.', // review
+  'rivals.empty': 'СУПЕРНИКІВ ЩЕ НЕМАЄ. ВСТАВТЕ ВИЩЕ ПОСИЛАННЯ АБО КОД ДРУГА: ПІСЛЯ ПЕРЕВІРКИ ЗАБІГ З’ЯВИТЬСЯ ТУТ.', // review
   'rivals.close': 'ЗАКРИТИ', // review
+  'rivals.importLabel': 'КОД ПОВТОРУ АБО ВИКЛИКУ', // review
+  'rivals.importHint': 'Вставте посилання або код', // review
+  'rivals.import': 'ІМПОРТ', // review
+  'rivals.paste': 'ВСТАВИТИ', // review
+  'rivals.importBad': 'ЦЕ НЕ КОД ПОВТОРУ ЧИ ВИКЛИКУ', // review
+  'rivals.pasteFail': 'БУФЕР ОБМІНУ НЕДОСТУПНИЙ: ВСТАВТЕ В ПОЛЕ', // review
   'replay.beat': 'ПОБИТИ', // review
   'replay.beatScore': 'Побити {score}', // review
   'replay.daily': 'УДАР ДНЯ №{n}', // review

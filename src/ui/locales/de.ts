@@ -53,6 +53,10 @@ export const de: Catalog = {
   'pause.seed': 'SEED {n}', // review
   'over.retry': 'NOCHMAL', // review
   'over.continue': 'WEITER · ENDLOS', // review
+  'menu.button': 'MENÜ', // review
+  'menu.confirm': 'LAUF VERLASSEN? ER WURDE NICHT GESPEICHERT UND KANN NICHT FORTGESETZT WERDEN.', // review
+  'menu.leave': 'VERLASSEN', // review
+  'menu.stay': 'WEITERSPIELEN', // review
   'over.victory': 'SIEG', // review
   'over.fallen': 'FESTUNG GEFALLEN', // review
   'over.cleared': 'WELLE {n} GESCHAFFT', // review
@@ -99,7 +103,8 @@ export const de: Catalog = {
   'settings.high': 'HOCH', // review
   'settings.medium': 'MITTEL', // review
   'settings.low': 'NIEDRIG', // review
-  'settings.reload': 'nach Neuladen', // review
+  'settings.reload': 'beim Schließen', // review
+  'settings.afterRun': 'nach diesem Lauf', // review
   'settings.language': 'SPRACHE', // review
   'settings.on': 'AN', // review
   'settings.off': 'AUS', // review
@@ -213,8 +218,14 @@ export const de: Catalog = {
   'op.nextHours': 'NEU IN {h}H {m}M', // review
   'rivals.title': 'RIVALEN', // review
   'rivals.sub': 'GEPRÜFTE LÄUFE AUS REPLAY-LINKS', // review
-  'rivals.empty': 'NOCH KEINE RIVALEN. ÖFFNE DEN REPLAY-LINK EINES FREUNDES: NACH DER PRÜFUNG STEHT ER HIER.', // review
+  'rivals.empty': 'NOCH KEINE RIVALEN. FÜGE OBEN DEN REPLAY-LINK ODER -CODE EINES FREUNDES EIN: NACH DER PRÜFUNG STEHT ER HIER.', // review
   'rivals.close': 'SCHLIESSEN', // review
+  'rivals.importLabel': 'REPLAY- ODER HERAUSFORDERUNGS-CODE', // review
+  'rivals.importHint': 'Link oder Code einfügen', // review
+  'rivals.import': 'IMPORTIEREN', // review
+  'rivals.paste': 'EINFÜGEN', // review
+  'rivals.importBad': 'KEIN REPLAY- ODER HERAUSFORDERUNGS-CODE', // review
+  'rivals.pasteFail': 'ZWISCHENABLAGE NICHT VERFÜGBAR: INS FELD EINFÜGEN', // review
   'replay.beat': 'SCHLAGEN', // review
   'replay.beatScore': '{score} schlagen', // review
   'replay.daily': 'TAG #{n}', // review

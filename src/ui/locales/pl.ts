@@ -53,6 +53,10 @@ export const pl: Catalog = {
   'pause.seed': 'ZIARNO {n}', // review
   'over.retry': 'PONÓW', // review
   'over.continue': 'DALEJ · BEZ KOŃCA', // review
+  'menu.button': 'MENU', // review
+  'menu.confirm': 'OPUŚCIĆ TĘ GRĘ? NIE ZOSTAŁA ZAPISANA I NIE DA SIĘ JEJ WZNOWIĆ.', // review
+  'menu.leave': 'OPUŚĆ', // review
+  'menu.stay': 'GRAJ DALEJ', // review
   'over.victory': 'ZWYCIĘSTWO', // review
   'over.fallen': 'TWIERDZA UPADŁA', // review
   'over.cleared': 'FALA {n} ODPARTA', // review
@@ -99,7 +103,8 @@ export const pl: Catalog = {
   'settings.high': 'WYSOKA', // review
   'settings.medium': 'ŚREDNIA', // review
   'settings.low': 'NISKA', // review
-  'settings.reload': 'po przeładowaniu', // review
+  'settings.reload': 'po zamknięciu', // review
+  'settings.afterRun': 'po tej grze', // review
   'settings.language': 'JĘZYK', // review
   'settings.on': 'WŁ.', // review
   'settings.off': 'WYŁ.', // review
@@ -213,8 +218,14 @@ export const pl: Catalog = {
   'op.nextHours': 'KOLEJNA {h}G {m}M', // review
   'rivals.title': 'RYWALE', // review
   'rivals.sub': 'ZWERYFIKOWANE GRY Z LINKÓW', // review
-  'rivals.empty': 'BRAK RYWALI. OTWÓRZ LINK OD ZNAJOMEGO: PO WERYFIKACJI GRA POJAWI SIĘ TUTAJ.', // review
+  'rivals.empty': 'BRAK RYWALI. WKLEJ WYŻEJ LINK LUB KOD OD ZNAJOMEGO: PO WERYFIKACJI GRA POJAWI SIĘ TUTAJ.', // review
   'rivals.close': 'ZAMKNIJ', // review
+  'rivals.importLabel': 'KOD POWTÓRKI LUB WYZWANIA', // review
+  'rivals.importHint': 'Wklej link lub kod', // review
+  'rivals.import': 'IMPORTUJ', // review
+  'rivals.paste': 'WKLEJ', // review
+  'rivals.importBad': 'TO NIE JEST KOD POWTÓRKI ANI WYZWANIA', // review
+  'rivals.pasteFail': 'SCHOWEK NIEDOSTĘPNY: WKLEJ W POLE', // review
   'replay.beat': 'POBIJ', // review
   'replay.beatScore': 'Pobij {score}', // review
   'replay.daily': 'DZIEŃ #{n}', // review

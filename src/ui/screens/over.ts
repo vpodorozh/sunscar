@@ -1,5 +1,5 @@
 // Victory / defeat screen. Slots: score (above the stats grid), share (in the button row, after RETRY — never before
-// it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
+// it; MENU follows it), rewards (below the button row). RETRY stays the first focusable control on defeat (guardrail 1).
 import { t } from '../i18n';
 import type { Game } from '../../app/game';
 import { finalWaveOf } from '../../sim/score';
@@ -29,8 +29,11 @@ export class OverScreen implements ScreenHandle<OverSlot> {
     retry.addEventListener('click', () => this.game.restart());
     this.continueBtn = el('button', { class: 'big alt hidden', 'data-testid': 'continue-button' }, t('over.continue'));
     this.continueBtn.addEventListener('click', () => this.game.continueEndless());
+    // B1: back to the start screen (run_end already paid out; the autosave was cleared by it)
+    const menu = el('button', { class: 'ghost', 'data-testid': 'over-menu-button' }, t('menu.button'));
+    menu.addEventListener('click', () => this.game.toMenu());
     const row = el('div', { class: 'btns' });
-    row.append(this.continueBtn, retry, this.slots.get('share'));
+    row.append(this.continueBtn, retry, this.slots.get('share'), menu);
     this.root.append(kicker, title, el('div', { class: 'rule' }), this.slots.get('score'), this.stats, row, this.slots.get('rewards'));
   }
 

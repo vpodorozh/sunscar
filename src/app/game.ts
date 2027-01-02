@@ -311,6 +311,16 @@ export class Game {
     this.newRun(undefined, false);
   }
 
+  /**
+   * MENU (RELEASE_REVIEW_1 B1): leave the current run (or a replay) for a fresh start screen, in every build. No
+   * 'retry' and no run_end: the autosave is left as it is (features/menu.ts saves an unfinished run first), rewards of
+   * a finished run were granted at its run_end, and the config layers (select strip, perks, daily) carry over.
+   */
+  toMenu(): void {
+    if (this.playback) { this.stopPlayback(); return; }
+    this.newRun(undefined, false);
+  }
+
   pause(on: boolean): void { this.loop.paused = on; }
   setSpeed(n: number): void { this.loop.speed = Math.min(16, Math.max(1, Math.floor(n) || 1)); }
 
@@ -341,7 +351,8 @@ export class Game {
     this.resetForNewState();
     this.recordOk = false; // the log cannot rebuild a run that started in another session
     this.firstShotSeen = true; // a resumed run already fired; first_shot measures fresh runs only
-    if (s.phase === 'won' || s.phase === 'lost') this.runEnded = true;
+    // an endless continuation already had its run_end (the victory): its fall must not pay out again after a resume
+    if (s.phase === 'won' || s.phase === 'lost' || s.endless) this.runEnded = true;
     if (s.phase !== 'menu') this.noteRunStart(true);
   }
 

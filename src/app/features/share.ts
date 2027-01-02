@@ -11,7 +11,7 @@ import { portal } from '../portal';
 import { dayOfIndex, weekOfIndex } from '../rotation';
 import { encodeReplay } from '../replayCode';
 import { encode } from '../runCode';
-import { deliver, pageUrl, shareText, shareUrl, type ShareEnv } from '../share';
+import { deliver, pageUrl, shareBase, shareText, shareUrl, type ShareEnv } from '../share';
 import { dailySlice } from '../slices/daily';
 import { SIM_VERSION, claimOf, replayConfigOf, type ReplayClaim } from '../../sim/replay';
 
@@ -50,9 +50,10 @@ function init(ctx: AppContext): void {
     // replay hash when there is one (its header carries operation + rule, bound to the week on the receiving side)
     const op = c.operation;
     const body = op === undefined ? text : [`SUNSCAR · OPERATION ${weekOfIndex(op)}`, ...text.split('\n').slice(1)].join('\n');
-    const url = op === undefined ? shareUrl(location.href, encode({
+    const base = shareBase(location.href); // B2: never an app:// link from the desktop build
+    const url = op === undefined ? shareUrl(base, encode({
       map: c.map ?? 'scar', mapSeed: c.map === 'gen' ? mapOf(s).seed : undefined, length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
-    }), claimOk ? replay!.text : null) : pageUrl(location.href, claimOk ? replay!.text : null);
+    }), claimOk ? replay!.text : null) : pageUrl(base, claimOk ? replay!.text : null);
     void deliver(shareEnv(), body, url).then((result) => {
       if (result === 'cancelled') return;
       if (result === 'manual') { card.showManual(`${body}\n${url}`); return; }

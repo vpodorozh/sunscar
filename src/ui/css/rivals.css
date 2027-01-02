@@ -17,3 +17,12 @@
   .rv-row { grid-template-columns: auto auto 1fr auto; }
   .rv-info { grid-column: 1 / -1; grid-row: 2; }
 }
+/* paste a replay / challenge link or code (RELEASE_REVIEW_1 B2) */
+.rv-import { display: flex; flex-direction: column; gap: 4px; margin: 0; }
+.rv-import-row { display: flex; gap: 8px; align-items: stretch; }
+.rv-import input { flex: 1; min-width: 0; font: inherit; font-size: 12px; padding: 6px 8px; background: rgba(14, 10, 7, 0.92);
+  color: var(--text); border: 1px solid var(--faint); border-radius: 0; }
+.rv-import input:focus-visible { outline: 1px solid var(--orange); border-color: var(--orange); }
+.screen .rv-import .ghost { padding: 6px 12px; font-size: 10.5px; }
+.rv-import .rv-import-msg { margin: 0; min-height: 1.3em; color: var(--danger); }
+@media (max-width: 520px) { .rv-import-row { flex-wrap: wrap; } .rv-import input { flex-basis: 100%; } }

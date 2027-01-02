@@ -134,6 +134,12 @@ function init(ctx: AppContext): void {
 
   run.subscribe(render);
   ctx.bus.on('run_start', render);
+  // B1: MENU returns to the start screen without a reload; CONTINUE reappears with it
+  let wasMenu = game.state.phase === 'menu';
+  ctx.onFrame(() => {
+    const menu = game.state.phase === 'menu';
+    if (menu !== wasMenu) { wasMenu = menu; if (menu) render(); }
+  });
   render();
 }
 
