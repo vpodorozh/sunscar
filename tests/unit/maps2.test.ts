@@ -275,8 +275,9 @@ describe('progression and rotation', () => {
     expect(d.from > DAILY_EPOCHS.at(-2)!.from).toBe(true);
     for (const day of ['2027-01-02', '2027-01-03', '2027-01-04']) expect(DAILY_EPOCHS.at(-2)!.maps).toContain(dailyConfig(day).map);
     expect(dailyConfig('2027-01-01').map).toBe('scar');
-    const o = OPERATION_EPOCHS.at(-1)!;
-    expect(o.from).toBe('2027-W03');
+    // the MAPS2 operation epoch (CAMPAIGN 1.3.0 appends a later one with the reward maps)
+    const o = OPERATION_EPOCHS.find((e) => e.from === '2027-W03')!;
+    expect(OPERATION_EPOCHS.at(-1)!.from > o.from).toBe(true);
     expect(o.maps).toEqual(['gen', 'scar', 'mirage', 'gen', 'glasspan', 'wadi', 'gen', 'twinmaw', 'nightbloom']);
     for (const e of [...DAILY_EPOCHS, ...OPERATION_EPOCHS]) for (const m of e.maps) if (m !== 'gen') expect(registeredMaps()).toContain(m);
   });
