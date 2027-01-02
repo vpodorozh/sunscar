@@ -1,6 +1,6 @@
 // MAPS2 map-mechanic sounds (§5.5), keyed by the 'mech' event kind; Sfx.handle routes one case here. Synthesised
 // like the kind sounds: grow chime / wither tone / ford plip; flood horn, surge whoosh, drain gurgle, submerge blub;
-// gate grind + thud, bloom chord.
+// gate grind + thud, bloom chord; (CAMPAIGN D) vein tick, spent-vein crack.
 import type { GameEvent } from '../sim/events';
 import type { Engine } from './engine';
 import type { P } from './synth';
@@ -21,6 +21,10 @@ function chime(e: Engine, p: P, notes: number[], base: number, gain: number, ste
 }
 
 let plipT = 0;
+// ── CAMPAIGN D: Veinfall ──
+let veinT = 0;
+let veinStep = 0;
+// ── end CAMPAIGN D ──
 
 export const MECH_SFX: Partial<Record<MechEvent['k'], MechSfx>> = {
   grow(e, p, ev) {
@@ -86,6 +90,27 @@ export const MECH_SFX: Partial<Record<MechEvent['k'], MechSfx>> = {
   bloom(e, p) {
     chime(e, p, [0, 7, 11, 16], 392, 0.2, 0.05);
   },
+  // ── CAMPAIGN D: Veinfall (§3.3): the Solite pickup tick an octave up (rising on a run), a dry crack when a vein dies ──
+  vein(e, p) {
+    const now = e.now;
+    if (now - veinT < 0.07) return;
+    veinStep = now - veinT < 0.4 ? Math.min(7, veinStep + 1) : 0;
+    veinT = now;
+    const v = e.voice({ id: 'mech', pan: p.pan, gain: 0.1, reverb: 0.15 });
+    if (!v) return;
+    const f = 1568 * 2 * semi(veinStep);
+    v.osc('sine', f, null, v.t, 0.04, v.env(v.out, 1, v.t, 0.001, 0.04));
+    v.osc('triangle', f * 1.5, null, v.t + 0.03, 0.05, v.env(v.out, 0.35, v.t + 0.03, 0.001, 0.05));
+  },
+  veinDry(e, p) {
+    const v = e.voice({ id: 'mech', pan: p.pan, gain: 0.26, reverb: 0.3 });
+    if (!v) return;
+    const t = v.t;
+    v.noise('white', t, 0.12, v.filter('bandpass', 2400, 1.4, v.env(v.out, 0.9, t, 0.001, 0.12))); // crack
+    v.noise('brown', t, 0.35, v.filter('lowpass', 420, 0.8, v.env(v.out, 0.7, t, 0.002, 0.35)));
+    v.osc('sine', 110, 55, t, 0.3, v.env(v.out, 0.6, t, 0.002, 0.3)); // the seam goes dark
+  },
+  // ── end CAMPAIGN D ──
 };
 
 // ── CAMPAIGN C ── Mirror Flats sun beam, Emerald Terraces vents

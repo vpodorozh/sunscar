@@ -710,5 +710,6 @@ export const pt: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Abates das plataformas de veio pagam o dobro até o veio secar', // review
   // ── end CAMPAIGN D ──
 };

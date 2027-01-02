@@ -2,6 +2,7 @@
 // map changes), updates them every frame, and shows a one-time hint per mechanic map (profile slice 'mech').
 import { mapOf } from '../../sim/map';
 import { t } from '../../ui/i18n';
+import type { MsgId } from '../../ui/locales/en';
 import { BeamButton, FloodChip, GateButton } from '../../ui/mechHud';
 import { mapActionKeyId } from '../mechPick';
 import { Toasts } from '../../ui/toasts';
@@ -58,7 +59,10 @@ function init(ctx: AppContext): void {
     hinted = m.key;
     if (slice.get().seen.includes(m.id)) return;
     slice.update((d) => { d.seen.push(m.id); });
-    const hint = m.mechanic.kind === 'grove' ? 'mech.grove.hint' : m.mechanic.kind === 'flood' ? 'mech.flood.hint' : 'mech.gate.hint';
+    let hint: MsgId = m.mechanic.kind === 'grove' ? 'mech.grove.hint' : m.mechanic.kind === 'flood' ? 'mech.flood.hint' : 'mech.gate.hint';
+    // ── CAMPAIGN D ──
+    if (m.mechanic.kind === 'veins') hint = 'mech.vein.hint';
+    // ── end CAMPAIGN D ──
     toasts ??= new Toasts(ctx.overlay);
     toasts.push({ kicker: t(`map.${m.id}`), title: t(hint), tier: 1 });
   });

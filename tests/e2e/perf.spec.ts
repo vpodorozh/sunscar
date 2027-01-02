@@ -197,3 +197,56 @@ test('perf: campaign C static scenes cost at most Scar + 14 draw calls on mobile
   }
 });
 // ── end CAMPAIGN C ──
+
+// ── CAMPAIGN D ──
+// CAMPAIGN §8 worst case: Veinfall with all six vein pads armed and paying at once while swarms walk both lanes
+// (spark arcs, rings, pips and strips all live), plus the static-scene delta over The Scar. Same budgets as above.
+test('perf: veinfall with six veins paying at once on mobile-low stays inside the budgets', async ({ page }) => {
+  test.setTimeout(150_000);
+  const errs: string[] = [];
+  page.on('pageerror', (e) => errs.push(String(e)));
+  await page.goto('/?q=low&map=veinfall&wave=18&seed=1&god&mute&test&money=20000');
+  await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+  await page.evaluate(() => {
+    const g = window.__game;
+    g.start();
+    for (const p of [0, 1, 4, 5, 9, 15]) g.placeTurret(p, 'pulse');
+  });
+  const samples: { drawCalls: number; particles: number; paid: number }[] = [];
+  for (let i = 0; i < SAMPLE_S; i++) {
+    await page.evaluate((i) => {
+      const g = window.__game;
+      if (i % 4 === 0) g.spawn('scuttler', 14);
+      g.advance(1.5);
+    }, i);
+    await page.waitForTimeout(700);
+    samples.push(await page.evaluate(() => {
+      const p = window.__game.perf();
+      const m = window.__game.getState().mech as unknown as { paid?: number } | null;
+      return { drawCalls: p.drawCalls, particles: p.particles, paid: m?.paid ?? 0 };
+    }));
+  }
+  const maxCalls = Math.max(...samples.map((x) => x.drawCalls));
+  const maxParticles = Math.max(...samples.map((x) => x.particles));
+  console.log(`[perf] veinfall veins: max draw calls ${maxCalls}, max particles ${maxParticles}, paid ${samples.at(-1)!.paid}`);
+  test.info().annotations.push({ type: 'perf', description: `veinfall veins: draw calls ${maxCalls}, particles ${maxParticles}` });
+  expect(samples.at(-1)!.paid).toBeGreaterThan(0);
+  expect(maxCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+  expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
+  expect(errs).toEqual([]);
+});
+
+test('perf: veinfall\'s static scene costs at most Scar + 14 draw calls on mobile-low', async ({ page }) => {
+  test.setTimeout(60_000);
+  const calls = async (map: string) => {
+    await page.goto(`/?q=low&map=${map}&seed=1&mute&test`);
+    await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+    await page.waitForTimeout(1200);
+    return page.evaluate(() => window.__game.perf().drawCalls);
+  };
+  const scar = await calls('scar');
+  const n = await calls('veinfall');
+  console.log(`[perf] static veinfall: ${n} draw calls (scar ${scar})`);
+  expect(n).toBeLessThanOrEqual(scar + 14);
+});
+// ── /CAMPAIGN D ──

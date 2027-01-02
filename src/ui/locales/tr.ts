@@ -710,5 +710,6 @@ export const tr: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Damar pedlerinden gelen öldürmeler damar tükenene kadar iki kat öder', // review
   // ── end CAMPAIGN D ──
 };

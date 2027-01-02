@@ -10,6 +10,7 @@ import { NIGHTBLOOM } from './nightbloom';
 import { SCAR } from './scar';
 import { TERRACES } from './terraces';
 import { TWINMAW } from './twinmaw';
+import { VEINFALL } from './veinfall';
 import { WADI } from './wadi';
 
 export const DEFAULT_MAP: MapId = 'scar';
@@ -23,10 +24,11 @@ export const MAPS: Partial<Record<MapId, MapDef>> = {
   nightbloom: NIGHTBLOOM,
   mirror: MIRROR, // CAMPAIGN (package C): reward maps after the six, before Uncharted
   terraces: TERRACES, // CAMPAIGN (package C)
+  veinfall: VEINFALL, // CAMPAIGN (package D): a reward map, locked until mission 9 is won (app/arsenal CAMPAIGN_MAPS)
 };
 
 /** Generated maps (P4-F): the id, and the seed a 'gen' run without `mapSeed` plays (first validated seed). */
 export const GEN_MAP: MapId = 'gen';
 export const DEFAULT_GEN_SEED: number = GEN_SEEDS[0]!;
 
-export { GEN_SEEDS, GLASSPAN, MIRAGE, MIRROR, NIGHTBLOOM, SCAR, TERRACES, TWINMAW, WADI };
+export { GEN_SEEDS, GLASSPAN, MIRAGE, MIRROR, NIGHTBLOOM, SCAR, TERRACES, TWINMAW, VEINFALL, WADI };

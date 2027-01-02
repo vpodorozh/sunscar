@@ -3,7 +3,7 @@
 // holds for every difficulty. P3-F tunes data files until every registered cell is inside its band; a cell may get
 // an explicit override below (with the reason in a comment) instead of changing the defaults.
 import type { BotOptions } from '../../src/sim/bot';
-import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, type DifficultyId, type LengthId, type MapId } from '../../src/sim/ids';
+import { DIFFICULTY_IDS, LENGTH_IDS, MAP_IDS, type DifficultyId, type LengthId, type MapId, type MissionId } from '../../src/sim/ids';
 import { genAttempt, generateMap, validateMap } from '../../src/sim/mapgen';
 import type { GameConfig, GameState } from '../../src/sim/types';
 
@@ -54,6 +54,8 @@ export const OVERRIDES: Partial<Record<CellKey, Partial<Band>>> = {
   'mirror:skirmish:scorched': SKIRMISH_SCORCHED,
   'terraces:skirmish:scorched': SKIRMISH_SCORCHED,
   // ── end CAMPAIGN C ──
+  // CAMPAIGN D: same reason (Veinfall plays Twin Maw's shared waves 1–10)
+  'veinfall:skirmish:scorched': SKIRMISH_SCORCHED,
 };
 
 export const cellKey = (map: MapId, length: LengthId, difficulty: DifficultyId): CellKey => `${map}:${length}:${difficulty}`;
@@ -132,3 +134,50 @@ export const FORTRESS = {
   /** Glasspan Siege Veteran (acceptance 3): bank at every wave clear after `afterWave` stays under `max`. */
   glasspanBank: { afterWave: 14, max: 4000 },
 } as const;
+
+// ── CAMPAIGN D: mission bands (docs/tech/CAMPAIGN.md §7.1) ──
+
+/** Bands of one mission tier over the shipped seed and `seed + 1 … seed + 9` (counts of 10). */
+export interface MissionBand {
+  /** Wins (1 star or more) at least. */
+  minWins: number;
+  /** Runs with both goals (3 stars): at least `min3` (null = none), at most `max3` (null = none). */
+  min3: number | null;
+  max3: number | null;
+  /** Each goal alone is met on [lo, hi] of the ten runs. */
+  goal: [number, number];
+}
+
+/** Seeds of a mission: the shipped seed first, then the next nine. */
+export const MISSION_SEED_COUNT = 10;
+
+const EASY: MissionBand = { minWins: 10, min3: 5, max3: null, goal: [7, 10] };
+const MID: MissionBand = { minWins: 8, min3: null, max3: 4, goal: [2, 6] };
+const HARD: MissionBand = { minWins: 7, min3: null, max3: 3, goal: [1, 5] };
+const FINALE: MissionBand = { minWins: 5, min3: null, max3: 2, goal: [1, 4] };
+
+export const MISSION_BANDS: Record<MissionId, MissionBand> = {
+  m01: EASY, m02: EASY,
+  m03: MID, m04: MID, m05: MID,
+  s01: HARD, m06: HARD, m07: HARD, m08: HARD,
+  m09: FINALE,
+};
+
+/** From this mission on (campaign order), the build-only bot (no upgrades) loses the shipped seed. */
+export const MISSION_BUILD_ONLY_FROM: MissionId = 'm05';
+
+/** Veinfall (CAMPAIGN §7.2) Siege Veteran target and mechanic-impact checks (tests/balance/maps3-d.test.ts), seeds 1–10. */
+export const VEINFALL_BAND = {
+  /** Greedy-bot wins of 10. */
+  wins: [6, 8] as [number, number],
+  /** Median core of the winning runs (of 20). */
+  medianCore: [5, 9] as [number, number],
+  /** With the vein mechanic removed the bot wins at most this many. */
+  offWins: 3,
+  /** Bonus Solite paid by the veins, mean per run. */
+  paid: [1800, 3000] as [number, number],
+  /** At the end of a run no vein has more than this fraction of its reserve left (mean over runs of the fullest vein). */
+  leftFrac: 0.5,
+};
+
+// ── end CAMPAIGN D ──

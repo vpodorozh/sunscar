@@ -710,5 +710,6 @@ export const pl: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Zabójstwa z platform żyły płacą podwójnie, dopóki żyła nie wyschnie', // review
   // ── end CAMPAIGN D ──
 };

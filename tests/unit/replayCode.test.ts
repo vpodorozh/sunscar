@@ -116,7 +116,7 @@ describe('hostile input', () => {
     const raw = packReplay(sample);
     const at = (patch: (b: Uint8Array) => void) => { const b = raw.slice(); patch(b); return unpackReplay(b); };
     expect(at((b) => { b[0] = 2; })).toBeNull(); // format
-    expect(at((b) => { b[2] = 9; })).toBeNull(); // map index
+    expect(at((b) => { b[2] = 10; })).toBeNull(); // map index (MAP_IDS has 10 entries)
     expect(at((b) => { b[3] = 0xff; })).toBeNull(); // length/difficulty byte
     // command count past MAX_COMMANDS
     const huge: Replay = { ...sample, log: new Array(20_001).fill(0).map(() => ({ tick: 0, cmd: { c: 'start' } as const })) };

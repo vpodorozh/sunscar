@@ -150,45 +150,50 @@ describe('goals and stars', () => {
   });
 
   it('each goal kind, including lost', () => {
-    const s = started('m01');
+    // goal numbers come from the tuned data (package D): read them, do not pin them here
+    const tgt = (id: MissionId, i: 0 | 1): number => { const g = MISSIONS[id].goals[i]; return 'max' in g ? g.max : g.min; };
+    const s = started('m01'); // leaks ≤ A, time ≤ B
+    const T = tgt('m01', 1);
     s.phase = 'playing';
     s.wave = 1;
     s.mission!.t0 = 0;
-    s.time = 100;
-    expect(goalViews(s).map((v) => v.state)).toEqual(['open', 'open']); // leaks 0 ≤ 0 (open until the win), 100 s ≤ 210
-    s.stats.leaks = 1;
-    s.time = 211;
+    s.time = T - 10;
+    expect(goalViews(s).map((v) => v.state)).toEqual(['open', 'open']); // leaks within (open until the win), clock within
+    s.stats.leaks = tgt('m01', 0) + 1;
+    s.time = T + 1;
     expect(goalViews(s)).toEqual([
-      { k: 'leaks', target: 0, value: 1, state: 'lost' },
-      { k: 'time', target: 210, value: 211, state: 'lost' },
+      { k: 'leaks', target: tgt('m01', 0), value: tgt('m01', 0) + 1, state: 'lost' },
+      { k: 'time', target: T, value: T + 1, state: 'lost' },
     ]);
 
-    const c = started('m02'); // combo ≥ 30 is secured as soon as it happens
-    c.combo.best = 30;
-    expect(goalViews(c)[0]).toEqual({ k: 'combo', target: 30, value: 30, state: 'met' });
+    const c = started('m02'); // combo ≥ n is secured as soon as it happens
+    c.combo.best = tgt('m02', 0);
+    expect(goalViews(c)[0]).toEqual({ k: 'combo', target: tgt('m02', 0), value: tgt('m02', 0), state: 'met' });
 
-    const t = started('m03'); // turrets ≤ 8
-    t.mission!.maxLive = 9;
-    expect(goalViews(t)[1]).toMatchObject({ k: 'turrets', value: 9, state: 'lost' });
+    const t = started('m03'); // turrets ≤ n
+    t.mission!.maxLive = tgt('m03', 1) + 1;
+    expect(goalViews(t)[1]).toMatchObject({ k: 'turrets', value: tgt('m03', 1) + 1, state: 'lost' });
 
-    const k = started('m04'); // core ≥ 18
-    k.coreHp = 17;
-    expect(goalViews(k)[0]).toMatchObject({ k: 'core', value: 17, state: 'lost' });
+    const k = started('m04'); // core ≥ n
+    k.coreHp = tgt('m04', 0) - 1;
+    expect(goalViews(k)[0]).toMatchObject({ k: 'core', value: tgt('m04', 0) - 1, state: 'lost' });
 
-    const b = started('m05'); // boss ≤ 70
+    const B = tgt('m05', 0);
+    const b = started('m05'); // boss ≤ n
     b.mission!.bossAt = 10;
-    b.time = 50;
-    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: 40, state: 'open' });
-    b.mission!.bossT = 65;
-    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: 65, state: 'met' });
+    b.time = 10 + B - 30;
+    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: B - 30, state: 'open' });
+    b.mission!.bossT = B - 5;
+    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: B - 5, state: 'met' });
     b.mission!.bossT = -1;
-    b.time = 81;
-    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: 71, state: 'lost' });
+    b.time = 10 + B + 1;
+    expect(goalViews(b)[0]).toMatchObject({ k: 'boss', value: B + 1, state: 'lost' });
   });
 
   it('a loss gives 0 stars and every unmet goal reads lost', () => {
     const s = started('m02');
-    s.combo.best = 40;
+    const g = MISSIONS.m02.goals[0];
+    s.combo.best = 'min' in g ? g.min + 10 : 0;
     s.phase = 'lost';
     expect(missionStars(s)).toBe(0);
     expect(goalMask(s)).toBe(0);

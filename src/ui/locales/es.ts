@@ -710,5 +710,6 @@ export const es: Catalog = {
   // ── CAMPAIGN C ──
   // ── end CAMPAIGN C ──
   // ── CAMPAIGN D ──
+  'mech.vein.hint': 'Las bajas desde plataformas de veta pagan el doble hasta agotar la veta', // review
   // ── end CAMPAIGN D ──
 };
