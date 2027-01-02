@@ -29,6 +29,10 @@ kbd.glyph svg.pg text { font-family: var(--mono, ui-monospace, monospace); }
 html[data-input="pad"] .card kbd.glyph, html[data-input="pad"] .sq kbd.glyph, html[data-input="pad"] .ab kbd.glyph { top: 2px; left: 2px; }
 html[data-input="pad"] .sq kbd.glyph svg.pg { width: 14px; height: 14px; }
 html[data-input="pad"] .call kbd.glyph svg.pg { width: 16px; height: 16px; }
+/* chord legends in ability chips (LT + Y fortress, LT + X flash, LT + A gate; 1.1.0): stacked in the top-left corner,
+   the chip icon steps right so the pair never covers it */
+html[data-input="pad"] #hud .ab kbd.glyph:has(svg.pg + svg.pg) { flex-direction: column; gap: 1px; }
+html[data-input="pad"] #hud .ab:has(kbd.glyph svg.pg + svg.pg) .ico { margin-left: 9px; }
 
 /* LB / RB caps at the ends of the build bar */
 .build > .bar-cap { display: none !important; }

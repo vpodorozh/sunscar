@@ -104,7 +104,7 @@ shared wind shader, plus shaded water.
   Low pads go under water, and their turrets stop firing until the water drains. The surge sweeps small enemies
   downstream, and traffic shifts to the bank road.
 - **Nightbloom** (`nightbloom`, the hard one): a sand gate at the fork sends ground traffic north or south. Toggle it
-  with G, the GATE button, a tap or click on the doors, or LT+Y on a gamepad. It has a cooldown. The branch with no
+  with G, the GATE button, a tap or click on the doors, or LT+A on a gamepad (LT+Y is the Fortress Works panel). It has a cooldown. The branch with no
   traffic blooms and charges a damage bonus for its pads (at most +75%), which drains while enemies walk that branch.
 
 ---

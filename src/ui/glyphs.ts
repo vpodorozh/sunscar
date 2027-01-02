@@ -89,7 +89,8 @@ export function padSvg(g: PadGlyph, fam: PadFamily = family): string {
       return svg(g, `<rect x="1.5" y="6" width="21" height="12" rx="5" fill="#15100c" stroke="currentColor" stroke-width="1.3"/>`
         + label(ps ? (g === 'lb' ? 'L1' : 'R1') : g.toUpperCase()));
     case 'lt': case 'rt':
-      return svg(g, `<path d="M4 20V9a6 6 0 0 1 6-6h4a6 6 0 0 1 6 6v11z" fill="#15100c" stroke="currentColor" stroke-width="1.3"/>`
+      // 1.1.0: body widened (x 2–22) so the two-letter label clears the outline at Deck sizes
+      return svg(g, `<path d="M2 21V9a6 6 0 0 1 6-6h8a6 6 0 0 1 6 6v12z" fill="#15100c" stroke="currentColor" stroke-width="1.3"/>`
         + `<g transform="translate(0 2)">${label(ps ? (g === 'lt' ? 'L2' : 'R2') : g.toUpperCase())}</g>`);
     case 'ls': case 'rs': case 'l3': case 'r3': {
       const click = g === 'l3' || g === 'r3';

@@ -7,7 +7,8 @@ const launchOptions = { args: ['--use-angle=swiftshader', '--enable-unsafe-swift
 /** Phone emulation on Chromium: same SwiftShader WebGL as desktop. */
 const phone = (name: string, device: string) => ({
   name,
-  testMatch: /(?:^|\/)mobile(?:-fortress)?\.spec\.ts$/, // fort: + the Fortress Works sheet
+  // mobile.spec + the Fortress Works sheet (mobile-fortress) + the MAPS2 maps (maps2.spec runs on phones too, 1.1.0)
+  testMatch: /(?:^|\/)(?:mobile(?:-fortress)?|maps2)\.spec\.ts$/,
   use: { ...devices[device], browserName: 'chromium' as const, defaultBrowserType: 'chromium' as const, launchOptions },
 });
 

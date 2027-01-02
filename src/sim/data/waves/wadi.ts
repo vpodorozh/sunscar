@@ -10,8 +10,10 @@ import { g, w } from './dsl';
 /**
  * Tuning knobs (data only; tuned with the balance matrix, docs/BALANCE.md §9). hp: map-wide HP scale; late: waves
  * 15–19; l10 / l10d: wave-10 Leviathan HP scale and spawn delay; elder / young: the wave-20 pair (A, and B 20 s later).
+ * young 2.0 → 2.5 in 1.1.0: with Fortress Works the surplus bot's last-wave ARRAY tiers (and the rush bot's early ones)
+ * killed the young Leviathan before it leaked (Veteran wins at Core 20, above the band); fortress-off results unchanged.
  */
-export const WADI_KNOBS = { hp: 1.16, late: 0.95, l10: 0.7, l10d: 35, elder: 1.0, young: 2.0 };
+export const WADI_KNOBS = { hp: 1.16, late: 0.95, l10: 0.7, l10d: 35, elder: 1.0, young: 2.5 };
 
 /** The table for a set of knobs (tuning harness; WADI_WAVES uses WADI_KNOBS). */
 export function buildWadiWaves(k: typeof WADI_KNOBS = WADI_KNOBS): WaveDef[] {

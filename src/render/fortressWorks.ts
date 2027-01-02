@@ -8,7 +8,8 @@
 //   PLATING  one green-edged armour slab per plate on the side walls
 //   rank     Oasite crystal clusters on the core housing and wall tops; the core crystal turns emerald
 //   charge   a tall emerald spire above the core, pulsing; flares during the telegraph
-// Draw calls: 7 instanced / merged meshes, < 3k triangles, no lights.
+// Draw calls: 5 instanced / merged meshes (the BASTION sleeves, brake and strip are one merged barrel mesh, rebuilt per
+// tier; 1.1.0), < 3k triangles, no lights.
 import * as THREE from 'three';
 import { FORT } from '../sim/data/fortress';
 import type { FortState, MapDef } from '../sim/types';
@@ -99,6 +100,15 @@ function plateGeometry(): THREE.BufferGeometry {
   return g.build();
 }
 
+/** BASTION tier 1–6 on the barrel (barrel-local, +z): one sleeve per tier, a muzzle brake from tier 3, the strip. */
+function barrelGeometry(tier: number): THREE.BufferGeometry {
+  const g = new Geo();
+  for (let i = 0; i < tier; i++) g.tube(0.72, 0.42, 10, { z: 1.6 + i * 0.7, color: P.steel });
+  if (tier >= 3) g.tube(1.08, 0.504, 10, { z: 6.35, color: P.steel });
+  g.box(0.23, 0.23, 4.6, { y: 0.66, z: 3.3, color: OASITE, glow: 1.3 });
+  return g.build();
+}
+
 function mastGeometry(): THREE.BufferGeometry {
   const g = new Geo();
   const M = P.metal;
@@ -161,20 +171,19 @@ export function buildFortressWorks(f: Fortress): FortressWorks {
   const crystalCount = CLUSTERS.length + RING_MAX + GUNS + 2; // clusters, array shards, gun strips, core cap, spire
   const crystals = new THREE.InstancedMesh(crystalGeo, mat, crystalCount);
   const mast = new THREE.Mesh(mastGeometry(), mat);
-  const sleeveGeo = new Geo().tube(0.72, 0.42, 10, { color: P.steel }).build();
-  const sleeves = new THREE.InstancedMesh(sleeveGeo, mat, SLEEVE_MAX + 1);
-  const stripGeo = new Geo().box(0.2, 0.2, 1, { z: 0.5, color: 0xffffff, glow: 1.3 }).build();
-  const strip = new THREE.InstancedMesh(stripGeo, mat, 1);
-  for (const m of [guns, plates, crystals, mast, sleeves, strip]) { m.castShadow = m !== crystals && m !== strip; m.frustumCulled = false; }
+  // BASTION: sleeves + muzzle brake + green strip merged into one barrel-local mesh, rebuilt when the tier changes
+  const barrel = new THREE.Mesh(new THREE.BufferGeometry(), mat);
+  let barrelTier = 0;
+  for (const m of [guns, plates, crystals, mast, barrel]) { m.castShadow = m !== crystals; m.frustumCulled = false; }
   guns.count = 0; plates.count = 0;
   group.add(guns, plates, crystals, mast);
-  f.gunBarrel.add(sleeves, strip);
+  f.gunBarrel.add(barrel);
+  barrel.visible = false;
   mast.position.copy(MAST);
   mast.visible = false;
 
   // per-instance colours (crystals: green, the core cap lerps from Solite blue)
   for (let i = 0; i < crystalCount; i++) crystals.setColorAt(i, green);
-  strip.setColorAt(0, green);
 
   let mounts: GunMount[] = [];
   let mapKey = '';
@@ -285,14 +294,15 @@ export function buildFortressWorks(f: Fortress): FortressWorks {
       plates.instanceMatrix.needsUpdate = true;
 
       // ---- BASTION: sleeves along the barrel (barrel-local, +z), brake at tier 3, green strip ----
-      const bt = fort?.bastion ?? 0;
-      const ns = Math.min(SLEEVE_MAX, bt);
-      sleeves.count = ns + (bt >= 3 ? 1 : 0);
-      for (let i = 0; i < ns; i++) setInst(sleeves, i, 0, 0, 1.6 + i * 0.7, 0, 0, 0, 1);
-      if (bt >= 3) setInst(sleeves, ns, 0, 0, 6.35, 0, 0, 0, 1.5, 1.5, 1.2);
-      sleeves.instanceMatrix.needsUpdate = true;
-      strip.count = bt > 0 ? 1 : 0;
-      if (bt > 0) { setInst(strip, 0, 0, 0.66, 1.0, 0, 0, 0, 1.15, 1.15, 4.6); strip.instanceMatrix.needsUpdate = true; }
+      const bt = Math.min(SLEEVE_MAX, fort?.bastion ?? 0);
+      if (bt !== barrelTier) {
+        barrelTier = bt;
+        barrel.visible = bt > 0;
+        if (bt > 0) {
+          barrel.geometry.dispose();
+          barrel.geometry = barrelGeometry(bt);
+        }
+      }
     },
     aim(i, x, z) {
       if (i < 0 || i >= GUNS || !mounts[i]) return;
@@ -326,9 +336,9 @@ export function buildFortressWorks(f: Fortress): FortressWorks {
     flare() { flareT = 0.5; },
     dispose() {
       group.removeFromParent();
-      sleeves.removeFromParent();
-      strip.removeFromParent();
-      for (const m of [guns, plates, crystals, sleeves, strip]) { m.geometry.dispose(); m.dispose(); }
+      barrel.removeFromParent();
+      barrel.geometry.dispose();
+      for (const m of [guns, plates, crystals]) { m.geometry.dispose(); m.dispose(); }
       mast.geometry.dispose();
       mat.dispose();
     },

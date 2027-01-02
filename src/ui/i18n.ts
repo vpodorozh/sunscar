@@ -2,21 +2,39 @@
 // The locale is fixed for the lifetime of the page (the setting applies on reload), so modules may call t() while
 // building their DOM — but never at module evaluation, which runs before initI18n(). Messages are plain text:
 // render them with textContent / el(), and esc() any untrusted parameter that ends up in trusted markup.
-import { de } from './locales/de';
+// Only English is bundled; the other catalogues are separate chunks, and main.ts awaits loadCatalog() for the active
+// one before building any UI (1.1.0: keeps ~80 KB gzip of unused languages out of the entry chunk).
 import { en, type Catalog, type MsgId } from './locales/en';
-import { es } from './locales/es';
-import { fr } from './locales/fr';
-import { ja } from './locales/ja';
-import { pl } from './locales/pl';
-import { pt } from './locales/pt';
-import { tr } from './locales/tr';
-import { uk } from './locales/uk';
 
 export type { MsgId, Catalog } from './locales/en';
 
 export const LOCALES = ['en', 'es', 'pt', 'de', 'fr', 'uk', 'pl', 'tr', 'ja'] as const;
 export type Locale = (typeof LOCALES)[number];
-export const CATALOGS: Record<Locale, Catalog> = { en, es, pt, de, fr, uk, pl, tr, ja };
+
+const LOADERS: Record<Exclude<Locale, 'en'>, () => Promise<Catalog>> = {
+  es: () => import('./locales/es').then((m) => m.es),
+  pt: () => import('./locales/pt').then((m) => m.pt),
+  de: () => import('./locales/de').then((m) => m.de),
+  fr: () => import('./locales/fr').then((m) => m.fr),
+  uk: () => import('./locales/uk').then((m) => m.uk),
+  pl: () => import('./locales/pl').then((m) => m.pl),
+  tr: () => import('./locales/tr').then((m) => m.tr),
+  ja: () => import('./locales/ja').then((m) => m.ja),
+};
+const loaded: Partial<Record<Locale, Catalog>> = { en };
+
+/** Load a catalogue (once). A failed chunk load falls back to English (t() reads `en` for a missing catalogue). */
+export async function loadCatalog(l: Locale): Promise<Catalog> {
+  const have = loaded[l];
+  if (have) return have;
+  try {
+    const c = await LOADERS[l as Exclude<Locale, 'en'>]();
+    loaded[l] = c;
+    return c;
+  } catch {
+    return en;
+  }
+}
 
 /** Names for the settings control, each in its own language (never translated). */
 export const LOCALE_NAMES: Record<Locale, string> = {
@@ -54,7 +72,7 @@ export function resolveLocale(pref: string | null | undefined, portal: string | 
 }
 
 export function t(id: MsgId, params?: Readonly<Record<string, string | number>>): string {
-  const msg = CATALOGS[current][id] ?? en[id];
+  const msg = loaded[current]?.[id] ?? en[id];
   return params ? msg.replace(/\{(\w+)\}/g, (all, k: string) => (k in params ? String(params[k]) : all)) : msg;
 }
 

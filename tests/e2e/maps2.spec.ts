@@ -1,6 +1,6 @@
 // MAPS2: the three mechanic maps in the real app. Mirage Hollow is free on the strip, the Wadi and Nightbloom are
 // bought in the Arsenal; each START renders without errors. Nightbloom's GATE button, the G key and the pad chord
-// (LT + Y) toggle the sand gate; the Wadi's flood chip counts down and the wave preview tags flood waves; a turret on
+// (LT + A; LT + Y is the Fortress Works panel since 1.1.0) toggle the sand gate; the Wadi's flood chip counts down and the wave preview tags flood waves; a turret on
 // a Mirage grove pad shows its grove row.
 import { expect, test, type Page } from '@playwright/test';
 import { boot } from './helpers';
@@ -38,7 +38,7 @@ test('strip: Mirage free, Wadi and Nightbloom bought; each map starts and render
   expect(errs).toEqual([]);
 });
 
-test('Nightbloom: GATE button, G key and LT + Y toggle the gate; the cooldown blocks a double toggle', async ({ page }) => {
+test('Nightbloom: GATE button, G key and LT + A toggle the gate; LT + Y opens the fortress, not the gate', async ({ page }) => {
   const errs = await boot(page, 'map=nightbloom&seed=3&god');
   await page.evaluate(() => window.__game.start());
   const btn = page.getByTestId('ability-gate');
@@ -54,15 +54,24 @@ test('Nightbloom: GATE button, G key and LT + Y toggle the gate; the cooldown bl
   expect((await mech(page))!.open).toBe(1);
   await expect(btn).toHaveAttribute('data-open', 'south');
   await page.evaluate(() => window.__game.advance(6.2));
-  // pad chord: hold LT, press Y (Y alone would be Overcharge)
-  await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: { lt: 1 }, axes: {} }));
-  await frames(page, 3);
-  await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: { lt: 1, y: 1 }, axes: {} }));
-  await frames(page, 3);
-  await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: {}, axes: {} }));
-  await frames(page, 2);
-  expect((await mech(page))!.open).toBe(0);
+  const chord = async (b: 'a' | 'y') => {
+    await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: { lt: 1 }, axes: {} }));
+    await frames(page, 3);
+    await page.evaluate((k) => window.__game.pad({ id: 'virtual', buttons: { lt: 1, [k]: 1 }, axes: {} }), b);
+    await frames(page, 3);
+    await page.evaluate(() => window.__game.pad({ id: 'virtual', buttons: {}, axes: {} }));
+    await frames(page, 2);
+  };
+  // LT + Y belongs to Fortress Works: the panel opens, the gate stays, Overcharge stays off
+  await chord('y');
+  await expect(page.getByTestId('fort-panel')).toBeVisible();
+  expect((await mech(page))!.open).toBe(1);
   expect(await page.evaluate(() => window.__game.getState().abilities.overcharge.active)).toBe(false);
+  await page.keyboard.press('Escape');
+  await expect(page.getByTestId('fort-panel')).toBeHidden();
+  // pad chord: hold LT, press A
+  await chord('a');
+  expect((await mech(page))!.open).toBe(0);
   expect(await page.evaluate(() => window.__game.errors)).toEqual([]);
   expect(errs).toEqual([]);
 });

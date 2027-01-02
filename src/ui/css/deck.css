@@ -64,4 +64,6 @@ html[data-deck] .statgrid.with-score dt { font-size: 9.5px; }
 html[data-deck][data-input="pad"] kbd.glyph svg.pg { width: 24px; height: 24px; }
 html[data-deck][data-input="pad"] .sq kbd.glyph svg.pg { width: 20px; height: 20px; }
 html[data-deck][data-input="pad"] .call kbd.glyph svg.pg { width: 22px; height: 22px; }
+/* chord pairs in ability chips (stacked, pad.css): 20 px keeps the LT label at 12.5 screen px under the 150 % zoom */
+html[data-deck][data-input="pad"] #hud .ab kbd.glyph:has(svg.pg + svg.pg) svg.pg { width: 20px; height: 20px; }
 html[data-deck][data-input="pad"] .build > .bar-cap svg.pg { width: 30px; height: 30px; }

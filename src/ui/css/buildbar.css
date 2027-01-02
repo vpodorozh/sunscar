@@ -31,3 +31,13 @@
   .build.many::-webkit-scrollbar { display: none; }
   .build.many .card { flex: none; scroll-snap-align: start; }
 }
+
+/* desktop, Deck, phone landscape: the bar would run under a wide ability block (Hud.fitBuildBar sets `.fit-left`, and a
+   max-width when it still does not fit): anchor left and scroll horizontally (1.1.0) */
+.build.fit-left { overflow-x: auto; overscroll-behavior-x: contain; scrollbar-width: none; touch-action: pan-x; }
+.build.fit-left::-webkit-scrollbar { display: none; }
+.build.fit-left .card { flex: none; }
+@media (pointer: fine) { .build.fit-left { left: calc(14px + var(--sa-l)); transform: none; } } /* phones are left-anchored already */
+/* pad LB / RB caps stay pinned at the ends of a scrolling bar */
+.build.fit-left > .bar-cap:first-child { position: sticky; left: 0; z-index: 1; background: rgb(16, 11, 8); }
+.build.fit-left > .bar-cap:last-child { position: sticky; right: 0; z-index: 1; background: rgb(16, 11, 8); }

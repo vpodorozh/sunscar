@@ -750,10 +750,25 @@ Measured with the real implementation (`tests/balance/fortress.test.ts`, seeds 1
 | Glasspan · Recruit | 27–31 | 30–36 | → 1.7–3.6k | 45–62 | 2–7 |
 | Twin Maw · Veteran (seeds that reach endless) | 27–30 | 29–30 | → 1.2–1.5k | 34–38 | 3 |
 | Twin Maw · Recruit | 29–31 | 33–36 | → 0.2–3.3k | 50–61 | 4–6 |
+| Mirage Hollow · Veteran | 29–30 | 30–36 | 30–40k → 0.0–4.1k | 41–59 | 1–5 |
+| Mirage Hollow · Recruit | 30–34 | 34–40 | 45–82k → 0.1–8.6k | 56–74 | 2–7 |
+| Drowned Wadi · Veteran | 25–30 | 30–31 | 14–35k → 0.2–1.9k | 40–42 | 3–5 |
+| Drowned Wadi · Recruit | 30–31 | 33–36 | 42–49k → 0.6–4.5k | 51–61 | 3–5 |
+| Nightbloom · Veteran | 29–31 | 34–36 | 30–42k → 1.1–4.1k | 54–60 | 3–5 |
+| Nightbloom · Recruit | 29–34 | 35–42 | 35–80k → 0.9–8.3k | 58–78 | 3–7 |
 
 **`rush`** (ARRAY to tier 3 from wave 8, ahead of turret upgrades), Siege · Veteran: Scar 5/5 Core 8 (greedy 5/5),
 Glasspan 3/5 Core 2–14 (greedy 5/5), Twin Maw 1/5 (greedy 3/5). Siege · Scorched: rush falls at W12 / W11 / W14
 (Scar / Glasspan / Twin Maw) — never later than greedy.
+
+**Maps 2 with the fortress (1.1.0 integration).** The three MAPS2 maps joined `FORTRESS.maps`, so the endless, `rush`
+and `rushScorched` guards run on all six hand-made maps. `rush` Siege · Veteran: Mirage 5/5 Core 3–8 (greedy 5/5
+Core 1–8), Wadi 3/5 Core 8 (greedy 5/5 Core 8), Nightbloom 2/5 Core 3–8 (greedy 5/5 Core 3–8). `rush` Siege ·
+Scorched falls at W12 (Mirage), W11–13 (Wadi) and W11–15 (Nightbloom). One tuning change was needed: the Drowned
+Wadi's final-wave young Leviathan went from `young: 2.0` to `2.5` (`WADI_KNOBS`). Without it, the surplus bot's
+last-wave ARRAY tiers (seeds 1 and 7) and `rush` (seed 4) killed it before it leaked, and Siege · Veteran was won at
+Core 20, above the 80 % band. With the fortress off, every Wadi cell plays exactly as in §9. The §9 matrix also
+passes with the default `surplus` bot: on the new maps it first forges on wave 19–20, and no cell leaves its band.
 
 **Deviations from the spec's bands.**
 - `rushScorched`: Glasspan rush falls at W11, below the cell's Scorched band floor (W12). Falling *earlier* is the

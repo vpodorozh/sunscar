@@ -584,7 +584,7 @@ Both branches only append or insert at different places in these files; the seco
 | `src/sim/commands.ts`, `src/sim/snapshot.ts` | appended export / field | appended exports / field | keep both |
 | `src/sim/bot/index.ts` | `mapActions` option, `botMech` call | `fortress` option, `botFort` call | keep both; order `useAbilities`, `botMech`, `botFort`, `spend` |
 | `src/app/game.ts`, `debugHook.ts`, `input.ts` | `mapAction`, `KeyG` | three wrappers, `fortOpen`, `KeyB`, `KeyR` | keep both |
-| `src/app/features/pad.ts` | one free button for `mapAction` | `LT + X`, `LT + Y` chords | if MAPS2 took one of these chords, move the flash to `LT + B` and report it |
+| `src/app/features/pad.ts` | one free button for `mapAction` | `LT + X`, `LT + Y` chords | if MAPS2 took one of these chords, move the flash to `LT + B` and report it. As built (1.1.0): MAPS2's gate moved to `LT + A` instead; both fortress chords are unchanged |
 | `src/fx/juice.ts`, `src/audio/sfx.ts` | `case 'mech'` | `case 'fort'` | adjacent lines, keep both |
 | `src/ui/locales/*.ts` | `map.*`, `mech.*` | `fort.*`, `callout.flash` | append blocks, keep both |
 
@@ -592,3 +592,30 @@ Not touched here: `src/main.ts`, `src/render/world.ts`, `terrain.ts`, `props.ts`
 `wavePreview.ts`, `ids.ts`, map and wave data. After both branches are on `main`, the integrator reruns
 `npm run balance`: the new maps were tuned without the fortress, and a map with few pads (like Glasspan) will see the
 bot spend surplus before its finale. Expected effect from Glasspan: median Core + 1, no win-rate change.
+
+---
+
+## 13. As integrated (1.1.0, with MAPS2)
+
+- **Opcodes**: `mapAction` 14 (MAPS2 merged first), then `forge` 15, `fortify` 16, `fireFlash` 17. `SIM_VERSION`
+  stays 1: a run without these commands plays exactly as in 1.0.0 (golden fixture and the committed Scar replay
+  still verify). `tests/unit/release11.test.ts` pins the table and keeps a committed Nightbloom replay link that uses
+  both families (`tests/unit/fixtures/replay-nightbloom-fort.json`).
+- **Pad**: the fortress chords are unchanged (`LT + Y` panel, `LT + X` flash). MAPS2's gate moved from `LT + Y` to
+  `LT + A`. A on the doors still switches the gate. Chord legends in ability chips stack vertically and the chip icon
+  steps right (`pad.css`). On the Deck they render at 20 px, so the LT label is 12.5 screen px. The LT / RT glyph
+  body is wider (x 2–22), so the label clears the outline.
+- **Build bar**: the ability block with GATE + FORT chip + a held flash is seven buttons wide. `Hud.fitBuildBar`
+  anchors the build bar left and lets it scroll when the two would overlap. This applies to desktop, Deck and phone
+  landscape; the pad LB / RB caps stay pinned.
+- **Draw calls**: 5. The BASTION sleeves, muzzle brake and strip are one barrel-local merged mesh, rebuilt when the
+  tier changes. Before, they were two instanced meshes.
+- **Bundle**: the fortress put the entry over the 400 KB gzip target (436 KB with all nine catalogues). Only English
+  is bundled now; `loadCatalog()` fetches the active locale before the UI is built. Initial download is 396 KB
+  (web), 399 KB (Steam). The size report counts the largest locale chunk once.
+- **Balance**: the fortress bands (`FORTRESS.maps`) cover the three MAPS2 maps as well; see `docs/BALANCE.md` §10.
+  The Drowned Wadi's young Leviathan went from `young: 2.0` to `2.5` (`WADI_KNOBS`). With the fortress, the surplus
+  and rush bots could kill it before it leaked and win Veteran at Core 20, above the band. Fortress-off results on
+  the Wadi are unchanged.
+- **Screenshots**: `docs/screenshots/maps2/<device>-<map>-fortress.png` and `<device>-nightbloom-fortpanel.png`
+  (desktop, iPhone portrait, iPhone landscape, Deck). Deck HUD and panel: `docs/screenshots/steam/fortress-*`.

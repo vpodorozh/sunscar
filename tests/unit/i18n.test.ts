@@ -1,6 +1,6 @@
 // P4-E: every locale carries every message, with the same placeholders, and the English catalogue still matches the
 // sim data it mirrors (the data files keep their English names; the UI looks them up by id).
-import { afterEach, describe, expect, it } from 'vitest';
+import { afterEach, beforeAll, describe, expect, it } from 'vitest';
 import { sanitizeLocale } from '../../src/app/slices/locale';
 import { BOONS, BOON_IDS } from '../../src/sim/data/boons';
 import { ENEMIES } from '../../src/sim/data/enemies';
@@ -15,13 +15,15 @@ import { getMap } from '../../src/sim/map';
 import { GEN_LABEL, genCode } from '../../src/sim/mapgen';
 import { mapName } from '../../src/ui/names';
 import { MAP_IDS } from '../../src/sim/ids';
-import { CATALOGS, LOCALES, formatNumber, resolveLocale, setLocale, t, td } from '../../src/ui/i18n';
+import { LOCALES, formatNumber, loadCatalog, resolveLocale, setLocale, t, td, type Catalog, type Locale } from '../../src/ui/i18n';
 import { en, type MsgId } from '../../src/ui/locales/en';
 import { formatScore } from '../../src/ui/scoreCard';
 
 const ids = Object.keys(en) as MsgId[];
 const holes = (s: string) => (s.match(/\{\w+\}/g) ?? []).sort().join();
 
+const CATALOGS = {} as Record<Locale, Catalog>;
+beforeAll(async () => { for (const l of LOCALES) CATALOGS[l] = await loadCatalog(l); });
 afterEach(() => setLocale('en'));
 
 describe('catalogues', () => {
@@ -29,6 +31,10 @@ describe('catalogues', () => {
     const c = CATALOGS[l];
     expect(Object.keys(c).sort()).toEqual([...ids].sort());
     expect(ids.filter((id) => !c[id].trim() || holes(c[id]) !== holes(en[id]))).toEqual([]);
+  });
+
+  it('every catalogue is a distinct lazy chunk (not the English fallback)', () => {
+    for (const l of LOCALES) if (l !== 'en') expect(CATALOGS[l], l).not.toBe(CATALOGS.en);
   });
 
   it('no message carries markup (some are placed into trusted templates)', () => {

@@ -117,7 +117,7 @@ export const FORTRESS = {
   /** Seeds of the fortress bands. */
   seeds: [1, 2, 3, 4, 5],
   /** Handcrafted maps whose Siege wins are continued into endless. */
-  maps: ['scar', 'glasspan', 'twinmaw'] as MapId[],
+  maps: ['scar', 'glasspan', 'twinmaw', 'mirage', 'wadi', 'nightbloom'] as MapId[],
   /** Siege wins continued into endless must fall inside [lo, hi] waves. */
   endlessFall: { veteran: [24, 42], recruit: [28, 46] } as Partial<Record<DifficultyId, [number, number]>>,
   /** Solite banked when such a run falls. */

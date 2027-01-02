@@ -60,6 +60,8 @@ export class Hud {
   private muteLast: boolean | null = null;
   private cards = new Map<TurretType, { btn: HTMLButtonElement; poor: Flag; armed: Flag; locked: Flag; cost: Text }>();
   private bar!: HTMLElement;
+  private abilEl!: HTMLElement;
+  private fitKey = '';
   private lockedSeen: ReadonlySet<TurretType> | null = null;
   private orb: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
   private over: { btn: HTMLButtonElement; sweep: HTMLElement; txt: Text; ready: Flag; active: Flag; last: number };
@@ -187,6 +189,7 @@ export class Hud {
     this.cannonBtn.addEventListener('click', () => this.game.upgradeCannon());
     this.cannonTxt = new Text(cTxt);
     ab.append(this.orb.btn, this.over.btn, this.cannonBtn);
+    this.abilEl = ab;
 
     // ---- centre: combo + callout, hint, frames ----
     this.comboEl = el('div', { class: 'combo' });
@@ -349,12 +352,38 @@ export class Hud {
     this.calloutT = kind === 'boss' ? 2 : 0.9;
   }
 
+  /**
+   * Desktop, Deck and phone landscape: the build bar must clear the ability block, which grows with map and fortress
+   * buttons (Nightbloom GATE + FORT chip + a held flash: 1.1.0). When they would overlap the bar anchors left
+   * (`.fit-left`) and, if still too wide, scrolls horizontally. Layout is read only when the inputs change.
+   */
+  private fitBuildBar(): void {
+    const abil = this.abilEl, bar = this.bar;
+    let n = 0;
+    for (const c of abil.children) if (!c.classList.contains('hidden')) n++;
+    const key = `${window.innerWidth}x${window.innerHeight}|${n}|${bar.querySelectorAll('.card:not(.locked)').length}|${bar.classList.contains('many')}`;
+    if (key === this.fitKey) return;
+    this.fitKey = key;
+    bar.classList.remove('fit-left');
+    bar.style.maxWidth = '';
+    if (window.matchMedia('(orientation: portrait) and (max-width: 520px)').matches) return; // phone portrait: abilities stack above the bar
+    const a = abil.getBoundingClientRect();
+    const b = bar.getBoundingClientRect();
+    if (a.width === 0 || b.width === 0) { this.fitKey = ''; return; } // not laid out yet: retry next frame
+    const z = b.width / (bar.offsetWidth || 1); // CSS zoom (Deck 150 %)
+    if (b.right <= a.left - 8 * z) return;
+    bar.classList.add('fit-left');
+    const b2 = bar.getBoundingClientRect();
+    if (b2.right > a.left - 8 * z) bar.style.maxWidth = `${Math.max(120, Math.floor((a.left - 8 * z - b2.left) / z))}px`;
+  }
+
   update(dt: number, debugText?: string): void {
     const s = this.game.state;
     const ui = this.game.ui;
     this.flyBudget = Math.min(4, this.flyBudget + dt * 14);
     this.menuFlag.set(s.phase === 'menu');
     this.screenFlag.set(s.phase === 'menu' || s.phase === 'won' || s.phase === 'lost' || this.game.loop.paused);
+    this.fitBuildBar();
 
     // money counter: quick count animation (settles within ~0.3 s)
     const diff = s.money - this.moneyShown;

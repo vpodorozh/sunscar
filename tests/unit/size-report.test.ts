@@ -16,4 +16,9 @@ describe('size report', () => {
     expect(summarize([file(FAIL_BYTES)]).status).toBe('warn');
     expect(summarize([file(FAIL_BYTES), file(1)]).status).toBe('fail');
   });
+  it('counts only the largest lazy locale chunk (a page loads one catalogue)', () => {
+    const s = summarize([file(100, 'index-abc.js'), file(9, 'uk-Xy_1.js'), file(8, 'de-Q2.js'), file(8, 'ja-Z.js')]);
+    expect(s.gzip).toBe(109);
+    expect(s.rows).toHaveLength(4);
+  });
 });

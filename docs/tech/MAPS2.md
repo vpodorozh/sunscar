@@ -678,7 +678,7 @@ Decisions taken during implementation. Where this section and the plan disagree,
   - It starts open to the south.
   - A branch's charge drains only while that branch is open and has enemies on it, so a shut branch always keeps its bloom.
   - The bonus cap (`maxBonus`) is 0.75.
-  - Gamepad: A on the doors when nothing else is targeted, or the chord LT+Y.
+  - Gamepad: A on the doors when nothing else is targeted, or the chord LT+A (1.1.0: LT+Y / LT+X went to Fortress Works).
   - The doors can also be tapped or clicked. Pick radius is 5 around the fork (-40, 0).
 - **Flood**:
   - The hold phase is 16 s.
@@ -705,3 +705,11 @@ Decisions taken during implementation. Where this section and the plan disagree,
 - **Screenshots**:
   - Stored in `docs/screenshots/maps2/`, written by `tests/e2e/maps2-shots.spec.ts` (`SHOTS=1`).
   - Covers desktop, iPhone portrait and iPhone landscape for each map mid-fight, the Wadi surge and hold, both Nightbloom gate states, and Mirage on `?q=low`.
+
+### 12.1 Integration with Fortress Works (1.1.0)
+
+- The gate's pad chord is `LT + A`; `LT + Y` / `LT + X` belong to Fortress Works (FORTRESS §13).
+- `maps2.spec.ts` also runs on the phone projects (iPhone 15 and Pixel 7, portrait and landscape).
+- Screenshots add each map with fortress upgrades and the Nightbloom fortress panel, plus a Steam Deck (1280×800,
+  `?deck`) device.
+- Drowned Wadi `young` knob 2.0 → 2.5 (the fortress bots could otherwise win Veteran at full Core).

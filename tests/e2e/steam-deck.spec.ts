@@ -144,6 +144,31 @@ for (const [w, h] of SIZES) {
   });
 }
 
+for (const [w, h] of SIZES) {
+  // 1.1.0: Fortress Works on the Deck: FORT chip (LT + Y legend), flash button (LT + X), Oasite counter, plating pips,
+  // and the open panel, all legible (pad glyph labels >= 12 px) and clear of the other HUD blocks
+  test(`@shots deck fortress legibility ${w}×${h}`, async ({ page }) => {
+    await page.setViewportSize({ width: w, height: h });
+    const errs = await boot(page, 'deck&seed=1&money=40000');
+    await page.getByTestId('start-button').click();
+    await page.evaluate(() => {
+      const g = window.__game;
+      g.callNextWave();
+      g.advance(4);
+      for (let i = 0; i < 8; i++) g.forge();
+      g.fortify('battery'); g.fortify('array'); g.fortify('plating');
+    });
+    await page.waitForFunction(() => getComputedStyle(document.querySelector('#hud > .tl')!).opacity === '1');
+    await expect(page.getByTestId('hud-oasite')).toBeVisible();
+    await check(page, w, h, 'fortress-hud');
+    await page.evaluate(() => window.__game.openFortress(true));
+    await expect(page.getByTestId('fort-panel')).toBeVisible();
+    await check(page, w, h, 'fortress-panel');
+    expect(await page.evaluate(() => window.__game.errors)).toEqual([]);
+    expect(errs).toEqual([]);
+  });
+}
+
 test('UI scale and render scale rows apply live', async ({ page }) => {
   await boot(page, 'deck');
   await page.getByTestId('settings-open-start').click();
