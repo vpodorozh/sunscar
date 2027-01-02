@@ -2,7 +2,10 @@
 // P4-C: when the run is recordable, the link also carries the verified-replay hash (`#r=`), encoded when the run ends
 // (compression is async; the click handler must stay synchronous for the share APIs' user activation). A link over
 // REPLAY_CAP, a browser without CompressionStream, or a claim that no longer matches the state → plain `?c=` link.
+// CAMPAIGN §1.5: a mission run shares its name and stars and links the bare page with the replay hash (no `?c=` form).
+import { MISSIONS } from '../../sim/data/missions';
 import { mapOf } from '../../sim/map';
+import { missionStars } from '../../sim/mission';
 import { computeScore, type Grade } from '../../sim/score';
 import type { GameState } from '../../sim/types';
 import { ShareCard } from '../../ui/shareCard';
@@ -44,6 +47,7 @@ function init(ctx: AppContext): void {
     const text = shareText({
       daily, practice, length, difficulty, score: r.score, grade: wonGrade ?? r.grade, waveLog: s.stats.waveLog,
       streak: slice.get().streak,
+      mission: s.mission ? { name: MISSIONS[s.mission.id].name, stars: missionStars(s) } : undefined,
     });
     const claimOk = replay !== null && replay.claim.tick === s.tick && replay.claim.score === r.score && replay.claim.rngState === s.rngState;
     // run code v1 cannot carry an operation's rule: head the text with the week and link the bare page, with the
@@ -51,7 +55,7 @@ function init(ctx: AppContext): void {
     const op = c.operation;
     const body = op === undefined ? text : [`SUNSCAR · OPERATION ${weekOfIndex(op)}`, ...text.split('\n').slice(1)].join('\n');
     const base = shareBase(location.href); // B2: never an app:// link from the desktop build
-    const url = op === undefined ? shareUrl(base, encode({
+    const url = op === undefined && !s.mission ? shareUrl(base, encode({
       map: c.map ?? 'scar', mapSeed: c.map === 'gen' ? mapOf(s).seed : undefined, length, difficulty, mutators: c.mutators ?? [], seed: s.seed, target: r.score,
     }), claimOk ? replay!.text : null) : pageUrl(base, claimOk ? replay!.text : null);
     void deliver(shareEnv(), body, url).then((result) => {

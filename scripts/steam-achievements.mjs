@@ -1,5 +1,5 @@
 // Feats → Steam achievements (docs/tech/STEAM.md §2.4). Reads FEATS (src/sim/data/feats.ts) and the API-name mapping
-// (src/app/portal/steam.ts), writes steam/achievements.json and 35 × 2 icons (256×256 JPG) to
+// (src/app/portal/steam.ts), writes steam/achievements.json and one pair of icons per feat (41 × 2) (256×256 JPG) to
 // steam/store/achievements/. Valve has no bulk import: the owner types the rows into Steamworks from that file.
 //
 //   npm run steam:achievements                 # table + icons
@@ -55,6 +55,9 @@ if (!process.argv.includes('--no-icons')) {
     runs10: [G.play, '10'], runs50: [G.play, '50'], wins10: [T.arc, '10'], kills1k: [E.scuttler, '1K'],
     kills10k: [E.raider, '10K'], days7: [G.storm, '7D'], streak3: [G.overcharge, '3D'], alltypes: [T.arc, 'ALL'],
     allbranches: [T.pulse, 'A·B'], cannon3: [G.cannon, 'L3'], daily: [G.orbital, 'DAY'],
+    // CAMPAIGN §1.4
+    campaign: [G.cannon, '9/9'], campside: [T.flak, 'SIDE'], campstars15: [G.solite, '★15'], campstars30: [G.solite, '★30'],
+    lastwall3: [G.cannon, '★★★'], newground: [G.storm, '+3'],
   };
   const TIER = { 1: '#d98a4e', 2: '#cfd9e4', 3: '#ffc53d' };
   const html = (row, locked) => {

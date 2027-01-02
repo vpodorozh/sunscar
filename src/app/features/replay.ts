@@ -7,8 +7,13 @@
 //   (Steam) load replays and challenges too. Parsing is strict (importCode.ts); the replay is validated as above.
 // - A verified result is stored in the `rivals` slice (per daily / per map, cap 50); the RIVALS button in the start
 //   `meta` slot opens the board.
-import { verifyReplay, SIM_VERSION, type Replay, type ReplayConfig, type VerifyResult } from '../../sim/replay';
+// - CAMPAIGN §4.5: a mission replay is verified with its stars (recomputed from the re-simulated state) and shows them
+//   on the card ("VERIFIED · ★★☆"); BEAT IT plays that mission. Mission results stay off the Rivals map boards (a
+//   mission is not a map cell, and a run code cannot describe it).
+import { missionConfig } from '../../sim/mission';
+import { SIM_VERSION, type Replay, type ReplayConfig, type VerifyResult } from '../../sim/replay';
 import type { GameConfig } from '../../sim/types';
+import { t } from '../../ui/i18n';
 import { Flag } from '../../ui/dom';
 import { RivalsBoard, rivalsButton } from '../../ui/rivals';
 import { ReplayPanel, WatchBar, type ReplayStatus } from '../../ui/watch';
@@ -19,6 +24,7 @@ import { checkDaily, checkOperation, decodeReplay, replayFromHash, replayId } fr
 import { weekOfIndex, weeklyOperation } from '../rotation';
 import { decode, encode } from '../runCode';
 import { addRival, rivalKey, rivalsSlice } from '../slices/rivals';
+import { verifyWithStars, type VerifyOutcome } from '../verifyStars';
 
 /** Playback speed for WATCH. */
 export const WATCH_SPEED = 4;
@@ -26,10 +32,10 @@ export const WATCH_SPEED = 4;
 const VERIFY_TIMEOUT_MS = 60_000;
 
 /** Re-simulate in a Worker; falls back to the main thread when Workers are unavailable or fail to load. */
-export function verifyAsync(replay: Replay): Promise<VerifyResult> {
-  const inline = () => new Promise<VerifyResult>((resolve) => setTimeout(() => resolve(verifyReplay(replay)), 0));
+export function verifyAsync(replay: Replay): Promise<VerifyOutcome> {
+  const inline = () => new Promise<VerifyOutcome>((resolve) => setTimeout(() => resolve(verifyWithStars(replay)), 0));
   if (typeof Worker !== 'function') return inline();
-  return new Promise<VerifyResult>((resolve) => {
+  return new Promise<VerifyOutcome>((resolve) => {
     let w: Worker;
     try {
       w = new Worker(new URL('../replayWorker.ts', import.meta.url), { type: 'module' });
@@ -38,7 +44,7 @@ export function verifyAsync(replay: Replay): Promise<VerifyResult> {
       return;
     }
     let settled = false;
-    const finish = (r: VerifyResult | null) => {
+    const finish = (r: VerifyOutcome | null) => {
       if (settled) return;
       settled = true;
       clearTimeout(timer);
@@ -58,10 +64,12 @@ const bounded = (v: unknown, max = 2_000_000_000): number | undefined =>
   typeof v === 'number' && Number.isInteger(v) && v >= 0 && v <= max ? v : undefined;
 
 /** The worker's reply is only trusted as far as its shape. */
-function cleanResult(v: unknown): VerifyResult {
+export function cleanResult(v: unknown): VerifyOutcome {
   const o = (typeof v === 'object' && v !== null ? v : {}) as Record<string, unknown>;
   const status = typeof o.status === 'string' && STATUSES.has(o.status) ? (o.status as VerifyResult['status']) : 'mismatch';
+  const stars = bounded(o.stars, 3) as VerifyOutcome['stars'];
   return {
+    ...(stars !== undefined && status === 'verified' ? { stars } : {}),
     status,
     score: bounded(o.score),
     wave: bounded(o.wave, 100_000),
@@ -78,6 +86,7 @@ const statusOf = (v: VerifyResult): ReplayStatus =>
  * a Weekly Operation (`operation` passed only after checkOperation said 'ok') replays that week's operation itself.
  */
 export function beatLayer(c: ReplayConfig, operation = false): Partial<GameConfig> {
+  if (c.mission !== undefined) return { ...missionConfig(c.mission), perks: undefined }; // the mission itself (validated)
   if (operation && c.operation !== undefined) return operationLayer(c.operation, c.difficulty);
   return { map: c.map ?? 'scar', mapSeed: c.mapSeed, length: c.length ?? 'siege', difficulty: c.difficulty ?? 'veteran', mutators: [...(c.mutators ?? [])], seed: c.seed, perks: [] };
 }
@@ -205,6 +214,7 @@ function init(ctx: AppContext): void {
       p.setInfo({
         map, mapSeed: c.mapSeed, length, difficulty, mutators, perks, score: r.claim.score, daily: daily === 'ok' ? c.daily : undefined,
         operation: boundOp ? weekOfIndex(c.operation!) : undefined,
+        mission: c.mission !== undefined ? t(`mission.${c.mission}`) : undefined,
       });
       p.setButtons(false, true);
       if (r.simVersion !== SIM_VERSION) { p.setStatus(r.simVersion < SIM_VERSION ? 'older' : 'newer'); return; }
@@ -213,9 +223,9 @@ function init(ctx: AppContext): void {
       p.setStatus('verifying');
       const v = await verifyAsync(r);
       if (stale()) return;
-      p.setStatus(statusOf(v), v.wave);
+      p.setStatus(statusOf(v), v.wave, v.stars);
       p.setButtons(true, true);
-      if (v.status !== 'verified') return;
+      if (v.status !== 'verified' || c.mission !== undefined) return;
       rivals.update((d) => {
         const next = addRival(d, {
           id: replayId(text), key: rivalKey(map, c.daily, boundOp ? c.operation : undefined), map, length, difficulty, mutators: [...mutators],

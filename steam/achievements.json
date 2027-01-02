@@ -348,5 +348,65 @@
     "tier": 1,
     "iconAchieved": "FEAT_DAILY.jpg",
     "iconLocked": "FEAT_DAILY_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CAMPAIGN",
+    "featId": "campaign",
+    "name": "CAMPAIGN",
+    "description": "Win the last campaign mission",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_CAMPAIGN.jpg",
+    "iconLocked": "FEAT_CAMPAIGN_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CAMPSIDE",
+    "featId": "campside",
+    "name": "DETOUR",
+    "description": "Win the side mission",
+    "hidden": false,
+    "tier": 1,
+    "iconAchieved": "FEAT_CAMPSIDE.jpg",
+    "iconLocked": "FEAT_CAMPSIDE_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CAMPSTARS15",
+    "featId": "campstars15",
+    "name": "FIFTEEN STARS",
+    "description": "Earn 15 campaign stars",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_CAMPSTARS15.jpg",
+    "iconLocked": "FEAT_CAMPSTARS15_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_CAMPSTARS30",
+    "featId": "campstars30",
+    "name": "THIRTY STARS",
+    "description": "Earn all 30 campaign stars",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_CAMPSTARS30.jpg",
+    "iconLocked": "FEAT_CAMPSTARS30_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_LASTWALL3",
+    "featId": "lastwall3",
+    "name": "UNBROKEN WALL",
+    "description": "Three stars on LAST WALL",
+    "hidden": false,
+    "tier": 3,
+    "iconAchieved": "FEAT_LASTWALL3.jpg",
+    "iconLocked": "FEAT_LASTWALL3_locked.jpg"
+  },
+  {
+    "apiName": "FEAT_NEWGROUND",
+    "featId": "newground",
+    "name": "NEW GROUND",
+    "description": "A medal on each of the three reward maps",
+    "hidden": false,
+    "tier": 2,
+    "iconAchieved": "FEAT_NEWGROUND.jpg",
+    "iconLocked": "FEAT_NEWGROUND_locked.jpg"
   }
 ]

@@ -30,6 +30,8 @@ export interface ReplayView {
   daily?: number;
   /** Weekly Operation week label ('2027-W03'), only once the replay is bound to that week's operation. */
   operation?: string;
+  /** CAMPAIGN: the mission's (localized) name for a mission replay; shown in place of the run label. */
+  mission?: string;
 }
 
 export class ReplayPanel {
@@ -69,11 +71,14 @@ export class ReplayPanel {
     const where = v.daily !== undefined ? t('replay.daily', { n: v.daily + 1 })
       : v.operation !== undefined ? `${t('replay.operation', { week: v.operation })} · ${mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined)}`
       : mapName(v.map, v.map === 'gen' ? genSeedOf(v.mapSeed) : undefined);
-    this.meta.set(`${where} · ${runLabel(v.length, v.difficulty, v.mutators, v.perks)}`);
+    this.meta.set(v.mission !== undefined ? `${v.mission} · ${where}` : `${where} · ${runLabel(v.length, v.difficulty, v.mutators, v.perks)}`);
   }
 
-  setStatus(st: ReplayStatus, wave?: number): void {
-    this.statusText.set(wave !== undefined && st === 'verified' ? `${t(STATUS[st])} · ${t('replay.wave', { n: wave })}` : t(STATUS[st]));
+  /** `stars` (CAMPAIGN §4.5): a verified mission replay shows the stars it earned instead of the wave. */
+  setStatus(st: ReplayStatus, wave?: number, stars?: number): void {
+    const n = stars === undefined ? -1 : Math.max(0, Math.min(3, Math.floor(stars)));
+    this.statusText.set(st === 'verified' && n >= 0 ? `${t(STATUS[st])} · ${'★'.repeat(n)}${'☆'.repeat(3 - n)}`
+      : wave !== undefined && st === 'verified' ? `${t(STATUS[st])} · ${t('replay.wave', { n: wave })}` : t(STATUS[st]));
     this.status.dataset.state = st;
   }
 
