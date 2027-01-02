@@ -77,7 +77,7 @@ describe('weeklyOperation (pinned: a published week never changes)', () => {
         {
           "difficulty": "veteran",
           "length": "siege",
-          "map": "scar",
+          "map": "mirage",
           "mutators": [
             "blackout",
           ],
@@ -88,6 +88,19 @@ describe('weeklyOperation (pinned: a published week never changes)', () => {
         },
       ]
     `);
+  });
+  it('CAMPAIGN epoch 2027-W04: served weeks keep their operation; the three reward maps join from then on', () => {
+    const served = ['2026-W53', '2027-W01', '2027-W02', '2027-W03'].map((w) => {
+      const c = weeklyOperation(w);
+      return [c.map, c.rule, c.seed];
+    });
+    expect(served).toEqual([['glasspan', 'lean', -1928550858], ['twinmaw', 'titan', 831763826], ['scar', 'lean', 814986207], ['gen', 'longshot', 798208588]]);
+    const before = new Set(Array.from({ length: 4 }, (_, i) => weeklyOperation(weekOfIndex(i)).map));
+    const after = new Set(Array.from({ length: 60 }, (_, i) => weeklyOperation(weekOfIndex(weekIndex('2027-W04') + i)).map));
+    for (const m of ['mirror', 'terraces', 'veinfall']) {
+      expect(before.has(m as never)).toBe(false);
+      expect(after.has(m as never)).toBe(true);
+    }
   });
   it('is always valid, with one mutator the rule allows', () => {
     for (let i = 0; i < 300; i++) {

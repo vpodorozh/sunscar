@@ -156,6 +156,16 @@ export const OPERATION_EPOCHS: readonly OperationEpoch[] = [
     mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
     genPool: GEN_POOL_0,
   },
+  {
+    // CAMPAIGN §3.5 (1.3.0): the three reward maps join the rotation for everyone (operations ignore locks), four
+    // weeks after the deploy week (2026-W53)
+    from: '2027-W04',
+    maps: ['gen', 'scar', 'mirage', 'mirror', 'gen', 'glasspan', 'wadi', 'terraces', 'gen', 'twinmaw', 'nightbloom', 'veinfall'],
+    lengths: ['skirmish', 'siege'],
+    rules: ['horde', 'biggun', 'stormfront', 'rush', 'titan', 'longshot', 'skyfire', 'lean'],
+    mutatorPool: ['swarm', 'blackout', 'ironclad', 'nobastion', 'richveins', 'fastforward', 'airraid', 'twinworms', 'budget', 'overclock'],
+    genPool: GEN_POOL_0,
+  },
 ];
 
 /** Monday of week index 0 (2026-W53) is 2026-12-28. */
