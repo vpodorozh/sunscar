@@ -164,7 +164,7 @@ export class FortressPanel {
   /** Deny feedback on a card (short on Oasite): shake red, FORGE pulses. */
   deny(track: FortTrack | null): void {
     if (track) { const c = this.cards.get(track); if (c) retrigger(c.btn, 'deny'); }
-    retrigger(this.forgeBtn, track ? 'hint' : 'deny');
+    retrigger(this.forgeBtn, track ? 'nudge' : 'deny'); // not 'hint': that is the HUD hint pill's class (absolute, centred)
   }
 
   /** Purchase feedback on a card. */
