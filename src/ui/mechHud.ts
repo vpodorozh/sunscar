@@ -32,7 +32,7 @@ export function floodClock(def: FloodDef, st: FloodSt): number {
   }
 }
 
-const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L20 13 H15 V21 H9 V13 H4 Z" fill="currentColor"/></svg>';
+export const ARROW = '<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 3 L20 13 H15 V21 H9 V13 H4 Z" fill="currentColor"/></svg>';
 
 export class FloodChip {
   readonly root: HTMLElement;
@@ -133,7 +133,7 @@ type VentsDef = Extract<NonNullable<MapDef['mechanic']>, { kind: 'vents' }>;
 /** Pads within this distance of a vent show its pressure row (CAMPAIGN §3.2). */
 export const VENT_ROW_RANGE = 14;
 
-const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/>'
+export const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/>'
   + '<g stroke="currentColor" stroke-width="2" stroke-linecap="round">'
   + '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg>';
 

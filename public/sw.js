@@ -3,7 +3,8 @@
 //
 // - Install: precache this build with cache: 'reload' (atomic addAll). Never skipWaiting on its own: the page asks
 //   (same build → silently; another build → only after the player taps UPDATE READY on the start screen).
-// - Navigations: network-first (cache: 'no-cache'); offline → this version's precached index.html (query ignored).
+// - Navigations: network-first (cache: 'no-cache'); offline → the precached page asked for (guide.html), else this
+//   version's precached index.html (query ignored).
 //   A network HTML is never written into the cache: it may name assets this cache does not hold.
 // - Precached files (hashed assets, icons, manifest): cache-first; anything else goes to the network untouched.
 // - Activate: delete other sunscar-* caches only (the origin is shared with other GitHub Pages projects).
@@ -58,7 +59,10 @@ self.addEventListener('message', (event) => {
 async function navigate(event) {
   const network = fetch(event.request, { cache: 'no-cache' });
   network.catch(() => {}); // a late failure after the timeout fallback is not an error
-  const cached = await caches.open(CACHE).then((c) => c.match(INDEX, { ignoreSearch: true, ignoreVary: true })).catch(() => undefined);
+  const url = new URL(event.request.url);
+  const bare = url.origin + url.pathname;
+  const page = PRECACHED.has(bare) ? bare : INDEX; // a second page (guide.html) keeps its own offline copy
+  const cached = await caches.open(CACHE).then((c) => c.match(page, { ignoreSearch: true, ignoreVary: true })).catch(() => undefined);
   if (!cached) return network;
   // a hung connection (lie-fi) falls back to this version's HTML after a while; the build stays consistent
   let timer;
