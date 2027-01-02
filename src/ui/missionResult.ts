@@ -19,11 +19,8 @@ export interface MissionResultView {
   unlocked: readonly MapId[];
 }
 
-const openCampaign = (): void => { document.querySelector<HTMLButtonElement>('[data-testid="campaign-button"]')?.click(); };
-
 export class MissionResult {
   readonly root: HTMLElement;
-  private menu: Element | null = null;
 
   constructor() {
     this.root = el('div', { class: 'mission-result hidden', 'data-testid': 'mission-stars' });
@@ -48,21 +45,14 @@ export class MissionResult {
       parts.push(el('div', { class: 'mr-unlocked' }, t('camp.unlocked')), maps);
     }
     this.root.replaceChildren(...parts);
-    this.unhook();
-    this.menu = document.querySelector('[data-testid="over-menu-button"]');
-    this.menu?.addEventListener('click', openCampaign);
+    // MENU from here returns to the campaign screen: features/campaign.ts does that (frame hook after run_end)
   }
 
   hide(): void {
-    this.unhook();
     this.root.classList.add('hidden');
     this.root.replaceChildren();
   }
 
-  private unhook(): void {
-    this.menu?.removeEventListener('click', openCampaign);
-    this.menu = null;
-  }
 }
 
 export class NextButton {
