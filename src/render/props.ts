@@ -68,8 +68,12 @@ function mulberry(seed: number): () => number {
 }
 
 /** True when (x, z) is free of lanes, pads, the fortress and (MAPS2) water; `water: false` skips the water test. */
+/** CAMPAIGN C: render-only structures per map that props and flora keep clear of: [x, z, radius] (the mirror tower). */
+const KEEP_CLEAR: Partial<Record<string, [number, number, number][]>> = { mirror: [[-6, 1, 4.2]] };
+
 export function clearOf(map: MapDef, x: number, z: number, margin: number, water = true): boolean {
   if (laneDistance(map, { x, z }) < 2.5 + margin) return false;
+  for (const [kx, kz, kr] of KEEP_CLEAR[map.id] ?? []) if (Math.hypot(x - kx, z - kz) < kr + margin) return false;
   if (water && wetDistance(lookOf(map).terrain.water, x, z) < 0.5) return false; // MAPS2: nothing stands in the water
   for (const p of map.pads) if (Math.hypot(p.x - x, p.z - z) < 3.2 + margin) return false;
   const FORTRESS_MIN = map.fortress.min;

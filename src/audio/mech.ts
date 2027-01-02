@@ -87,3 +87,45 @@ export const MECH_SFX: Partial<Record<MechEvent['k'], MechSfx>> = {
     chime(e, p, [0, 7, 11, 16], 392, 0.2, 0.05);
   },
 };
+
+// ── CAMPAIGN C ── Mirror Flats sun beam, Emerald Terraces vents
+/** Vent hiss: at most one every 0.2 s. */
+let ventT = 0;
+
+Object.assign(MECH_SFX, {
+  beamMove(e, p) {
+    // mirrors turning: a soft rising metallic shimmer
+    const v = e.voice({ id: 'mech', pan: p.pan, gain: 0.16, reverb: 0.4 });
+    if (!v) return;
+    const t = v.t;
+    v.osc('triangle', 660, 990, t, 0.5, v.env(v.out, 0.4, t, 0.05, 0.45));
+    v.osc('sine', 1320, 1980, t + 0.05, 0.45, v.env(v.out, 0.2, t + 0.05, 0.05, 0.4));
+    v.noise('white', t, 0.5, v.filter('highpass', 5000, 0.7, v.env(v.out, 0.18, t, 0.1, 0.4)));
+  },
+  beamOn(e, p) {
+    // the beam lands: a bright chord swelling over a searing hiss
+    chime(e, p, [0, 7, 12], 587, 0.16, 0.03);
+    const v = e.voice({ id: 'mech', pan: p.pan, gain: 0.2, reverb: 0.3 });
+    if (!v) return;
+    const f = v.filter('bandpass', 2400, 0.9, v.env(v.out, 0.7, v.t, 0.02, 0.9));
+    v.noise('white', v.t, 1, f);
+    f.frequency.setValueAtTime(3600, v.t);
+    f.frequency.exponentialRampToValueAtTime(1400, v.t + 0.9);
+  },
+  erupt(e, p, ev) {
+    if (e.now - ventT < 0.2) return;
+    ventT = e.now;
+    // deep thump, then the roar of the water column and a falling splash
+    const v = e.voice({ id: 'mech', pan: p.pan, gain: 0.34, reverb: 0.35 });
+    if (!v) return;
+    const t = v.t;
+    v.osc('sine', 70, 34, t, 0.45, v.env(v.out, 1, t, 0.003, 0.45));
+    v.noise('brown', t, 0.35, v.filter('lowpass', 420, 0.8, v.env(v.out, 0.8, t, 0.004, 0.32)));
+    const roar = v.filter('bandpass', 900, 0.6, v.env(v.out, 0.7 + Math.min(0.3, ev.b * 0.03), t + 0.03, 0.08, 1.4));
+    v.noise('white', t + 0.03, 1.5, roar);
+    roar.frequency.setValueAtTime(600, t);
+    roar.frequency.exponentialRampToValueAtTime(2200, t + 0.25);
+    roar.frequency.exponentialRampToValueAtTime(700, t + 1.5);
+  },
+} satisfies Partial<Record<MechEvent['k'], MechSfx>>);
+// ── end CAMPAIGN C ──

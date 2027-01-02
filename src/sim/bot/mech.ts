@@ -1,5 +1,5 @@
-// Bot play of map mechanics (MAPS2 §4.5). Only the Nightbloom gate needs decisions: grove pads are planted early by
-// the hand-written build plan, and floods are environmental.
+// Bot play of map mechanics (MAPS2 §4.5, CAMPAIGN §3.1). The Nightbloom gate and the Mirror Flats sun beam need
+// decisions: grove pads and vents are handled by the hand-written build plan, and floods are environmental.
 import { mapAction } from '../commands';
 import { ENEMIES } from '../data/enemies';
 import { mapOf } from '../map';
@@ -29,6 +29,7 @@ export interface GateMemory { gateAt?: number }
 
 export function botMech(bot: BotExec & GateMemory, s: GameState): void {
   const def = mapOf(s).mechanic;
+  if (def?.kind === 'beam' && s.mech?.kind === 'beam') { botBeam(bot, s, def, s.mech); return; }
   if (!def || def.kind !== 'gates' || !s.mech || s.mech.kind !== 'gates') return;
   const st = s.mech as GateSt;
   if (st.cd > 0) return;
@@ -48,4 +49,39 @@ export function botMech(bot: BotExec & GateMemory, s: GameState): void {
   const open = st.charge[st.open];
   const other = st.charge[st.open === 0 ? 1 : 0];
   if (other - open >= BOT_GATE_DELTA || (open <= BOT_GATE_SPENT && other >= BOT_GATE_READY)) toggle();
+}
+
+// ---- CAMPAIGN §3.1: Mirror Flats sun beam ----
+
+type BeamDef = Extract<MechanicDef, { kind: 'beam' }>;
+type BeamSt = Extract<MechState, { kind: 'beam' }>;
+
+/** Move when another zone holds at least this much more enemy HP than the lit one (×, CAMPAIGN §3.1: 40 %). */
+export const BOT_BEAM_LEAD = 1.4;
+/** Lane units in front of a zone counted with it (what walks in while the mirrors turn). */
+export const BOT_BEAM_AHEAD = 8;
+
+/** HP (shield included) of the ground enemies inside zone `i` or about to enter it. */
+export function beamZoneHp(s: GameState, def: BeamDef, i: number): number {
+  const z = def.zones[i]!;
+  let sum = 0;
+  for (const e of s.enemies) {
+    if (e.hp <= 0 || e.lane !== z.lane || ENEMIES[e.type].flying) continue;
+    if (e.dist >= z.from - BOT_BEAM_AHEAD && e.dist <= z.to) sum += e.hp + e.shield;
+  }
+  return sum;
+}
+
+function botBeam(bot: BotExec, s: GameState, def: BeamDef, st: BeamSt): void {
+  if (st.t > 0) return;
+  const cur = beamZoneHp(s, def, st.zone);
+  let best = -1;
+  let bestHp = cur * BOT_BEAM_LEAD;
+  const n = Math.min(4, def.zones.length);
+  for (let i = 0; i < n; i++) {
+    if (i === st.zone) continue;
+    const hp = beamZoneHp(s, def, i);
+    if (hp > bestHp && hp > 0) { best = i; bestHp = hp; }
+  }
+  if (best >= 0) botCmd(bot, s, { c: 'mapAction', id: best }, () => mapAction(s, best));
 }

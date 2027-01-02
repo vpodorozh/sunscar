@@ -47,7 +47,7 @@ function botRun(cfg: GameConfig, rec?: Recorder): GameState {
 
 describe('MAPS2 maps', () => {
   it('registry order, names equal the en strings', () => {
-    expect(registeredMaps().filter((m) => m !== 'gen')).toEqual(['scar', 'mirage', 'glasspan', 'twinmaw', 'wadi', 'nightbloom']);
+    expect(registeredMaps().filter((m) => m !== 'gen').slice(0, 6)).toEqual(['scar', 'mirage', 'glasspan', 'twinmaw', 'wadi', 'nightbloom']); // CAMPAIGN reward maps follow (maps3 tests)
     for (const id of NEW) {
       expect(MAPS[id]!.name).toBe(en[`map.${id}` as keyof typeof en]);
       expect(MAPS[id]!.mechanic).toBeDefined();

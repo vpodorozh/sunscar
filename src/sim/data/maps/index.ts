@@ -5,8 +5,10 @@ import type { MapDef, MapId } from '../../types';
 import { GEN_SEEDS } from './genSeeds';
 import { GLASSPAN } from './glasspan';
 import { MIRAGE } from './mirage';
+import { MIRROR } from './mirror';
 import { NIGHTBLOOM } from './nightbloom';
 import { SCAR } from './scar';
+import { TERRACES } from './terraces';
 import { TWINMAW } from './twinmaw';
 import { WADI } from './wadi';
 
@@ -19,10 +21,12 @@ export const MAPS: Partial<Record<MapId, MapDef>> = {
   twinmaw: TWINMAW,
   wadi: WADI,
   nightbloom: NIGHTBLOOM,
+  mirror: MIRROR, // CAMPAIGN (package C): reward maps after the six, before Uncharted
+  terraces: TERRACES, // CAMPAIGN (package C)
 };
 
 /** Generated maps (P4-F): the id, and the seed a 'gen' run without `mapSeed` plays (first validated seed). */
 export const GEN_MAP: MapId = 'gen';
 export const DEFAULT_GEN_SEED: number = GEN_SEEDS[0]!;
 
-export { GEN_SEEDS, GLASSPAN, MIRAGE, NIGHTBLOOM, SCAR, TWINMAW, WADI };
+export { GEN_SEEDS, GLASSPAN, MIRAGE, MIRROR, NIGHTBLOOM, SCAR, TERRACES, TWINMAW, WADI };

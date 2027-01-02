@@ -100,20 +100,22 @@ const SRC: Record<ThemeId, ThemeSrc> = {
     pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'ney', trim: -4.7, lift: 3.7, kit: 'frame', leadOct: 0,
   },
   // ---- CAMPAIGN §3.4: P0 placeholders (own root, mode, tempo and motif); packages C / D compose and level them ----
-  // Mirror Flats: B mixolydian, bright noon (package C)
+  // Mirror Flats (package C): B mixolydian at high noon. A glittering sixteenth glass arpeggio (light off the mirrors)
+  // over a steady frame drum and a sine bass, a bright whistle that climbs and answers itself
   mirror: {
     bpm: 108, steps: 16, root: 35, mode: 'mixolydian', prog: [0, 6, 3, 4], barsPerChord: 2,
-    kick: '9.......9...6...', low: '....7.......7...', high: '3.3.4.3.3.3.4.35',
-    bass: '0...0...4...6...', arp: '0.2.4.2.1.3.5.3.',
-    motif: '4---5-4-2-------1-2-4-5-4-------',
+    kick: '9.......9...6...', low: '....7.......7..5', high: '3.3.4.3.3.3.4.35',
+    bass: '0...0...4...6.4.', arp: '0242134235343524',
+    motif: '4---5-4-2-------1-2-4-5-7-------', motifB: '7---9-7-5---4-2-4---2-1-0-------',
     pad: 'tri', bassTone: 'sine', arpTone: 'glass', lead: 'whistle', trim: -3.5, lift: 3.2, kit: 'frame',
   },
-  // Emerald Terraces: G lydian in 6/8, warm water (package C)
+  // Emerald Terraces (package C): G lydian in 6/8, warm late afternoon by the springs. Dripping bell arpeggio, a low
+  // rolling bass and a breathy flute; the raised fourth keeps it floating
   terraces: {
     bpm: 94, steps: 12, root: 43, mode: 'lydian', prog: [0, 1, 4, 5], barsPerChord: 2,
-    kick: '9.....6.....', low: '...5.....5..', high: '3..3..3..3.3',
+    kick: '9.....6.....', low: '...5.....5.4', high: '3..3..3..3.3',
     bass: '0..0..4..2..', arp: '024202135313',
-    motif: '4--5-64--3-2------------',
+    motif: '4--5-64--3-2------------', motifB: '7--6-54--3-4--2-1-0-----',
     pad: 'tri', bassTone: 'sine', arpTone: 'bell', lead: 'flute', trim: -3, lift: 3, kit: 'frame', leadOct: -1,
   },
   // Veinfall: C# phrygian in 7/8, red canyon (package D)

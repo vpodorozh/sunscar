@@ -50,6 +50,10 @@ export const OVERRIDES: Partial<Record<CellKey, Partial<Band>>> = {
   'mirage:skirmish:scorched': SKIRMISH_SCORCHED,
   'wadi:skirmish:scorched': SKIRMISH_SCORCHED,
   'nightbloom:skirmish:scorched': SKIRMISH_SCORCHED,
+  // ── CAMPAIGN C ── (same reason: shared waves 1–10 between Skirmish and Siege)
+  'mirror:skirmish:scorched': SKIRMISH_SCORCHED,
+  'terraces:skirmish:scorched': SKIRMISH_SCORCHED,
+  // ── end CAMPAIGN C ──
 };
 
 export const cellKey = (map: MapId, length: LengthId, difficulty: DifficultyId): CellKey => `${map}:${length}:${difficulty}`;

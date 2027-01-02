@@ -121,5 +121,99 @@ export function mechPadRow(s: GameState, def: MapDef['mechanic'], padId: number)
   }
   if (def.kind === 'gates' && (def.padBranch[padId] ?? -1) >= 0) return t('mech.bloom.row', { pct });
   if (def.kind === 'flood' && def.lowPads.includes(padId)) return t('mech.flood.low');
+  if (def.kind === 'beam' || def.kind === 'vents') return campaignCPadRow(s, def, padId); // CAMPAIGN C
   return '';
 }
+
+// ── CAMPAIGN C ── Mirror Flats BEAM button, beam / vent turret-panel rows
+type BeamDef = Extract<NonNullable<MapDef['mechanic']>, { kind: 'beam' }>;
+type BeamSt = Extract<MechState, { kind: 'beam' }>;
+type VentsDef = Extract<NonNullable<MapDef['mechanic']>, { kind: 'vents' }>;
+
+/** Pads within this distance of a vent show its pressure row (CAMPAIGN §3.2). */
+export const VENT_ROW_RANGE = 14;
+
+const SUN = '<svg viewBox="0 0 24 24" aria-hidden="true"><circle cx="12" cy="12" r="4.6" fill="currentColor"/>'
+  + '<g stroke="currentColor" stroke-width="2" stroke-linecap="round">'
+  + '<path d="M12 2.5v3M12 18.5v3M2.5 12h3M18.5 12h3M5.3 5.3l2.1 2.1M16.6 16.6l2.1 2.1M5.3 18.7l2.1-2.1M16.6 7.4l2.1-2.1"/></g></svg>';
+
+/** Turret panel row on Mirror Flats (glare while the beam shines on the pad) and Emerald Terraces (nearest vent). */
+function campaignCPadRow(s: GameState, def: BeamDef | VentsDef, padId: number): string {
+  const st = s.mech;
+  if (def.kind === 'beam' && st?.kind === 'beam') {
+    const lit = Number(st.t) <= 0 && (def.zonePads[Number(st.zone) || 0] ?? []).includes(padId);
+    return lit ? t('mech.beam.row', { pct: Math.round((1 - def.glare) * 100) }) : '';
+  }
+  if (def.kind === 'vents' && st?.kind === 'vents') {
+    const pad = s.pads[padId];
+    if (!pad) return '';
+    let best = -1;
+    let bestD = VENT_ROW_RANGE;
+    def.vents.forEach((v, i) => { const d = Math.hypot(v.x - pad.x, v.z - pad.z); if (d <= bestD) { bestD = d; best = i; } });
+    if (best < 0) return '';
+    const p = Math.max(0, Math.min(def.need, Math.round(Number(st.p[best]) || 0)));
+    return t('mech.vent.row', { n: p, m: def.need });
+  }
+  return '';
+}
+
+/**
+ * Mirror Flats: the BEAM ability button (data-testid ability-beam). Four pips = the four zones (the lit one bright, the
+ * one the mirrors turn to blinking), the radial sweep = the travel time. A click sends "next zone" (15).
+ */
+export class BeamButton {
+  readonly btn: HTMLButtonElement;
+  private readonly sweep: HTMLElement;
+  private readonly cdt: Text;
+  private readonly ready: Flag;
+  private readonly pips: HTMLElement[] = [];
+  private last = -1;
+  private lastKey = '';
+  constructor(host: HTMLElement, before: Element | null, private readonly def: BeamDef, onClick: () => void) {
+    const title = t('mech.beam.title', { key: actionLabel('gate') });
+    this.btn = el('button', { class: 'ab gate beam', 'data-testid': 'ability-beam', title, 'aria-label': title });
+    this.sweep = el('span', { class: 'sweep' });
+    const cdt = el('span', { class: 'cdt num' });
+    const row = el('span', { class: 'bpips', 'aria-hidden': 'true' });
+    row.style.cssText = 'position:absolute;top:7px;right:6px;display:flex;flex-direction:column;gap:3px;pointer-events:none';
+    const n = Math.min(4, def.zones.length);
+    for (let i = 0; i < n; i++) {
+      const pip = el('i');
+      pip.style.cssText = 'display:block;width:7px;height:7px;border-radius:50%;background:rgba(255,255,255,0.16);transition:background 0.2s';
+      row.append(pip);
+      this.pips.push(pip);
+    }
+    const ico = elHtml('span', { class: 'ico' }, SUN);
+    ico.style.color = '#ffd27a';
+    this.btn.append(ico, row, this.sweep, cdt, glyph('gate'), el('span', { class: 'nm' }, t('mech.beam')));
+    this.btn.addEventListener('click', onClick);
+    this.cdt = new Text(cdt);
+    this.ready = new Flag(this.btn, 'ready');
+    host.insertBefore(this.btn, before);
+  }
+  update(s: GameState): void {
+    const st = s.mech as BeamSt | undefined;
+    if (!st || st.kind !== 'beam') return;
+    const frac = Math.max(0, Math.min(1, st.t / this.def.travel));
+    const q = Math.round(frac * 360);
+    if (q !== this.last) {
+      this.last = q;
+      this.sweep.style.background = q > 0 ? `conic-gradient(rgba(8,6,5,0.78) ${q}deg, transparent ${q}deg)` : 'transparent';
+      if (q === 0) retrigger(this.btn, 'flashready');
+    }
+    this.cdt.set(st.t > 0 ? String(Math.ceil(st.t)) : '');
+    this.ready.set(st.t <= 0);
+    const blink = st.t > 0 && Math.floor(s.time * 4) % 2 === 0;
+    const key = `${st.zone}|${st.t > 0 ? (blink ? 'b' : 'o') : 'l'}`;
+    if (key === this.lastKey) return;
+    this.lastKey = key;
+    this.btn.dataset.zone = String(st.zone);
+    this.pips.forEach((pip, i) => {
+      const on = i === st.zone;
+      pip.style.background = !on ? 'rgba(255,255,255,0.16)' : st.t > 0 ? (blink ? '#ffd27a' : 'rgba(255,210,122,0.35)') : '#fff2c4';
+      pip.style.boxShadow = on && st.t <= 0 ? '0 0 6px #ffc860' : 'none';
+    });
+  }
+  dispose(): void { this.btn.remove(); }
+}
+// ── end CAMPAIGN C ──

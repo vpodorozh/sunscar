@@ -144,3 +144,56 @@ test('perf: a new map\'s static scene costs at most Scar + 14 draw calls on mobi
     expect(n).toBeLessThanOrEqual(scar + 14);
   }
 });
+
+// ── CAMPAIGN C ── Mirror Flats with the beam walked zone to zone over a packed lane, and Emerald Terraces with the vents
+// erupting into scuttler swarms; then both static scenes against The Scar + 14. Same budgets as above.
+for (const map of ['mirror', 'terraces'] as const) {
+  test(`perf: ${map} mechanic worst case on mobile-low stays inside the budgets`, async ({ page }) => {
+    test.setTimeout(150_000);
+    const errs: string[] = [];
+    page.on('pageerror', (e) => errs.push(String(e)));
+    await page.goto(`/?q=low&map=${map}&wave=18&autoplay&speed=1&god&seed=1&mute&test&money=20000`);
+    await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+    await page.evaluate(() => window.__game.start());
+    const samples: { drawCalls: number; particles: number; busy: number }[] = [];
+    for (let i = 0; i < SAMPLE_S; i++) {
+      await page.evaluate((i) => {
+        const g = window.__game;
+        if (i % 4 === 0) g.spawn('scuttler', 30);
+        g.mapAction(15); // the beam to its next zone (refused on the Terraces: no map action)
+        g.advance(1.5);
+      }, i);
+      await page.waitForTimeout(700);
+      samples.push(await page.evaluate(() => {
+        const p = window.__game.perf();
+        const m = window.__game.getState().mech as { moves?: number; eruptions?: number } | null;
+        return { drawCalls: p.drawCalls, particles: p.particles, busy: m?.moves ?? m?.eruptions ?? 0 };
+      }));
+    }
+    const maxCalls = Math.max(...samples.map((x) => x.drawCalls));
+    const maxParticles = Math.max(...samples.map((x) => x.particles));
+    console.log(`[perf] ${map} mechanic: max draw calls ${maxCalls}, max particles ${maxParticles}`);
+    test.info().annotations.push({ type: 'perf', description: `${map} mechanic: draw calls ${maxCalls}, particles ${maxParticles}` });
+    expect(samples[samples.length - 1]!.busy).toBeGreaterThan(2); // the beam moved / vents erupted during the sample
+    expect(maxCalls).toBeLessThanOrEqual(MAX_DRAW_CALLS);
+    expect(maxParticles).toBeLessThanOrEqual(PARTICLE_CAP);
+    expect(errs).toEqual([]);
+  });
+}
+
+test('perf: campaign C static scenes cost at most Scar + 14 draw calls on mobile-low', async ({ page }) => {
+  test.setTimeout(90_000);
+  const calls = async (map: string) => {
+    await page.goto(`/?q=low&map=${map}&seed=1&mute&test`);
+    await expect.poll(() => page.evaluate(() => window.__game?.ready === true), { timeout: 10_000 }).toBe(true);
+    await page.waitForTimeout(1200);
+    return page.evaluate(() => window.__game.perf().drawCalls);
+  };
+  const scar = await calls('scar');
+  for (const map of ['mirror', 'terraces']) {
+    const n = await calls(map);
+    console.log(`[perf] static ${map}: ${n} draw calls (scar ${scar})`);
+    expect(n).toBeLessThanOrEqual(scar + 14);
+  }
+});
+// ── end CAMPAIGN C ──
