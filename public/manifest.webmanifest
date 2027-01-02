@@ -2,7 +2,7 @@
   "id": "./",
   "name": "SUNSCAR — desert fortress defense",
   "short_name": "SUNSCAR",
-  "description": "A 3D desert tower defense: turrets, the Bastion Cannon and orbital strikes against sandworms, flyers and a colossus. Daily seeded runs; plays offline.",
+  "description": "A 3D desert tower defense: turrets, the Bastion Cannon and orbital strikes against a burrowing leviathan, flyers and a colossus. Daily seeded runs; plays offline.",
   "start_url": "./",
   "scope": "./",
   "display": "standalone",
@@ -26,9 +26,9 @@
     }
   ],
   "screenshots": [
-    { "src": "screenshots/wide-1.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Turrets and the Bastion Cannon against a sandworm on The Scar" },
+    { "src": "screenshots/wide-1.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "Turrets and the Bastion Cannon against the Leviathan on The Scar" },
     { "src": "screenshots/wide-2.png", "sizes": "1280x720", "type": "image/png", "form_factor": "wide", "label": "An orbital strike on Glasspan" },
-    { "src": "screenshots/narrow-1.png", "sizes": "720x1280", "type": "image/png", "form_factor": "narrow", "label": "Phone portrait: the sandworm wave on The Scar" },
+    { "src": "screenshots/narrow-1.png", "sizes": "720x1280", "type": "image/png", "form_factor": "narrow", "label": "Phone portrait: the Leviathan wave on The Scar" },
     { "src": "screenshots/narrow-2.png", "sizes": "720x1280", "type": "image/png", "form_factor": "narrow", "label": "Phone portrait: the final wave on Glasspan" }
   ]
 }

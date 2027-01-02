@@ -1,11 +1,11 @@
-<a href="docs/media/clip.webm"><img src="docs/media/cover.png" alt="SUNSCAR: turrets, the Bastion Cannon and an orbital strike holding a desert fortress against a sandworm (click for a 6-second clip)" width="100%"></a>
+<a href="docs/media/clip.webm"><img src="docs/media/cover.png" alt="SUNSCAR: turrets, the Bastion Cannon and an orbital strike holding a desert fortress against the Leviathan (click for a 6-second clip)" width="100%"></a>
 
 # SUNSCAR: desert fortress defense
 
 **[▶ Play free in your browser](https://vpodorozh.github.io/sunscar/)** (desktop and phones, no install; works offline after the first visit)
 
 A 3D tower defense set on a desert at dusk. Build and upgrade turrets on the dunes, fire the Bastion Cannon by hand, call
-down an Orbital Lance, and hold the fortress against sandworms, flyers and the Sand Colossus. One click from the page to
+down an Orbital Lance, and hold the fortress against the burrowing Leviathan, flyers and the Sand Colossus. One click from the page to
 the first wave.
 
 <p>
